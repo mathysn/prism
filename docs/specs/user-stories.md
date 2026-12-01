@@ -16,7 +16,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | ID | Titre | Version | Réf. | Dépend de | Statut |
 | --- | --- | --- | --- | --- | --- |
 | US-01 | Initialiser le monorepo | V1 | Socle | — | Fait |
-| US-02 | Environnement Docker de dev | V1 | Socle | US-01 | À faire |
+| US-02 | Environnement Docker de dev | V1 | Socle | US-01 | Fait |
 | US-03 | Schéma de base de données | V1 | Socle | US-02 | À faire |
 | US-04 | Schémas partagés front / back | V1 | Socle | US-01 | À faire |
 | US-05 | Se connecter | V1 | F1 | US-03, US-04 | À faire |
@@ -71,15 +71,24 @@ Notes de réalisation :
 - La CI a été répétée en local sur une copie neuve (Windows) ; sa première exécution sur GitHub aura lieu au premier push.
 
 ### US-02 — Environnement Docker de dev
-- **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-01
+- **Statut** : Fait · **Réf.** : Socle · **Dépend de** : US-01
 
 **En tant que** développeur, **je veux** lancer toutes les dépendances en une commande **afin de** développer sans rien installer à la main.
 
 Critères d'acceptation :
-- [ ] `docker compose up` démarre postgres, redis et minio avec volumes persistants et healthchecks.
-- [ ] Un service d'init crée les buckets MinIO (`originals`, `derived`) et leur politique privée.
-- [ ] `.env.example` documente toutes les variables ; la config est validée par Zod au démarrage de l'API et du worker (échec explicite si une variable manque).
-- [ ] `pnpm dev` lance web, api et worker en mode watch.
+- [x] `docker compose up` démarre postgres, redis et minio avec volumes persistants et healthchecks.
+- [x] Un service d'init crée les buckets MinIO (`originals`, `derived`) et leur politique privée.
+- [x] `.env.example` documente toutes les variables ; la config est validée par Zod au démarrage de l'API et du worker (échec explicite si une variable manque).
+- [x] `pnpm dev` lance web, api et worker en mode watch.
+
+Notes de réalisation :
+- L'image officielle `minio/minio` n'est plus publiée sur Docker Hub : le compose utilise `pgsty/minio` et `pgsty/mc` (builds maintenus du même serveur, AGPLv3), versions épinglées. Alternative : `quay.io/minio/minio` si le registre redevient accessible, ou Garage / SeaweedFS (S3 compatibles).
+- `minio-init` (image `mc`) est une tâche ponctuelle idempotente : `mc mb --ignore-existing` puis `mc anonymous set none` sur chaque bucket. Un accès anonyme à `http://localhost:9000/originals/` renvoie 403.
+- Le `.env` racine sert à la fois à docker compose, à l'API et au worker (`tsx watch --env-file-if-exists`) et au serveur Vite (`envDir`). En dev, les apps utilisent le compte root MinIO ; un compte applicatif à droits limités viendra avec la mise en prod (US-20).
+- Les fragments de schéma d'environnement communs (Postgres, Redis, S3) et `parseEnv` sont dans `packages/shared/src/env.ts` ; chaque app compose son schéma. Une valeur vide compte comme manquante ; l'erreur liste toutes les variables fautives puis le processus sort avec le code 1.
+- Pour que `pnpm dev` lance quelque chose : l'API est un serveur Hono minimal (`GET /health`, contrat `healthResponseSchema`), le worker valide sa config puis s'arrête (pas encore de file, US-13), le web est une page Vite + React provisoire (vraie coquille en US-06) avec un proxy `/api` vers l'API.
+- Ports publiés sur `127.0.0.1` uniquement. Postgres 18 monte son volume sur `/var/lib/postgresql` (nouvelle disposition de l'image 18).
+- `allowBuilds: esbuild` ajouté dans `pnpm-workspace.yaml` (pnpm 12 bloque sinon le script d'install d'esbuild, requis par Vite et tsx).
 
 ### US-03 — Schéma de base de données
 - **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-02

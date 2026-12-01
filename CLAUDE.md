@@ -70,11 +70,17 @@ pnpm format                 # Prettier (format:check en CI)
 pnpm --filter @prism/api test   # un seul package
 ```
 
-À venir (US-02, US-03, US-05) :
+Environnement de dev (US-02) :
 
 ```bash
-docker compose up -d        # postgres, redis, minio
-pnpm dev                    # web + api + worker en watch
+cp .env.example .env        # une fois
+docker compose up -d        # postgres, redis, minio + buckets originals/derived
+pnpm dev                    # web (5173) + api (3000) + worker en watch
+```
+
+À venir (US-03, US-05) :
+
+```bash
 pnpm db:generate            # migration Drizzle
 pnpm db:migrate && pnpm db:seed
 pnpm user:create <email>    # créer un compte (pas d'inscription publique)

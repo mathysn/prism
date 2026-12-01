@@ -4,14 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
     "typecheck": "tsc",
     "test": "vitest run"
   },
   "dependencies": {
-    "@prism/shared": "workspace:*"
+    "@hono/node-server": "^2.1.11",
+    "@prism/shared": "workspace:*",
+    "hono": "^4.13.23",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
