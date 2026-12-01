@@ -18,7 +18,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-01 | Initialiser le monorepo | V1 | Socle | — | Fait |
 | US-02 | Environnement Docker de dev | V1 | Socle | US-01 | Fait |
 | US-03 | Schéma de base de données | V1 | Socle | US-02 | Fait |
-| US-04 | Schémas partagés front / back | V1 | Socle | US-01 | À faire |
+| US-04 | Schémas partagés front / back | V1 | Socle | US-01 | Fait |
 | US-05 | Se connecter | V1 | F1 | US-03, US-04 | À faire |
 | US-06 | Coquille de l'interface | V1 | Socle | US-05 | À faire |
 | US-07 | Naviguer dans les dossiers | V1 | F2 | US-06 | À faire |
@@ -112,17 +112,25 @@ Notes de réalisation :
 - Valeurs des enums partagées dans `packages/shared/src/media.ts` (schémas Zod), réutilisées par `pgEnum` ; enum `upload_status` (`uploading`, `completed`, `failed`) ajouté pour `upload_sessions.status`.
 - À trancher avec le pipeline photo : la spec prévoit un aperçu AVIF + WebP mais la PK `(media_id, kind)` n'admet qu'une ligne `preview` ; il faudra deux kinds (`preview_avif`, `preview_webp`) ou un seul format.
 - Tests sur PGlite (Postgres en mémoire), sans Docker ; migrate et seed vérifiés aussi sur un PostgreSQL 16 réel. Docker n'était pas disponible pour l'essai avec le compose (PostgreSQL 18).
-- Faite sur le commit US-02 (patch), pas encore fusionné dans `main`.
+- Fusionnée dans `main` avec US-02 (PR #2), le 1er décembre 2026.
 
 ### US-04 — Schémas partagés front / back
-- **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-01
+- **Statut** : Fait · **Réf.** : Socle · **Dépend de** : US-01
 
 **En tant que** développeur, **je veux** des schémas Zod communs **afin que** front et API parlent exactement le même contrat.
 
 Critères d'acceptation :
-- [ ] `packages/shared` exporte les schémas et types : Folder, Breadcrumb, Media, MediaVariant, MediaStatus, payloads de création / renommage, page paginée par curseur, événements de statut.
-- [ ] Règles de nom de dossier centralisées (1 à 255 caractères, pas de `/`, trim) avec tests unitaires.
-- [ ] Liste des MIME acceptés et taille max (10 Go) exportées depuis un seul endroit.
+- [x] `packages/shared` exporte les schémas et types : Folder, Breadcrumb, Media, MediaVariant, MediaStatus, payloads de création / renommage, page paginée par curseur, événements de statut.
+- [x] Règles de nom de dossier centralisées (1 à 255 caractères, pas de `/`, trim) avec tests unitaires.
+- [x] Liste des MIME acceptés et taille max (10 Go) exportées depuis un seul endroit.
+
+Notes de réalisation :
+- Fichiers : `folder.ts` (nom, Folder, Breadcrumb, FolderDetail, payloads), `media.ts` (Media, MediaVariant, MediaDetail), `pagination.ts`, `events.ts`, `upload.ts`, `primitives.ts` (uuid, dates ISO 8601).
+- Nom de dossier : en plus du trim, normalisation Unicode NFC (un nom tapé sur macOS et sur Windows est le même pour la contrainte d'unicité) et refus des caractères de contrôle ; la longueur compte les caractères Unicode, pas les unités UTF-16. Messages d'erreur en français, prêts pour l'UI.
+- Dates transmises en chaînes ISO 8601 (ce que produit `JSON.stringify`) ; le chemin matérialisé `path` et les clés S3 ne sortent pas de l'API (les variantes exposent une URL signée).
+- 10 Go = 10 Gio (10 737 418 240 octets). Formats : MIME + extensions, car les navigateurs envoient souvent un type vide pour HEIC et MKV (`resolveAcceptedMime` se rabat alors sur l'extension) ; HEIF et `.m4v` ajoutés à la liste F3.
+- Pagination : `?cursor=&limit=` (60 par défaut, 200 max), réponse `{ items, nextCursor }` ; le curseur est opaque, son encodage (taken_at, id) sera fait côté API en US-16.
+- Événements SSE : union discriminée sur `type`, un seul événement pour l'instant (`media.status`) ; US-15 pourra en ajouter.
 
 ### US-05 — Se connecter
 - **Statut** : À faire · **Réf.** : F1 · **Dépend de** : US-03, US-04
