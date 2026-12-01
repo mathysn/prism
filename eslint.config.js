@@ -32,7 +32,11 @@ export default defineConfig(
     extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        projectService: {
+          // Vite config is type-checked by apps/web/tsconfig.node.json.
+          allowDefaultProject: ["apps/web/vite.config.ts"],
+          defaultProject: "apps/web/tsconfig.node.json",
+        },
         tsconfigRootDir: import.meta.dirname,
       },
     },
