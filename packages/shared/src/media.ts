@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { idSchema, timestampSchema } from "./primitives";
 
 /**
  * Value sets shared by the database enums (apps/api) and the API contracts.
@@ -29,3 +30,51 @@ export type VariantKind = z.infer<typeof variantKindSchema>;
 export const uploadStatuses = ["uploading", "completed", "failed"] as const;
 export const uploadStatusSchema = z.enum(uploadStatuses);
 export type UploadStatus = z.infer<typeof uploadStatusSchema>;
+
+/**
+ * A media as the API returns it in a folder's grid.
+ * Dates are ISO strings; `takenAt` is the EXIF date, else the file's
+ * modification date, else the upload date, so it is never null.
+ */
+export const mediaSchema = z.object({
+  id: idSchema,
+  folderId: idSchema,
+  type: mediaTypeSchema,
+  filename: z.string().min(1),
+  sizeBytes: z.number().int().nonnegative(),
+  mime: z.string().min(1),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  /** Seconds, videos only. */
+  durationS: z.number().nonnegative().nullable(),
+  takenAt: timestampSchema,
+  blurhash: z.string().nullable(),
+  status: mediaStatusSchema,
+  /** Message shown in the UI when `status` is `error`. */
+  error: z.string().nullable(),
+  createdAt: timestampSchema,
+});
+export type Media = z.infer<typeof mediaSchema>;
+
+/**
+ * A derivative of a media, served by a short-lived signed URL.
+ * The S3 key stays server-side.
+ */
+export const mediaVariantSchema = z.object({
+  kind: variantKindSchema,
+  url: z.url(),
+  mime: z.string().min(1),
+  width: z.number().int().positive().nullable(),
+  height: z.number().int().positive().nullable(),
+  sizeBytes: z.number().int().nonnegative().nullable(),
+});
+export type MediaVariant = z.infer<typeof mediaVariantSchema>;
+
+/** Response of `GET /media/:id`: the media, its EXIF, location and variants. */
+export const mediaDetailSchema = mediaSchema.extend({
+  exif: z.record(z.string(), z.unknown()).nullable(),
+  lat: z.number().min(-90).max(90).nullable(),
+  lng: z.number().min(-180).max(180).nullable(),
+  variants: z.array(mediaVariantSchema),
+});
+export type MediaDetail = z.infer<typeof mediaDetailSchema>;

@@ -82,6 +82,8 @@ pnpm db:generate            # après un changement de apps/api/src/db/schema.ts
 
 Base de données (US-03) : schéma Drizzle dans `apps/api/src/db/schema.ts`, migrations générées dans `apps/api/drizzle/` (jamais éditées à la main). Les valeurs des enums viennent de `packages/shared/src/media.ts`. `folders.path` = ids des ancêtres `/{rootId}/…/{id}/` (helpers dans `folder-path.ts`, création en transaction dans `folders.ts`). Tests sur PGlite (Postgres en mémoire) via `src/db/testing/test-db.ts`, sans Docker.
 
+Contrats partagés (US-04) : `packages/shared/src` — `folder.ts` (règles de nom de dossier via `folderNameSchema`), `media.ts`, `pagination.ts`, `events.ts` (SSE), `upload.ts` (MIME acceptés, `MAX_UPLOAD_BYTES`). Dates en chaînes ISO 8601 sur le fil.
+
 À venir (US-05) :
 
 ```bash
