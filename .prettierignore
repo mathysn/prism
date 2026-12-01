@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+dist/
+coverage/
+
+# Hand-written docs and design references, kept as delivered
+.claude/
+CLAUDE.md
+design/
+docs/

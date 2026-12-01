@@ -1,7 +1,7 @@
 # User stories — Prism
 
 Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wfR2fV4RHQP) (01/12/2026).
-À placer dans le dépôt sous `docs/specs/user-stories.md`. Le skill `/us <num>` lit ce fichier, réalise la story et met à jour son statut.
+À placer dans le dépôt sous `docs/specs/user-stories.md`. Le skill `/prism-us <num>` lit ce fichier, réalise la story et met à jour son statut.
 
 ## Conventions
 
@@ -15,7 +15,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 
 | ID | Titre | Version | Réf. | Dépend de | Statut |
 | --- | --- | --- | --- | --- | --- |
-| US-01 | Initialiser le monorepo | V1 | Socle | — | À faire |
+| US-01 | Initialiser le monorepo | V1 | Socle | — | Fait |
 | US-02 | Environnement Docker de dev | V1 | Socle | US-01 | À faire |
 | US-03 | Schéma de base de données | V1 | Socle | US-02 | À faire |
 | US-04 | Schémas partagés front / back | V1 | Socle | US-01 | À faire |
@@ -51,16 +51,24 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 ## V1 : socle technique
 
 ### US-01 — Initialiser le monorepo
-- **Statut** : À faire · **Réf.** : Socle · **Dépend de** : —
+- **Statut** : Fait · **Réf.** : Socle · **Dépend de** : —
 
 **En tant que** développeur, **je veux** un monorepo TypeScript strict outillé **afin de** coder chaque app proprement dès le départ.
 
 Critères d'acceptation :
-- [ ] pnpm workspaces avec `apps/web`, `apps/api`, `apps/worker`, `packages/shared`, et un `tsconfig.base.json` en `strict` (+ `noUncheckedIndexedAccess`).
-- [ ] ESLint (typescript-eslint, règles typées) et Prettier configurés à la racine ; `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format` fonctionnent sur tout le dépôt.
-- [ ] Vitest configuré dans chaque package avec un test d'exemple qui passe.
-- [ ] CI GitHub Actions : install, lint, typecheck, test sur chaque push et PR.
-- [ ] `README.md` (présentation, prérequis, démarrage) et `CLAUDE.md` (conventions du projet, commandes).
+- [x] pnpm workspaces avec `apps/web`, `apps/api`, `apps/worker`, `packages/shared`, et un `tsconfig.base.json` en `strict` (+ `noUncheckedIndexedAccess`).
+- [x] ESLint (typescript-eslint, règles typées) et Prettier configurés à la racine ; `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format` fonctionnent sur tout le dépôt.
+- [x] Vitest configuré dans chaque package avec un test d'exemple qui passe.
+- [x] CI GitHub Actions : install, lint, typecheck, test sur chaque push et PR.
+- [x] `README.md` (présentation, prérequis, démarrage) et `CLAUDE.md` (conventions du projet, commandes).
+
+Notes de réalisation :
+- TypeScript est fixé en 6.0 (`~6.0.3`) : typescript-eslint 8 exige `<6.1.0`. À relever quand il prendra en charge TypeScript 7.
+- `@prism/shared` est consommé depuis ses sources TypeScript, sans build. Le build de production de l'API et du worker reste à définir en US-20.
+- Les apps ne contiennent qu'un point d'entrée minimal qui importe `@prism/shared`, à remplacer par le vrai code (US-02, US-05, US-06).
+- Ajouts au-delà des critères : `pnpm format:check` (aussi en CI) et une règle ESLint contre les exports par défaut, hors config et `apps/web/src/pages`.
+- Prettier ignore `docs/`, `design/`, `.claude/` et `CLAUDE.md`.
+- La CI a été répétée en local sur une copie neuve (Windows) ; sa première exécution sur GitHub aura lieu au premier push.
 
 ### US-02 — Environnement Docker de dev
 - **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-01

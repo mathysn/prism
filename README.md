@@ -2,21 +2,49 @@
 
 Prism (prismjpg.com) est une galerie photos et vidéos personnelle, organisée en dossiers et sous-dossiers, auto-hébergée. Alternative simple à Google Photos, avec lecture vidéo HLS multi-résolution et une interface soignée (charte Verre, palette Prism Azur).
 
-> Le code n'existe pas encore : ce dépôt contient la spec, les user stories et la charte graphique. Le développement avance story par story avec Claude Code.
+> En cours de développement : le monorepo et son outillage sont en place, les fonctionnalités arrivent story par story. L'avancement est suivi dans [docs/specs/user-stories.md](docs/specs/user-stories.md).
 
-## Démarrer avec Claude Code
+## Prérequis
 
-1. Décompresse ce dossier, puis `git init && git add . && git commit -m "chore: project specs and design system"`.
-2. Ouvre Claude Code à la racine : il lit `CLAUDE.md` automatiquement.
-3. Lance `/us 1` pour initialiser le monorepo, puis `/us 2`, `/us 3`… Sans numéro, `/us` propose la prochaine story disponible.
+- [Node.js](https://nodejs.org) 24 (voir `.nvmrc`)
+- [pnpm](https://pnpm.io) 12 (version exacte dans le champ `packageManager` de `package.json`)
 
-## Contenu
+## Démarrage
 
-- `CLAUDE.md` : contexte, conventions et commandes pour Claude Code.
-- `docs/specs/` : spécifications, user stories (US-01 à US-30), note de cadrage, et `dossier-projet.html` (version mise en page).
-- `design/verre/` : design system Verre en palette Prism Azur (tokens, guides et CSS des composants) et maquettes HTML des écrans.
-- `.claude/skills/us/` : la commande `/us <num>`.
+```bash
+pnpm install
+pnpm lint && pnpm typecheck && pnpm test
+```
+
+| Commande            | Rôle                                                 |
+| ------------------- | ---------------------------------------------------- |
+| `pnpm lint`         | ESLint avec règles typées, aucun avertissement admis |
+| `pnpm typecheck`    | TypeScript strict dans chaque package                |
+| `pnpm test`         | Tests Vitest de chaque package                       |
+| `pnpm format`       | Formate le code avec Prettier                        |
+| `pnpm format:check` | Vérifie le formatage sans rien modifier              |
+
+Pour cibler un seul package : `pnpm --filter @prism/api test`.
+
+La CI GitHub Actions lance ces vérifications à chaque push et à chaque pull request.
+
+## Structure
+
+```
+apps/web          Interface (SPA)
+apps/api          API HTTP
+apps/worker       Traitement des photos et des vidéos
+packages/shared   Code commun au front et au back
+docs/specs        Spécifications et user stories (US-01 à US-30)
+design/verre      Design system Verre et maquettes HTML des écrans
+```
+
+`packages/shared` est importé directement depuis ses sources TypeScript (`@prism/shared`), sans étape de build.
 
 ## Stack prévue
 
 React + Vite + Tailwind + shadcn/ui · Hono + Drizzle + PostgreSQL + Better Auth · BullMQ + Redis · sharp + ffmpeg · stockage S3 (MinIO / R2) · Docker Compose + Cloudflare Tunnel.
+
+## Développer avec Claude Code
+
+`CLAUDE.md` contient les conventions du projet. Le skill `/prism-us <num>` (`.claude/skills/prism-us/`) réalise une user story ; sans numéro, il propose la prochaine story disponible.
