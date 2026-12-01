@@ -75,14 +75,16 @@ Environnement de dev (US-02) :
 ```bash
 cp .env.example .env        # une fois
 docker compose up -d        # postgres, redis, minio + buckets originals/derived
+pnpm db:migrate && pnpm db:seed   # tables + données de démo
 pnpm dev                    # web (5173) + api (3000) + worker en watch
+pnpm db:generate            # après un changement de apps/api/src/db/schema.ts
 ```
 
-À venir (US-03, US-05) :
+Base de données (US-03) : schéma Drizzle dans `apps/api/src/db/schema.ts`, migrations générées dans `apps/api/drizzle/` (jamais éditées à la main). Les valeurs des enums viennent de `packages/shared/src/media.ts`. `folders.path` = ids des ancêtres `/{rootId}/…/{id}/` (helpers dans `folder-path.ts`, création en transaction dans `folders.ts`). Tests sur PGlite (Postgres en mémoire) via `src/db/testing/test-db.ts`, sans Docker.
+
+À venir (US-05) :
 
 ```bash
-pnpm db:generate            # migration Drizzle
-pnpm db:migrate && pnpm db:seed
 pnpm user:create <email>    # créer un compte (pas d'inscription publique)
 ```
 

@@ -6,16 +6,23 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=../../.env src/db/seed.ts"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "@prism/shared": "workspace:*",
+    "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23",
+    "postgres": "^3.4.10",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@types/node": "catalog:",
+    "drizzle-kit": "^0.31.11",
     "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

@@ -16,6 +16,8 @@ Prism (prismjpg.com) est une galerie photos et vidéos personnelle, organisée e
 pnpm install
 cp .env.example .env        # valeurs prêtes pour le dev local
 docker compose up -d        # postgres, redis, minio + création des buckets
+pnpm db:migrate             # crée les tables
+pnpm db:seed                # utilisateur et dossiers de démo (facultatif)
 pnpm dev                    # web, api et worker en mode watch
 ```
 
@@ -39,11 +41,16 @@ Les données sont dans des volumes Docker nommés et survivent à `docker compos
 | Commande            | Rôle                                                 |
 | ------------------- | ---------------------------------------------------- |
 | `pnpm dev`          | Lance web, api et worker en mode watch               |
+| `pnpm db:generate`  | Génère une migration après un changement de schéma   |
+| `pnpm db:migrate`   | Applique les migrations en attente                   |
+| `pnpm db:seed`      | Ajoute l'utilisateur et les dossiers de démo         |
 | `pnpm lint`         | ESLint avec règles typées, aucun avertissement admis |
 | `pnpm typecheck`    | TypeScript strict dans chaque package                |
 | `pnpm test`         | Tests Vitest de chaque package                       |
 | `pnpm format`       | Formate le code avec Prettier                        |
 | `pnpm format:check` | Vérifie le formatage sans rien modifier              |
+
+Le schéma de base est dans `apps/api/src/db/schema.ts` et les migrations SQL générées dans `apps/api/drizzle/` : on ne les modifie pas à la main, on change le schéma puis on lance `pnpm db:generate`.
 
 Pour cibler un seul package : `pnpm --filter @prism/api test`.
 
