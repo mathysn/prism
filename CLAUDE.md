@@ -8,7 +8,7 @@ Réponds en français. Le code, les noms de fichiers, de variables et les messag
 
 | Fichier | Contenu | Quand le lire |
 | --- | --- | --- |
-| `docs/specs/user-stories.md` | US-01 à US-30, critères d'acceptation, dépendances, statuts | Avant toute story (`/us <num>`) |
+| `docs/specs/user-stories.md` | US-01 à US-30, critères d'acceptation, dépendances, statuts | Avant toute story (`/prism-us <num>`) |
 | `docs/specs/specifications.md` | Spec fonctionnelle et technique : périmètre F1–F14, exigences non fonctionnelles, architecture, modèle de données, API, hypothèses | Pour le détail d'une fonction ou d'un choix technique |
 | `docs/specs/contexte.md` | Note de cadrage d'origine (vision, stack, contraintes) | Pour comprendre une intention |
 | `design/verre/design-system/README.md` | Charte Verre, palette Prism Azur : principes, couleurs, typo, espacements, mouvement, mise en page, iconographie, accessibilité | Avant toute story qui touche l'UI |
@@ -20,7 +20,7 @@ Réponds en français. Le code, les noms de fichiers, de variables et les messag
 
 ## Façon de travailler
 
-- On avance **story par story** avec la commande `/us <num>` (skill dans `.claude/skills/us/`), dans l'ordre des numéros. Une story n'est commencée que si ses dépendances sont `Fait`.
+- On avance **story par story** avec la commande `/prism-us <num>` (skill dans `.claude/skills/prism-us/`), dans l'ordre des numéros. Une story n'est commencée que si ses dépendances sont `Fait`.
 - Rester dans le périmètre de la story. Ce qui relève d'une autre US est noté dans le compte rendu, pas codé.
 - Quand un choix d'architecture se pose : donner la reco et l'alternative en une ligne.
 - Privilégier des solutions simples, gratuites ou peu coûteuses.
@@ -38,7 +38,9 @@ Réponds en français. Le code, les noms de fichiers, de variables et les messag
 
 ## Conventions de code
 
-- TypeScript `strict` + `noUncheckedIndexedAccess` partout. Pas de `any`, pas de `@ts-ignore`, pas de cast non justifié.
+- TypeScript `strict` + `noUncheckedIndexedAccess` partout (chaque package étend `tsconfig.base.json`). TypeScript reste en 6.0 tant que typescript-eslint ne prend pas en charge la 7.
+- Les versions communes à plusieurs packages sont dans le `catalog` de `pnpm-workspace.yaml` (`"catalog:"`). `@prism/shared` est importé depuis ses sources, sans build ; imports relatifs sans extension.
+- Pas de `any`, pas de `@ts-ignore`, pas de cast non justifié.
 - Tout contrat front/back (payloads, réponses, événements) est un schéma Zod dans `packages/shared` ; les types en sont inférés. Jamais de type dupliqué entre apps.
 - API : chaque entrée est validée par Zod ; chaque requête vérifie l'appartenance (`owner_id`) ; erreurs HTTP explicites (400, 401, 403/404, 409).
 - Base : toute modification de schéma passe par une migration générée (`drizzle-kit generate`).
@@ -59,13 +61,20 @@ Réponds en français. Le code, les noms de fichiers, de variables et les messag
 - Accessibilité : contraste 4,5:1, focus visible 2 px `focus`, `aria-label` + infobulle sur toute icône seule, grille parcourable aux flèches.
 - Textes : français, tutoiement, boutons qui nomment l'action (« Importer », jamais « OK »), pas d'emoji.
 
-## Commandes (à créer par US-01 et US-02)
+## Commandes
 
 ```bash
 pnpm install
+pnpm lint && pnpm typecheck && pnpm test
+pnpm format                 # Prettier (format:check en CI)
+pnpm --filter @prism/api test   # un seul package
+```
+
+À venir (US-02, US-03, US-05) :
+
+```bash
 docker compose up -d        # postgres, redis, minio
 pnpm dev                    # web + api + worker en watch
-pnpm lint && pnpm typecheck && pnpm test
 pnpm db:generate            # migration Drizzle
 pnpm db:migrate && pnpm db:seed
 pnpm user:create <email>    # créer un compte (pas d'inscription publique)
