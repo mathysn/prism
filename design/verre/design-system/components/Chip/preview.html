@@ -1,0 +1,23 @@
+<!-- @dsCard group="Statut" height=80 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Chip</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<button class="vr-chip" aria-pressed="true" data-toggle><svg class="vr-i vr-chip__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>Photos</button>
+<button class="vr-chip" aria-pressed="false" data-toggle><svg class="vr-i vr-chip__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>Vidéos</button>
+<button class="vr-chip" aria-pressed="false" data-toggle><svg class="vr-i vr-chip__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg>Favoris</button>
+<button class="vr-chip" aria-pressed="true"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Kyoto, Japon <svg class="vr-i vr-chip__x" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+<button class="vr-chip" aria-pressed="true"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Mars 2025 <svg class="vr-i vr-chip__x" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

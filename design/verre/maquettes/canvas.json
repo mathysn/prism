@@ -1,0 +1,455 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-01T15:20:00Z"
+ },
+ "title": "Écrans Prism",
+ "launch": {
+  "view": "canvas",
+  "page": "ordinateur"
+ },
+ "pages": [
+  {
+   "id": "ordinateur",
+   "name": "Ordinateur"
+  },
+  {
+   "id": "mobile",
+   "name": "Mobile"
+  },
+  {
+   "id": "sombre",
+   "name": "Thème sombre"
+  },
+  {
+   "id": "composants",
+   "name": "Composants partagés"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Dossier",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Selection.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Sélection et déplacement",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Import.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Import en cours",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-NouveauDossier.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Nouveau dossier",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Partage.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Partager un dossier",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-DossierVide.dc.html": {
+   "x": 3040,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Dossier vide",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Visionneuse.dc.html": {
+   "x": 0,
+   "y": 2040,
+   "w": 1440,
+   "h": 900,
+   "title": "Visionneuse et infos",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Video.dc.html": {
+   "x": 1520,
+   "y": 2040,
+   "w": 1440,
+   "h": 900,
+   "title": "Lecture vidéo",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Corbeille.dc.html": {
+   "x": 3040,
+   "y": 2040,
+   "w": 1440,
+   "h": 900,
+   "title": "Corbeille",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Timeline.dc.html": {
+   "x": 0,
+   "y": 3060,
+   "w": 1440,
+   "h": 900,
+   "title": "Timeline",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Carte.dc.html": {
+   "x": 1520,
+   "y": 3060,
+   "w": 1440,
+   "h": 900,
+   "title": "Carte",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Recherche.dc.html": {
+   "x": 3040,
+   "y": 3060,
+   "w": 1440,
+   "h": 900,
+   "title": "Recherche",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Doublons.dc.html": {
+   "x": 0,
+   "y": 4080,
+   "w": 1440,
+   "h": 900,
+   "title": "Doublons",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-PartagePublic.dc.html": {
+   "x": 1520,
+   "y": 4080,
+   "w": 1440,
+   "h": 900,
+   "title": "Dossier partagé (visiteur)",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "D-Connexion.dc.html": {
+   "x": 3040,
+   "y": 4080,
+   "w": 1440,
+   "h": 900,
+   "title": "Connexion",
+   "page": "ordinateur",
+   "is_interactive": true
+  },
+  "M-Dossier.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Dossier",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-Selection.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Sélection",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-Actions.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Actions sur un dossier",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-Import.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Import",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-Visionneuse.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Visionneuse",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-Video.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Vidéo et qualité",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-Infos.dc.html": {
+   "x": 0,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Infos d'une photo",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-Timeline.dc.html": {
+   "x": 470,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Timeline",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-Recherche.dc.html": {
+   "x": 940,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Recherche",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-Corbeille.dc.html": {
+   "x": 1410,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Corbeille",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-PartagePublic.dc.html": {
+   "x": 1880,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Dossier partagé (visiteur)",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "M-Connexion.dc.html": {
+   "x": 2350,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Connexion",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "S-Dossier.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Dossier · sombre",
+   "page": "sombre"
+  },
+  "S-Selection.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Sélection · sombre",
+   "page": "sombre"
+  },
+  "S-Import.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Import · sombre",
+   "page": "sombre"
+  },
+  "S-Timeline.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Timeline · sombre",
+   "page": "sombre"
+  },
+  "S-Carte.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Carte · sombre",
+   "page": "sombre"
+  },
+  "S-Corbeille.dc.html": {
+   "x": 3040,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Corbeille · sombre",
+   "page": "sombre"
+  },
+  "S-M-Dossier.dc.html": {
+   "x": 0,
+   "y": 2120,
+   "w": 390,
+   "h": 844,
+   "title": "Dossier mobile · sombre",
+   "page": "sombre"
+  },
+  "S-M-Selection.dc.html": {
+   "x": 470,
+   "y": 2120,
+   "w": 390,
+   "h": 844,
+   "title": "Sélection mobile · sombre",
+   "page": "sombre"
+  },
+  "S-M-Actions.dc.html": {
+   "x": 940,
+   "y": 2120,
+   "w": 390,
+   "h": 844,
+   "title": "Actions mobile · sombre",
+   "page": "sombre"
+  },
+  "S-M-Timeline.dc.html": {
+   "x": 1410,
+   "y": 2120,
+   "w": 390,
+   "h": 844,
+   "title": "Timeline mobile · sombre",
+   "page": "sombre"
+  },
+  "DSidebar.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 248,
+   "h": 900,
+   "title": "Barre latérale",
+   "page": "composants"
+  },
+  "MTabbar.dc.html": {
+   "x": 328,
+   "y": 0,
+   "w": 390,
+   "h": 84,
+   "title": "Barre d'onglets mobile",
+   "page": "composants"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "D-Selection.dc.html",
+  "D-Import.dc.html",
+  "D-NouveauDossier.dc.html",
+  "D-Partage.dc.html",
+  "D-DossierVide.dc.html",
+  "D-Visionneuse.dc.html",
+  "D-Video.dc.html",
+  "D-Corbeille.dc.html",
+  "D-Timeline.dc.html",
+  "D-Carte.dc.html",
+  "D-Recherche.dc.html",
+  "D-Doublons.dc.html",
+  "D-PartagePublic.dc.html",
+  "D-Connexion.dc.html",
+  "M-Dossier.dc.html",
+  "M-Selection.dc.html",
+  "M-Actions.dc.html",
+  "M-Import.dc.html",
+  "M-Visionneuse.dc.html",
+  "M-Video.dc.html",
+  "M-Infos.dc.html",
+  "M-Timeline.dc.html",
+  "M-Recherche.dc.html",
+  "M-Corbeille.dc.html",
+  "M-PartagePublic.dc.html",
+  "M-Connexion.dc.html",
+  "S-Dossier.dc.html",
+  "S-Selection.dc.html",
+  "S-Import.dc.html",
+  "S-Timeline.dc.html",
+  "S-Carte.dc.html",
+  "S-Corbeille.dc.html",
+  "S-M-Dossier.dc.html",
+  "S-M-Selection.dc.html",
+  "S-M-Actions.dc.html",
+  "S-M-Timeline.dc.html",
+  "DSidebar.dc.html",
+  "MTabbar.dc.html"
+ ],
+ "notes": {
+  "t-ordi": {
+   "x": 0,
+   "y": -300,
+   "text": "Ordinateur · 1440 × 900",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "ordinateur"
+  },
+  "t-mob": {
+   "x": 0,
+   "y": -300,
+   "text": "Mobile · 390 × 844",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "mobile"
+  },
+  "t-sombre": {
+   "x": 0,
+   "y": -300,
+   "text": "Thème sombre",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "sombre"
+  },
+  "n-comp": {
+   "x": 0,
+   "y": -260,
+   "text": "Pièces partagées entre les écrans. Elles suivent le design system Verre (onglet Thème).",
+   "w": 420,
+   "page": "composants",
+   "fill": "green"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "Verre",
+   "namespace": "verre",
+   "artifact": "https://claude.ai/artifact/R824hT4o31cJu1at1QJptS",
+   "version": "1796157942-a617",
+   "copiedAt": "2026-12-01T15:20:00Z"
+  }
+ ]
+}

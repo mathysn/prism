@@ -1,0 +1,27 @@
+<!-- @dsCard group="Saisie" height=150 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SegmentedControl</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<div class="vr-stack" style="gap:14px">
+ <div class="vr-seg" role="radiogroup" aria-label="Tri"><i class="vr-seg__thumb"></i>
+  <button role="radio" aria-checked="true"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Date</button><button role="radio" aria-checked="false"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4"/></svg>Nom</button>
+ </div>
+ <div class="vr-ph-7" style="padding:40px 14px 14px;border-radius:18px">
+  <div class="vr-seg vr-seg--glass" role="radiogroup" aria-label="Qualité"><i class="vr-seg__thumb"></i>
+   <button role="radio" aria-checked="false">Auto</button><button role="radio" aria-checked="false">360p</button><button role="radio" aria-checked="false">720p</button><button role="radio" aria-checked="true">1080p</button><button role="radio" aria-checked="false">Original</button>
+  </div>
+ </div>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

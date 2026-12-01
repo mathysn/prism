@@ -1,0 +1,404 @@
+# User stories — Prism
+
+Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wfR2fV4RHQP) (01/12/2026).
+À placer dans le dépôt sous `docs/specs/user-stories.md`. Le skill `/us <num>` lit ce fichier, réalise la story et met à jour son statut.
+
+## Conventions
+
+- **ID** : `US-NN`, ordre conseillé de réalisation. Les **dépendances** doivent être au statut `Fait` avant de commencer.
+- **Statut** : `À faire` · `En cours` · `Fait`.
+- **Réf.** : identifiant de fonction de la spec (F1 à F14) ou `Socle` pour les tâches techniques.
+- Critères d'acceptation en cases à cocher : une story est `Fait` quand toutes sont cochées et que lint, typecheck et tests passent.
+- Hypothèses de la spec appliquées tant qu'elles ne sont pas tranchées autrement : Hono, multi-utilisateur avec un seul compte au départ, MinIO, H.264 fMP4 pour HLS, SSE pour les statuts.
+
+## Vue d'ensemble
+
+| ID | Titre | Version | Réf. | Dépend de | Statut |
+| --- | --- | --- | --- | --- | --- |
+| US-01 | Initialiser le monorepo | V1 | Socle | — | À faire |
+| US-02 | Environnement Docker de dev | V1 | Socle | US-01 | À faire |
+| US-03 | Schéma de base de données | V1 | Socle | US-02 | À faire |
+| US-04 | Schémas partagés front / back | V1 | Socle | US-01 | À faire |
+| US-05 | Se connecter | V1 | F1 | US-03, US-04 | À faire |
+| US-06 | Coquille de l'interface | V1 | Socle | US-05 | À faire |
+| US-07 | Naviguer dans les dossiers | V1 | F2 | US-06 | À faire |
+| US-08 | Créer un dossier | V1 | F2 | US-07 | À faire |
+| US-09 | Renommer un dossier | V1 | F2 | US-07 | À faire |
+| US-10 | Uploader des fichiers | V1 | F3 | US-07 | À faire |
+| US-11 | Uploader un dossier entier | V1 | F3 | US-08, US-10 | À faire |
+| US-12 | Reprendre un upload interrompu | V1 | F3 | US-10 | À faire |
+| US-13 | Traiter les photos | V1 | F7 | US-10 | À faire |
+| US-14 | Traiter les vidéos | V1 | F6, F7 | US-13 | À faire |
+| US-15 | Suivre les traitements en direct | V1 | F7 | US-13 | À faire |
+| US-16 | Parcourir la grille de miniatures | V1 | F4 | US-13 | À faire |
+| US-17 | Visionneuse plein écran | V1 | F5 | US-16 | À faire |
+| US-18 | Zoom, infos et téléchargement | V1 | F5 | US-17 | À faire |
+| US-19 | Lire une vidéo en choisissant la qualité | V1 | F6 | US-14, US-17 | À faire |
+| US-20 | Déployer sur le PC perso | V1 | Socle | US-19 | À faire |
+| US-21 | Sélectionner plusieurs éléments | V2 | F8 | US-16 | À faire |
+| US-22 | Déplacer par glisser-déposer | V2 | F8 | US-21 | À faire |
+| US-23 | Supprimer vers la corbeille et restaurer | V2 | F9 | US-21 | À faire |
+| US-24 | Purger la corbeille automatiquement | V2 | F9 | US-23 | À faire |
+| US-25 | Créer un lien de partage | V2 | F10 | US-07 | À faire |
+| US-26 | Consulter un dossier partagé | V2 | F10 | US-25, US-17 | À faire |
+| US-27 | Vue timeline | V3 | F11 | US-16 | À faire |
+| US-28 | Carte des photos | V3 | F12 | US-13 | À faire |
+| US-29 | Rechercher par date et lieu | V3 | F13 | US-27 | À faire |
+| US-30 | Détecter les doublons | V3 | F14 | US-13 | À faire |
+
+---
+
+## V1 : socle technique
+
+### US-01 — Initialiser le monorepo
+- **Statut** : À faire · **Réf.** : Socle · **Dépend de** : —
+
+**En tant que** développeur, **je veux** un monorepo TypeScript strict outillé **afin de** coder chaque app proprement dès le départ.
+
+Critères d'acceptation :
+- [ ] pnpm workspaces avec `apps/web`, `apps/api`, `apps/worker`, `packages/shared`, et un `tsconfig.base.json` en `strict` (+ `noUncheckedIndexedAccess`).
+- [ ] ESLint (typescript-eslint, règles typées) et Prettier configurés à la racine ; `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm format` fonctionnent sur tout le dépôt.
+- [ ] Vitest configuré dans chaque package avec un test d'exemple qui passe.
+- [ ] CI GitHub Actions : install, lint, typecheck, test sur chaque push et PR.
+- [ ] `README.md` (présentation, prérequis, démarrage) et `CLAUDE.md` (conventions du projet, commandes).
+
+### US-02 — Environnement Docker de dev
+- **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-01
+
+**En tant que** développeur, **je veux** lancer toutes les dépendances en une commande **afin de** développer sans rien installer à la main.
+
+Critères d'acceptation :
+- [ ] `docker compose up` démarre postgres, redis et minio avec volumes persistants et healthchecks.
+- [ ] Un service d'init crée les buckets MinIO (`originals`, `derived`) et leur politique privée.
+- [ ] `.env.example` documente toutes les variables ; la config est validée par Zod au démarrage de l'API et du worker (échec explicite si une variable manque).
+- [ ] `pnpm dev` lance web, api et worker en mode watch.
+
+### US-03 — Schéma de base de données
+- **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-02
+
+**En tant que** développeur, **je veux** le modèle de données en Drizzle avec migrations **afin de** stocker dossiers, médias et variantes.
+
+Critères d'acceptation :
+- [ ] Tables `folders`, `media`, `media_variants`, `upload_sessions` conformes à la spec (colonnes, types, enums `media_type`, `media_status`, `variant_kind`).
+- [ ] Contraintes : unique `(parent_id, name)` sur folders, PK `(media_id, kind)` sur variants, FK avec `on delete cascade` là où c'est cohérent.
+- [ ] Index `(folder_id, taken_at)` sur media et index sur `folders.path`.
+- [ ] Migrations générées par drizzle-kit, appliquées par `pnpm db:migrate` ; script `pnpm db:seed` avec quelques dossiers de démo.
+
+Notes : un dossier racine implicite par utilisateur (`parent_id` null). `path` matérialisé mis à jour en transaction.
+
+### US-04 — Schémas partagés front / back
+- **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-01
+
+**En tant que** développeur, **je veux** des schémas Zod communs **afin que** front et API parlent exactement le même contrat.
+
+Critères d'acceptation :
+- [ ] `packages/shared` exporte les schémas et types : Folder, Breadcrumb, Media, MediaVariant, MediaStatus, payloads de création / renommage, page paginée par curseur, événements de statut.
+- [ ] Règles de nom de dossier centralisées (1 à 255 caractères, pas de `/`, trim) avec tests unitaires.
+- [ ] Liste des MIME acceptés et taille max (10 Go) exportées depuis un seul endroit.
+
+### US-05 — Se connecter
+- **Statut** : À faire · **Réf.** : F1 · **Dépend de** : US-03, US-04
+
+**En tant que** propriétaire, **je veux** me connecter avec mon email et mon mot de passe **afin que** mes médias restent privés.
+
+Critères d'acceptation :
+- [ ] Better Auth branché sur PostgreSQL, session par cookie httpOnly, Secure, SameSite=Lax.
+- [ ] Pas d'inscription publique ; commande `pnpm user:create <email>` qui crée un compte.
+- [ ] Page de connexion avec erreurs claires ; limitation à 5 tentatives par minute et par IP.
+- [ ] Toutes les routes API hors auth renvoient 401 sans session ; déconnexion depuis le menu utilisateur.
+- [ ] Test : un utilisateur ne peut jamais lire un dossier ou un média d'un autre (403/404).
+
+### US-06 — Coquille de l'interface
+- **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-05
+
+**En tant qu'**utilisateur, **je veux** une interface moderne et cohérente **afin que** l'app soit agréable dès le premier écran.
+
+Critères d'acceptation :
+- [ ] React + Vite + Tailwind + shadcn/ui ; routing côté client avec routes protégées (redirection vers la connexion).
+- [ ] Layout : barre supérieure (fil d'Ariane, bouton Importer, menu utilisateur), zone de contenu ; responsive dès 360 px.
+- [ ] Thème clair / sombre suivant le système, transitions Motion ≤ 300 ms, respect de `prefers-reduced-motion`.
+- [ ] Client API typé (RPC Hono ou fetch + schémas shared) et TanStack Query configuré ; états chargement / erreur / vide génériques.
+- [ ] Manifest PWA et icônes (installable, pas de mode hors ligne).
+
+---
+
+## V1 : dossiers
+
+### US-07 — Naviguer dans les dossiers
+- **Statut** : À faire · **Réf.** : F2 · **Dépend de** : US-06
+
+**En tant que** propriétaire, **je veux** parcourir mes dossiers et sous-dossiers **afin de** retrouver mes médias comme sur mon disque.
+
+Critères d'acceptation :
+- [ ] `GET /folders/:id` renvoie le dossier, son fil d'Ariane et ses sous-dossiers ; `root` désigne la racine de l'utilisateur.
+- [ ] L'URL reflète le dossier courant (`/f/:folderId`) ; un lien direct ouvre le bon dossier ; précédent / suivant du navigateur fonctionnent.
+- [ ] Fil d'Ariane cliquable, tronqué au milieu avec menu sur mobile quand il est trop long.
+- [ ] Les sous-dossiers s'affichent avant les médias, triés par nom (tri naturel : « 2 » avant « 10 »).
+- [ ] État vide explicite avec appel à l'action « Importer » ou « Nouveau dossier ».
+
+### US-08 — Créer un dossier
+- **Statut** : À faire · **Réf.** : F2 · **Dépend de** : US-07
+
+**En tant que** propriétaire, **je veux** créer un sous-dossier dans le dossier courant **afin d'**organiser mes médias.
+
+Critères d'acceptation :
+- [ ] `POST /folders` (parentId, name) valide le nom avec le schéma partagé ; 409 si le nom existe déjà dans le parent.
+- [ ] Bouton « Nouveau dossier » + raccourci clavier (`N`) ; saisie inline ou dialog, validation à Entrée, annulation à Échap.
+- [ ] Le dossier apparaît immédiatement (mise à jour optimiste, annulée en cas d'erreur avec un toast).
+
+### US-09 — Renommer un dossier
+- **Statut** : À faire · **Réf.** : F2 · **Dépend de** : US-07
+
+**En tant que** propriétaire, **je veux** renommer un dossier **afin de** corriger ou clarifier son nom.
+
+Critères d'acceptation :
+- [ ] `PATCH /folders/:id` met à jour le nom et, dans la même transaction, le `path` du dossier et de tous ses descendants.
+- [ ] Renommage depuis le menu contextuel du dossier et via `F2` ; mêmes règles de validation et de conflit que la création.
+- [ ] Les clés S3 ne changent pas (test qui le vérifie).
+- [ ] La racine ne peut pas être renommée.
+
+---
+
+## V1 : upload
+
+### US-10 — Uploader des fichiers
+- **Statut** : À faire · **Réf.** : F3 · **Dépend de** : US-07
+
+**En tant que** propriétaire, **je veux** glisser-déposer des photos et vidéos dans un dossier **afin de** les y importer.
+
+Critères d'acceptation :
+- [ ] `@tus/server` monté sur `/uploads` dans l'API, avec stockage S3 (`@tus/s3-store`) vers `originals/{owner_id}/{media_id}/{nom}` ; authentification requise.
+- [ ] Uppy + tus côté web : glisser-déposer sur toute la zone du dossier (overlay visuel) et bouton « Importer ».
+- [ ] Refus côté client et côté serveur des formats hors liste (JPEG, PNG, WebP, HEIC, GIF, MP4, MOV, MKV) et des fichiers > 10 Go, avec message clair.
+- [ ] À la fin de chaque fichier : ligne `media` en statut `en attente` et job BullMQ créés ; la vignette apparaît dans la grille avec son statut.
+- [ ] Panneau d'upload : progression globale et par fichier, débit, temps restant, annulation par fichier.
+- [ ] Conflit de nom dans un dossier : suffixe automatique « (1) », « (2) ».
+
+### US-11 — Uploader un dossier entier
+- **Statut** : À faire · **Réf.** : F3 · **Dépend de** : US-08, US-10
+
+**En tant que** propriétaire, **je veux** déposer un dossier complet depuis mon ordinateur **afin que** toute son arborescence soit recréée.
+
+Critères d'acceptation :
+- [ ] Le dépôt d'un dossier (et le choix via `webkitdirectory`) transmet le chemin relatif de chaque fichier dans les métadonnées tus.
+- [ ] L'API crée les sous-dossiers manquants de façon idempotente (deux fichiers du même sous-dossier en parallèle ne créent pas de doublon).
+- [ ] Les fichiers cachés et système (`.DS_Store`, `Thumbs.db`, `desktop.ini`) sont ignorés.
+- [ ] Test E2E : un dossier de 3 niveaux et 20 fichiers est recréé à l'identique.
+
+### US-12 — Reprendre un upload interrompu
+- **Statut** : À faire · **Réf.** : F3 · **Dépend de** : US-10
+
+**En tant que** propriétaire, **je veux** que mes imports reprennent après une coupure **afin de** ne pas tout renvoyer.
+
+Critères d'acceptation :
+- [ ] Coupure réseau pendant un envoi : reprise automatique au retour du réseau, sans renvoyer les octets déjà reçus.
+- [ ] Onglet fermé puis rouvert : la liste des envois inachevés est proposée et reprend quand l'utilisateur resélectionne les fichiers (empreinte tus stockée côté client).
+- [ ] `upload_sessions` garde l'association fichier tus → dossier cible ; les sessions abandonnées depuis plus de 7 jours sont nettoyées (job planifié).
+
+---
+
+## V1 : traitements
+
+### US-13 — Traiter les photos
+- **Statut** : À faire · **Réf.** : F7 · **Dépend de** : US-10
+
+**En tant que** propriétaire, **je veux** que mes photos soient préparées automatiquement **afin que** la galerie soit rapide à parcourir.
+
+Critères d'acceptation :
+- [ ] Worker BullMQ : lecture EXIF (date de prise de vue, GPS, appareil, orientation), stockées dans `media`.
+- [ ] Dérivés sharp avec orientation corrigée : miniature 400 px WebP, aperçu 2048 px AVIF + WebP, enregistrés dans `media_variants` sous `derived/{media_id}/{kind}`.
+- [ ] Blurhash calculé et stocké ; HEIC converti (vérifier le support libheif de sharp et documenter).
+- [ ] `taken_at` = EXIF, sinon date de modification envoyée par le client, sinon date d'upload.
+- [ ] Jobs idempotents, 3 tentatives avec backoff exponentiel, statut `erreur` + message en cas d'échec définitif.
+- [ ] Tests sur un jeu de fixtures (JPEG avec rotation, HEIC, PNG sans EXIF).
+
+### US-14 — Traiter les vidéos
+- **Statut** : À faire · **Réf.** : F6, F7 · **Dépend de** : US-13
+
+**En tant que** propriétaire, **je veux** que mes vidéos soient converties en plusieurs qualités **afin de** les regarder partout, même avec une connexion faible.
+
+Critères d'acceptation :
+- [ ] ffprobe : durée, résolution, codec, date de création ; image poster + miniature WebP.
+- [ ] Transcodage HLS H.264 + AAC en segments fMP4 pour chaque palier 360p / 720p / 1080p inférieur ou égal à la source (jamais d'upscale), 720p (ou le plus haut disponible s'il est plus bas) en premier.
+- [ ] Playlist maître mise à jour à chaque palier terminé : la vidéo est lisible dès le premier palier prêt.
+- [ ] Variante « original » : la source servie telle quelle si elle est en H.264/AAC MP4, sinon remux ou transcodage à la résolution source.
+- [ ] NVENC utilisé si disponible (détection au démarrage du worker), sinon libx264 ; concurrence vidéo limitée à 1 job.
+- [ ] La progression du transcodage (%) est publiée pour l'UI.
+
+### US-15 — Suivre les traitements en direct
+- **Statut** : À faire · **Réf.** : F7 · **Dépend de** : US-13
+
+**En tant que** propriétaire, **je veux** voir où en est chaque média **afin de** savoir quand il est prêt ou s'il a échoué.
+
+Critères d'acceptation :
+- [ ] `GET /events` (SSE) relaie les événements du worker (en attente, en cours avec %, prêt, erreur) pour l'utilisateur connecté uniquement ; reconnexion automatique côté client.
+- [ ] Badge de statut sur chaque vignette, mis à jour sans recharger ; la vignette se révèle en fondu quand elle est prête.
+- [ ] Panneau global « Traitements » : nombre en cours, liste des erreurs avec bouton « Relancer » (`POST /media/:id/retry`).
+
+---
+
+## V1 : consultation
+
+### US-16 — Parcourir la grille de miniatures
+- **Statut** : À faire · **Réf.** : F4 · **Dépend de** : US-13
+
+**En tant que** propriétaire, **je veux** une grille fluide de mes médias **afin de** parcourir des milliers de photos sans attendre.
+
+Critères d'acceptation :
+- [ ] `GET /folders/:id/media?cursor=&sort=` paginé par curseur (taken_at ou nom), renvoyant des URL signées (15 min) pour les miniatures.
+- [ ] Grille virtualisée TanStack Virtual, colonnes adaptatives selon la largeur, chargement de la page suivante à l'approche de la fin.
+- [ ] Placeholder blurhash puis fondu vers la miniature ; icône et durée sur les vidéos.
+- [ ] Tri par date de prise de vue (défaut) ou par nom, mémorisé par dossier.
+- [ ] Défilement à 60 fps avec 10 000 éléments (vérifié avec le seed et le profiler, résultat noté dans la PR).
+- [ ] Navigation au clavier dans la grille (flèches, Entrée pour ouvrir).
+
+### US-17 — Visionneuse plein écran
+- **Statut** : À faire · **Réf.** : F5 · **Dépend de** : US-16
+
+**En tant que** propriétaire, **je veux** ouvrir un média en plein écran et passer au suivant **afin de** regarder mes photos confortablement.
+
+Critères d'acceptation :
+- [ ] Ouverture animée depuis la vignette (transition partagée Motion), fermeture par Échap, bouton ou swipe vers le bas.
+- [ ] Précédent / suivant par flèches clavier, boutons et swipe horizontal ; ordre identique à la grille.
+- [ ] Aperçu AVIF/WebP chargé avec la miniature en attendant ; préchargement des médias voisins (±2).
+- [ ] L'URL reflète le média ouvert (`/f/:folderId/m/:mediaId`), partageable et compatible avec le bouton retour.
+
+### US-18 — Zoom, infos et téléchargement
+- **Statut** : À faire · **Réf.** : F5 · **Dépend de** : US-17
+
+**En tant que** propriétaire, **je veux** zoomer, voir les infos d'une photo et récupérer l'original **afin d'**en profiter pleinement.
+
+Critères d'acceptation :
+- [ ] Zoom molette, double-clic / double-tap et pinch, déplacement quand l'image est zoomée ; l'original est chargé au-delà de 100 %.
+- [ ] Panneau d'infos (touche `I`) : date, appareil, dimensions, taille, lieu (coordonnées) si présent.
+- [ ] Bouton « Télécharger l'original » via URL signée avec le nom de fichier d'origine.
+
+### US-19 — Lire une vidéo en choisissant la qualité
+- **Statut** : À faire · **Réf.** : F6 · **Dépend de** : US-14, US-17
+
+**En tant que** propriétaire, **je veux** lire mes vidéos et choisir leur résolution **afin de** m'adapter à ma connexion.
+
+Critères d'acceptation :
+- [ ] Lecteur Vidstack dans la visionneuse, alimenté par la playlist maître HLS ; lecture native HLS sur Safari iOS.
+- [ ] Menu qualité : Auto + paliers disponibles (360p, 720p, 1080p, Original) ; changement sans revenir au début.
+- [ ] Segments servis par URL signées (playlists réécrites par l'API ou clés signées par segment ; choix documenté dans la PR).
+- [ ] Si les paliers ne sont pas encore prêts : message « en cours de préparation » avec progression, ou lecture de l'original si le navigateur le lit.
+- [ ] Contrôles clavier (espace, flèches ±5 s, `F` plein écran, `M` muet).
+
+### US-20 — Déployer sur le PC perso
+- **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-19
+
+**En tant que** propriétaire, **je veux** l'app accessible en ligne depuis mon PC **afin de** l'utiliser au quotidien.
+
+Critères d'acceptation :
+- [ ] `docker-compose.prod.yml` avec images construites (multi-stage), worker avec accès GPU optionnel, redémarrage automatique.
+- [ ] Cloudflare Tunnel documenté (cloudflared en service compose) ; HTTPS de bout en bout, URL signées valides via le domaine public.
+- [ ] Sauvegarde quotidienne : dump PostgreSQL + synchro du bucket des originaux vers un second disque ou un stockage distant ; procédure de restauration testée et documentée.
+- [ ] Tests E2E Playwright des 5 parcours V1 de la spec passant en CI.
+
+---
+
+## V2 : organisation et partage
+
+### US-21 — Sélectionner plusieurs éléments
+- **Statut** : À faire · **Réf.** : F8 · **Dépend de** : US-16
+
+**En tant que** propriétaire, **je veux** sélectionner plusieurs médias et dossiers **afin d'**agir sur eux en une fois.
+
+Critères d'acceptation :
+- [ ] Sélection par case au survol, Ctrl/Cmd + clic, Maj + clic (plage), rectangle à la souris, appui long sur mobile ; `Ctrl+A` et Échap.
+- [ ] Barre d'actions contextuelle avec le nombre d'éléments sélectionnés.
+- [ ] La sélection survit au défilement virtualisé.
+
+### US-22 — Déplacer par glisser-déposer
+- **Statut** : À faire · **Réf.** : F8 · **Dépend de** : US-21
+
+**En tant que** propriétaire, **je veux** déplacer des éléments vers un autre dossier en les faisant glisser **afin de** réorganiser rapidement.
+
+Critères d'acceptation :
+- [ ] Glisser la sélection vers un dossier de la grille ou un niveau du fil d'Ariane ; action « Déplacer vers… » avec sélecteur de dossier.
+- [ ] `POST /media/move` et `POST /folders/:id/move` : un dossier ne peut pas être déplacé dans lui-même ou un descendant ; paths mis à jour en transaction ; conflits de nom suffixés.
+- [ ] Toast « Annuler » pendant 10 s qui restaure l'état précédent.
+
+### US-23 — Supprimer vers la corbeille et restaurer
+- **Statut** : À faire · **Réf.** : F9 · **Dépend de** : US-21
+
+**En tant que** propriétaire, **je veux** que les éléments supprimés passent par une corbeille **afin de** pouvoir revenir sur une erreur.
+
+Critères d'acceptation :
+- [ ] Suppression douce (`deleted_at`) des médias et dossiers (avec leur contenu) ; ils disparaissent de la grille et des comptes.
+- [ ] Page Corbeille listant les éléments avec leur emplacement d'origine et la date de purge.
+- [ ] Restauration à l'emplacement d'origine, recréé s'il n'existe plus ; suppression définitive manuelle avec confirmation.
+
+### US-24 — Purger la corbeille automatiquement
+- **Statut** : À faire · **Réf.** : F9 · **Dépend de** : US-23
+
+**En tant que** propriétaire, **je veux** que la corbeille se vide seule après 30 jours **afin de** libérer de l'espace sans y penser.
+
+Critères d'acceptation :
+- [ ] Job planifié quotidien qui supprime définitivement les éléments en corbeille depuis plus de 30 jours, originaux et dérivés S3 compris.
+- [ ] Purge idempotente et journalisée ; test avec horloge simulée.
+
+### US-25 — Créer un lien de partage
+- **Statut** : À faire · **Réf.** : F10 · **Dépend de** : US-07
+
+**En tant que** propriétaire, **je veux** générer un lien vers un dossier **afin de** le montrer à quelqu'un sans compte.
+
+Critères d'acceptation :
+- [ ] Table `share_links` (token aléatoire 32 octets, folder_id, expires_at, password_hash optionnel, revoked_at).
+- [ ] Dialog : expiration (24 h, 7 j, 30 j, jamais), mot de passe optionnel, copie du lien en un clic.
+- [ ] Liste des liens actifs d'un dossier avec révocation immédiate.
+
+### US-26 — Consulter un dossier partagé
+- **Statut** : À faire · **Réf.** : F10 · **Dépend de** : US-25, US-17
+
+**En tant que** visiteur, **je veux** ouvrir un lien de partage **afin de** voir les photos et vidéos qu'on m'a partagées.
+
+Critères d'acceptation :
+- [ ] Route publique `/s/:token` : grille, sous-dossiers et visionneuse en lecture seule, sans aucune action de modification.
+- [ ] Accès limité au dossier partagé et ses descendants (test d'évasion vers le parent) ; lien expiré ou révoqué : page explicite.
+- [ ] Mot de passe demandé si défini, avec limitation des tentatives.
+
+---
+
+## V3 : exploration
+
+### US-27 — Vue timeline
+- **Statut** : À faire · **Réf.** : F11 · **Dépend de** : US-16
+
+**En tant que** propriétaire, **je veux** voir tous mes médias par date **afin de** retrouver un moment sans connaître son dossier.
+
+Critères d'acceptation :
+- [ ] Vue « Timeline » tous dossiers confondus, groupée par mois avec en-têtes collants, virtualisée.
+- [ ] Barre de défilement rapide par année / mois.
+- [ ] Depuis la visionneuse, lien « Ouvrir dans le dossier ».
+
+### US-28 — Carte des photos
+- **Statut** : À faire · **Réf.** : F12 · **Dépend de** : US-13
+
+**En tant que** propriétaire, **je veux** voir mes photos géolocalisées sur une carte **afin de** les retrouver par lieu.
+
+Critères d'acceptation :
+- [ ] Carte MapLibre avec tuiles gratuites, clusters avec compteur et miniature.
+- [ ] Clic sur un cluster : zoom ou grille des médias de la zone ; ouverture dans la visionneuse.
+- [ ] Endpoint renvoyant les points par bounding box.
+
+### US-29 — Rechercher par date et lieu
+- **Statut** : À faire · **Réf.** : F13 · **Dépend de** : US-27
+
+**En tant que** propriétaire, **je veux** filtrer mes médias par période et par lieu **afin de** trouver vite une photo précise.
+
+Critères d'acceptation :
+- [ ] Filtre par plage de dates (sélecteur + préréglages : ce mois-ci, l'an dernier…).
+- [ ] Géocodage inverse hors ligne (ville, pays) calculé par le worker et stocké ; recherche par nom de lieu avec suggestions.
+- [ ] Résultats dans la grille virtualisée, filtres reflétés dans l'URL.
+
+### US-30 — Détecter les doublons
+- **Statut** : À faire · **Réf.** : F14 · **Dépend de** : US-13
+
+**En tant que** propriétaire, **je veux** repérer les doublons **afin de** faire le ménage.
+
+Critères d'acceptation :
+- [ ] SHA-256 calculé à l'upload ; doublons exacts signalés dès l'import (option « ignorer »).
+- [ ] Hash perceptuel calculé par le worker ; groupes de photos similaires au-delà d'un seuil réglable.
+- [ ] Écran de revue côte à côte : garder l'un, mettre les autres à la corbeille.

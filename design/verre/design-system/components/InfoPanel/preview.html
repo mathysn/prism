@@ -1,0 +1,29 @@
+<!-- @dsCard group="Médias" height=450 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>InfoPanel</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<aside class="vr-info vr-glass">
+ <div class="vr-info__head"><b>Infos</b><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Fermer"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+ <div class="vr-info__list">
+  <svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><div>Vendredi 14 mars 2025<small>16:42 · UTC+9</small></div>
+  <svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg><div>Fujifilm X-T4<small>f/2.8 · 1/250 s · ISO 160 · 23 mm</small></div>
+  <svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg><div>IMG_4821.HEIC<small>6240 × 4160 · 26 Mpx · 8,4 Mo</small></div>
+  <svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><div>Vacances › 2025 › Japon<small>Ajoutée le 2 avril 2025</small></div>
+  <svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><div>Kyoto, Japon<small>35.0116, 135.7681</small></div>
+ </div>
+ <div class="vr-minimap"><span class="vr-minimap__pin"></span></div>
+ <button class="vr-btn vr-btn--secondary vr-btn--block"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Télécharger l'original</button>
+</aside>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

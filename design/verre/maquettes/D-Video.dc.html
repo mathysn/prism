@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Lecture vidéo</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--d" data-theme="dark" style="background: var(--viewer-bg);">
+<div class="vr-viewer" style="flex: 1; height: 900px;">
+<div class="vr-player vr-ph-7" style="width: 1180px; height: 664px; border-radius: 6px;">
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{true}}">
+<div class="vr-menu vr-menu--dark" role="menu" style="position: absolute; right: 20px; bottom: 108px; min-width: 230px;">
+<div class="vr-menu__label">Qualité</div>
+<sc-for list="{{levels}}" as="q" hint-placeholder-count="5">
+<button class="vr-menu__item" role="menuitemradio" aria-checked="{{q.on}}" onClick="{{q.pick}}">{{q.label}}<span class="vr-menu__end vr-mono" style="font-size: 11px; opacity: .75;">{{q.note}}</span></button>
+</sc-for>
+</div>
+</sc-if>
+<div class="vr-player__controls vr-glass-dark" style="left: 20px; right: 20px; bottom: 20px;">
+<div class="vr-scrub" style="--v: 34%; --buf: 58%;"><span class="vr-scrub__buf"></span><span class="vr-scrub__val"></span><span class="vr-scrub__knob"></span></div>
+<div class="vr-player__row">
+<button class="vr-btn vr-btn--icon" aria-label="Pause"><i class="ic ic-pause"></i></button>
+<button class="vr-btn vr-btn--icon" aria-label="Couper le son"><i class="ic ic-volume"></i></button>
+<span class="vr-player__time">0:46 / 2:16</span>
+<span class="vr-spacer"></span>
+<button class="vr-quality" aria-haspopup="menu" aria-expanded="{{menuOpenStr}}" onClick="{{toggle}}">{{current}}<sc-if value="{{hd}}" hint-placeholder-val="{{true}}"><small>HD</small></sc-if><i class="ic ic-chev-d ic--sm"></i></button>
+<button class="vr-btn vr-btn--icon" aria-label="Plein écran"><i class="ic ic-maximize"></i></button>
+</div>
+</div>
+</div>
+<div class="vr-viewer__bar vr-glass-dark" style="left: 16px; right: 16px; top: 16px;">
+<a class="vr-btn vr-btn--icon vr-btn--round" href="Main.dc.html" aria-label="Fermer"><i class="ic ic-arrow-l"></i></a>
+<div class="vr-viewer__title"><b>VID_0032.MOV</b><small>15 / 248 · 2:16 · 4K HEVC · 512 Mo</small></div>
+<span class="vr-spacer"></span>
+<span class="vr-badge vr-badge--glass" style="margin-right: 6px;"><span class="vr-spin" style="width: 10px; height: 10px;"></span>360p en préparation 40 %</span>
+<a class="vr-btn vr-btn--icon" href="D-Partage.dc.html" aria-label="Partager"><i class="ic ic-share"></i></a>
+<button class="vr-btn vr-btn--icon" aria-label="Télécharger l'original"><i class="ic ic-download"></i></button>
+<button class="vr-btn vr-btn--icon" aria-label="Infos"><i class="ic ic-info"></i></button>
+</div>
+<a class="vr-btn vr-btn--glass vr-btn--icon vr-btn--round vr-btn--lg vr-viewer__nav vr-viewer__nav--prev" href="D-Visionneuse.dc.html" aria-label="Précédent"><i class="ic ic-chev-l ic--lg"></i></a>
+<a class="vr-btn vr-btn--glass vr-btn--icon vr-btn--round vr-btn--lg vr-viewer__nav vr-viewer__nav--next" href="D-Visionneuse.dc.html" aria-label="Suivant"><i class="ic ic-chev-r ic--lg"></i></a>
+<div class="vr-tip" style="position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%);">Espace lecture · ← → 5 s · F plein écran · M muet</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { q: 1, open: true }; }
+renderVals() {
+const lv = [
+{ label: 'Auto', note: '1080p' },
+{ label: '1080p', note: '' },
+{ label: '720p', note: '' },
+{ label: '360p', note: 'en préparation' },
+{ label: 'Original', note: '4K · 512 Mo' },
+];
+const q = this.state.q;
+return {
+levels: lv.map((l, i) => ({ ...l, on: i === q ? 'true' : 'false', pick: () => this.setState({ q: i, open: false }) })),
+current: lv[q].label,
+hd: q === 1 || q === 4,
+menuOpen: this.state.open,
+menuOpenStr: this.state.open ? 'true' : 'false',
+toggle: () => this.setState({ open: !this.state.open }),
+};
+}
+}
+</script>
+</body>
+</html>

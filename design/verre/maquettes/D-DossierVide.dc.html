@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Dossier vide et traitements</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--d" data-theme="{{theme}}">
+<dc-import name="DSidebar" theme="{{theme}}" active="japon" hint-size="248px,900px"></dc-import>
+<div class="main">
+<header class="vr-topbar">
+<nav class="vr-crumbs" aria-label="Fil d'Ariane"><a href="Main.dc.html">Mes photos</a><i class="ic ic-chev-r"></i><a href="Main.dc.html">Vacances</a><i class="ic ic-chev-r"></i><a href="Main.dc.html">2025</a><i class="ic ic-chev-r"></i><a href="Main.dc.html">Japon</a><i class="ic ic-chev-r"></i><span aria-current="page">Osaka</span></nav>
+<span class="vr-spacer"></span>
+<label class="vr-input vr-input--search"><i class="ic ic-search"></i><input placeholder="Rechercher dans Osaka" aria-label="Rechercher"><span class="vr-kbd">⌘K</span></label>
+<button class="vr-btn vr-btn--secondary vr-btn--icon ic-dot" aria-label="Traitements en cours" aria-expanded="true" style="box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-ring);"><i class="ic ic-activity"></i></button>
+<a class="vr-btn vr-btn--primary" href="D-Import.dc.html"><i class="ic ic-upload"></i>Importer<span class="vr-kbd">U</span></a>
+<span class="vr-avatar">M</span>
+</header>
+<main class="content">
+<div class="head"><div class="head__t"><h1 class="h-display">Osaka</h1><span class="meta">Créé aujourd'hui · vide</span></div></div>
+<div style="flex: 1; display: grid; place-items: center;">
+<div class="vr-empty">
+<div class="vr-empty__art"><i class="vr-ph-2"></i><i class="vr-ph-1"></i><i><i class="ic ic-upload"></i></i></div>
+<h2 class="vr-empty__title">Ce dossier est vide</h2>
+<p class="vr-empty__text">Glisse des photos, des vidéos ou un dossier entier ici, ou crée un sous-dossier pour commencer à ranger.</p>
+<div class="row" style="justify-content: center;"><a class="vr-btn vr-btn--primary" href="D-Import.dc.html"><i class="ic ic-upload"></i>Importer</a><a class="vr-btn vr-btn--secondary" href="D-NouveauDossier.dc.html"><i class="ic ic-folder-plus"></i>Nouveau dossier</a></div>
+</div>
+</div>
+</main>
+<div class="vr-glass" style="position: absolute; top: 64px; right: 76px; width: 380px; border-radius: var(--radius-xl); padding: 8px; z-index: 10; display: flex; flex-direction: column;">
+<div class="row" style="padding: 8px 8px 10px;"><span class="h-3 spacer">Traitements</span><span class="vr-badge vr-badge--run"><span class="vr-spin"></span>3 en cours</span></div>
+<div class="vr-upfile"><i class="vr-upfile__thumb vr-ph-7"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>VID_0032.MOV · HLS 1080p</span><span>40 %</span></div><div class="vr-progress" style="--v: 40%;"><i></i></div></div><span></span></div>
+<div class="vr-upfile"><i class="vr-upfile__thumb vr-ph-1"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>IMG_4821.HEIC · aperçus</span><span>62 %</span></div><div class="vr-progress" style="--v: 62%;"><i></i></div></div><span></span></div>
+<div class="vr-upfile"><i class="vr-upfile__thumb vr-ph-4"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>IMG_5102.JPG</span><span>En file</span></div><div class="vr-progress vr-progress--indeterminate"><i></i></div></div><span></span></div>
+<div class="vr-menu__sep"></div>
+<div class="row" style="padding: 6px 8px 4px;"><span class="vr-label spacer">Erreurs · 1</span></div>
+<div class="vr-upfile is-error"><i class="vr-upfile__thumb vr-ph-6"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>DSCF0911.RAF</span><span>Lecture impossible</span></div></div><button class="vr-btn vr-btn--secondary vr-btn--sm"><i class="ic ic-refresh"></i>Relancer</button></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light' };
+}
+}
+</script>
+</body>
+</html>

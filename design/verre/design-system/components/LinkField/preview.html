@@ -1,0 +1,25 @@
+<!-- @dsCard group="Surfaces" height=380 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>LinkField</title></head>
+<body style="margin:0">
+<div class="vr-preview col">
+
+<div class="vr-dialog" style="width:min(460px,100%)">
+ <div class="vr-dialog__head"><span class="vr-dialog__icon"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span><div><h3 class="vr-dialog__title">Partager « Kyoto »</h3><p class="vr-dialog__text">Toute personne ayant le lien voit ce dossier et ses sous-dossiers, sans pouvoir les modifier.</p></div></div>
+ <div class="vr-stack"><span class="vr-field__label">Expiration</span>
+  <div class="vr-seg" role="radiogroup" aria-label="Expiration"><i class="vr-seg__thumb"></i><button role="radio" aria-checked="false">24 h</button><button role="radio" aria-checked="true">7 jours</button><button role="radio" aria-checked="false">30 jours</button><button role="radio" aria-checked="false">Jamais</button></div></div>
+ <div class="vr-option" style="padding:0"><span class="vr-option__text"><b>Protéger par mot de passe</b><small>Demandé à l'ouverture du lien</small></span><button class="vr-switch" role="switch" aria-checked="false" aria-label="Mot de passe" data-toggle></button></div>
+ <div class="vr-link"><span>galerie.mondomaine.fr/s/f3K9xQ…</span><button class="vr-btn vr-btn--primary vr-btn--sm"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copier</button></div>
+ <span class="vr-field__hint">2 liens actifs sur ce dossier · <a href="#" style="color:var(--accent-text)">Gérer</a></span>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

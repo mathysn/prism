@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Partager un dossier</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr" data-theme="{{theme}}" style="width: 1440px; height: 900px;">
+<dc-import name="Main" theme="{{theme}}" hint-size="1440px,900px"></dc-import>
+<div class="vr-scrim" style="z-index: 20;">
+<div class="vr-dialog" role="dialog" aria-label="Partager Kyoto" style="width: 500px;">
+<div class="vr-dialog__head"><span class="vr-dialog__icon"><i class="ic ic-link ic--lg"></i></span><div class="spacer"><h3 class="vr-dialog__title">Partager « Kyoto »</h3><p class="vr-dialog__text">Toute personne ayant le lien voit ce dossier et ses sous-dossiers, sans pouvoir les modifier.</p></div><a class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" href="Main.dc.html" aria-label="Fermer"><i class="ic ic-x"></i></a></div>
+<div class="col"><span class="vr-field__label">Expiration</span>
+<div class="vr-seg" role="radiogroup" aria-label="Expiration" style="align-self: flex-start;">
+<i class="vr-seg__thumb" style="left: {{thumbLeft}}; width: {{thumbW}};"></i>
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="4"><button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for>
+</div></div>
+<div class="vr-option" style="padding: 0;"><span class="vr-option__text"><b>Protéger par mot de passe</b><small>Demandé à l'ouverture, 5 essais par minute</small></span><button class="vr-switch" role="switch" aria-checked="{{pwd}}" aria-label="Mot de passe" onClick="{{togglePwd}}"></button></div>
+<sc-if value="{{pwdOn}}" hint-placeholder-val="{{false}}"><label class="vr-field"><span class="vr-input"><i class="ic ic-lock"></i><input type="password" value="kyoto2025" aria-label="Mot de passe du lien"></span></label></sc-if>
+<div class="vr-link"><span>galerie.mondomaine.fr/s/f3K9xQw2…</span><button class="vr-btn vr-btn--primary vr-btn--sm" onClick="{{copy}}"><i class="ic {{copyIcon}}"></i>{{copyLabel}}</button></div>
+<div class="col" style="gap: 0;">
+<span class="vr-label" style="padding: 4px 0 6px;">Liens actifs</span>
+<div class="row" style="padding: 8px 0; box-shadow: inset 0 -1px 0 var(--border);"><i class="ic ic-link" style="color: var(--muted);"></i><span class="spacer" style="font: 500 12.5px var(--font-mono);">…/s/a81Lq…</span><span class="vr-badge vr-badge--wait"><span class="vr-badge__dot"></span>Expire dans 2 j</span><button class="vr-btn vr-btn--ghost vr-btn--sm">Révoquer</button></div>
+<div class="row" style="padding: 8px 0;"><i class="ic ic-lock" style="color: var(--muted);"></i><span class="spacer" style="font: 500 12.5px var(--font-mono);">…/s/Zt09m…</span><span class="vr-badge"><span class="vr-badge__dot"></span>Sans expiration</span><button class="vr-btn vr-btn--ghost vr-btn--sm">Révoquer</button></div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { exp: 1, pwd: false, copied: false }; }
+renderVals() {
+const labels = ['24 h', '7 jours', '30 jours', 'Jamais'];
+const widths = [52, 70, 78, 68];
+const left = 4 + widths.slice(0, this.state.exp).reduce((a, b) => a + b, 0);
+return {
+theme: this.props.theme ?? 'light',
+opts: labels.map((l, i) => ({ label: l, on: i === this.state.exp ? 'true' : 'false', pick: () => this.setState({ exp: i }) })),
+thumbLeft: left + 'px',
+thumbW: widths[this.state.exp] + 'px',
+pwd: this.state.pwd ? 'true' : 'false',
+pwdOn: this.state.pwd,
+togglePwd: () => this.setState({ pwd: !this.state.pwd }),
+copy: () => this.setState({ copied: true }),
+copyIcon: this.state.copied ? 'ic-check' : 'ic-copy',
+copyLabel: this.state.copied ? 'Copié' : 'Copier',
+};
+}
+}
+</script>
+</body>
+</html>

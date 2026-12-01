@@ -1,0 +1,25 @@
+<!-- @dsCard group="Statut" height=120 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Progress</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<div class="vr-stack" style="flex:1;min-width:220px;gap:12px">
+ <div class="vr-progress" style="--v:72%"><i></i></div>
+ <div class="vr-progress vr-progress--indeterminate"><i></i></div>
+ <div class="vr-progress vr-progress--err" style="--v:40%"><i></i></div>
+</div>
+<div class="vr-ring" style="--v:30"><span>30%</span></div>
+<div class="vr-ring" style="--v:85"><span>85%</span></div>
+
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

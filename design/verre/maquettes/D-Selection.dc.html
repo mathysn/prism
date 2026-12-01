@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Sélection et déplacement</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--d" data-theme="{{theme}}">
+<dc-import name="DSidebar" theme="{{theme}}" active="japon" hint-size="248px,900px"></dc-import>
+<div class="main">
+<header class="vr-topbar">
+<nav class="vr-crumbs" aria-label="Fil d'Ariane"><a href="Main.dc.html">Mes photos</a><i class="ic ic-chev-r"></i><a href="Main.dc.html">Vacances</a><i class="ic ic-chev-r"></i><a href="Main.dc.html" class="is-drop">2025</a><i class="ic ic-chev-r"></i><span aria-current="page">Japon</span></nav>
+<span class="vr-spacer"></span>
+<label class="vr-input vr-input--search"><i class="ic ic-search"></i><input placeholder="Rechercher dans Japon" aria-label="Rechercher"><span class="vr-kbd">⌘K</span></label>
+<a class="vr-btn vr-btn--primary" href="D-Import.dc.html"><i class="ic ic-upload"></i>Importer<span class="vr-kbd">U</span></a>
+<span class="vr-avatar">M</span>
+</header>
+<main class="content">
+<div class="head">
+<div class="head__t">
+<h1 class="h-display">Japon</h1>
+<span class="meta">Glisse la sélection sur un dossier ou un niveau du fil d'Ariane pour la déplacer</span>
+</div>
+<div class="row">
+<button class="vr-btn vr-btn--ghost" onClick="{{selectAll}}">Tout sélectionner<span class="vr-kbd">⌘A</span></button>
+</div>
+</div>
+<section class="section">
+<div class="section__h"><span class="vr-label">Dossiers</span></div>
+<div class="folders">
+<a class="vr-folder" href="Main.dc.html"><span class="vr-folder__cover"><i class="vr-ph-1"></i></span><span class="vr-folder__meta"><span class="vr-folder__name">Kyoto</span><span class="vr-badge vr-badge--glass">86 photos</span></span></a>
+<a class="vr-folder" href="Main.dc.html"><span class="vr-folder__cover"><i class="vr-ph-7"></i></span><span class="vr-folder__meta"><span class="vr-folder__name">Tokyo</span><span class="vr-badge vr-badge--glass">112 · 6 vidéos</span></span></a>
+<a class="vr-folder is-drop" href="Main.dc.html" style="position: relative;"><span class="vr-folder__cover"><i class="vr-ph-3"></i></span><span class="vr-folder__meta"><span class="vr-folder__name">Nara</span><span class="vr-badge vr-badge--glass">Déposer ici</span></span>
+<span style="position: absolute; left: 58%; top: 46%; z-index: 4; width: 92px; height: 92px; pointer-events: none;">
+<span class="vr-ph-2" style="position: absolute; inset: 0; border-radius: 14px; transform: rotate(-8deg); box-shadow: var(--shadow-lg);"></span>
+<span class="vr-ph-6" style="position: absolute; inset: 0; border-radius: 14px; transform: rotate(5deg); box-shadow: var(--shadow-lg);"></span>
+<span class="vr-ph-5" style="position: absolute; inset: 0; border-radius: 14px; box-shadow: 0 0 0 3px #fff, var(--shadow-lg);"></span>
+<span style="position: absolute; right: -10px; top: -10px; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; font: 700 12px var(--font-mono); color: var(--on-accent); background: var(--accent); box-shadow: 0 0 0 2px #fff;">{{count}}</span>
+</span>
+</a>
+<a class="vr-folder vr-folder--empty" href="D-DossierVide.dc.html"><span class="vr-folder__cover"><i class="ic ic-folder ic--lg"></i></span><span class="vr-folder__meta"><span class="vr-folder__name">Osaka</span><span class="vr-badge">Vide</span></span></a>
+</div>
+</section>
+<section class="section">
+<div class="section__h"><span class="vr-label">Photos et vidéos · 248</span><span class="meta">Du 8 au 21 mars 2025</span></div>
+<div class="tiles">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="24">
+<button class="vr-tile" aria-pressed="{{t.pressed}}" aria-label="{{t.label}}" onClick="{{t.pick}}"><span class="vr-tile__img {{t.ph}}"></span><span class="vr-tile__tick"><i class="ic ic-check"></i></span><sc-if value="{{t.video}}" hint-placeholder-val="{{false}}"><span class="vr-tile__dur"><i class="ic ic-play"></i>{{t.dur}}</span></sc-if></button>
+</sc-for>
+</div>
+</section>
+</main>
+<div class="fade-bottom"></div>
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{true}}">
+<div class="float-bc">
+<div class="vr-selbar">
+<span class="vr-selbar__count"><b>{{count}}</b>sélectionnés</span>
+<button><i class="ic ic-move"></i>Déplacer vers…<span class="vr-kbd" style="background: rgba(255,255,255,.14); color: rgba(255,255,255,.8); box-shadow: none;">M</span></button>
+<a href="D-Partage.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 11px; border-radius: 10px; font: 600 12.5px/1 var(--font-sans);"><i class="ic ic-share"></i>Partager</a>
+<button><i class="ic ic-download"></i>Télécharger</button>
+<button class="is-danger"><i class="ic ic-trash"></i>Corbeille</button>
+<span class="vr-selbar__sep"></span>
+<button aria-label="Tout désélectionner" onClick="{{clear}}"><i class="ic ic-x"></i></button>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { sel: [3, 9, 12] }; }
+renderVals() {
+const sel = this.state.sel;
+const ph = [1, 2, 3, 7, 5, 6, 4, 8, 2, 1, 7, 3, 8, 5, 6, 4, 3, 7, 1, 2, 4, 8, 6, 5];
+const tiles = ph.map((p, i) => ({
+ph: 'vr-ph-' + p,
+video: i === 2 || i === 11 || i === 17,
+dur: ['0:42', '2:16', '0:08'][i % 3],
+pressed: sel.includes(i) ? 'true' : 'false',
+label: 'Média ' + (i + 1),
+pick: () => this.setState({ sel: sel.includes(i) ? sel.filter((x) => x !== i) : sel.concat(i) }),
+}));
+return {
+theme: this.props.theme ?? 'light',
+tiles,
+count: sel.length,
+hasSel: sel.length > 0,
+clear: () => this.setState({ sel: [] }),
+selectAll: () => this.setState({ sel: ph.map((p, i) => i) }),
+};
+}
+}
+</script>
+</body>
+</html>

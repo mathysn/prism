@@ -1,0 +1,24 @@
+<!-- @dsCard group="Exploration" height=240 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TimelineHeader</title></head>
+<body style="margin:0">
+<div class="vr-preview col">
+
+<div style="display:grid;grid-template-columns:1fr auto;gap:16px;width:100%">
+ <div class="vr-stack" style="gap:8px">
+  <div class="vr-month"><b>Mars 2025</b><small>248 éléments · Japon, Bretagne</small></div>
+  <div class="vr-grid" style="--cols:6;--gap:4px"><span class="vr-tile"><span class="vr-tile__img vr-ph-1"></span></span><span class="vr-tile"><span class="vr-tile__img vr-ph-7"></span></span><span class="vr-tile"><span class="vr-tile__img vr-ph-3"></span></span><span class="vr-tile"><span class="vr-tile__img vr-ph-2"></span></span><span class="vr-tile"><span class="vr-tile__img vr-ph-6"></span></span><span class="vr-tile"><span class="vr-tile__img vr-ph-5"></span></span></div>
+ </div>
+ <div class="vr-rail"><span class="is-year">2025</span><span>Avr</span><span class="is-current">Mar</span><span>Fév</span><span class="is-year">2024</span><span>Déc</span><span>Août</span></div>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

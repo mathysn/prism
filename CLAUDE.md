@@ -1,0 +1,78 @@
+# Prism — guide pour Claude Code
+
+Prism (prismjpg.com) est une galerie photos et vidéos personnelle, organisée d'abord en **dossiers et sous-dossiers**, alternative simple à Google Photos. Double objectif : usage quotidien et projet phare de portfolio. Développeur solo, budget minimal, auto-hébergé.
+
+Réponds en français. Le code, les noms de fichiers, de variables et les messages de commit restent en anglais. Les textes de l'interface sont en français (voir le ton dans `design/verre/design-system/README.md`).
+
+## Documents de référence
+
+| Fichier | Contenu | Quand le lire |
+| --- | --- | --- |
+| `docs/specs/user-stories.md` | US-01 à US-30, critères d'acceptation, dépendances, statuts | Avant toute story (`/us <num>`) |
+| `docs/specs/specifications.md` | Spec fonctionnelle et technique : périmètre F1–F14, exigences non fonctionnelles, architecture, modèle de données, API, hypothèses | Pour le détail d'une fonction ou d'un choix technique |
+| `docs/specs/contexte.md` | Note de cadrage d'origine (vision, stack, contraintes) | Pour comprendre une intention |
+| `design/verre/design-system/README.md` | Charte Verre, palette Prism Azur : principes, couleurs, typo, espacements, mouvement, mise en page, iconographie, accessibilité | Avant toute story qui touche l'UI |
+| `design/verre/design-system/tokens.json` + `tokens.css` | Tokens (clair et sombre) | Pour la config Tailwind et les variables CSS |
+| `design/verre/design-system/components/<Nom>/` | Guide de chaque composant (README) et aperçu HTML | Avant de coder ce composant |
+| `design/verre/design-system/components/bundle.css` | CSS de référence des composants (préfixe `vr-`) | À porter en React + Tailwind, pas à importer tel quel |
+| `design/verre/maquettes/` | Maquettes HTML des écrans : `D-` desktop, `M-` mobile, `S-` états | Pour reproduire un écran |
+| `docs/specs/dossier-projet.html` | Spec et US mises en page à la charte | Lecture humaine uniquement |
+
+## Façon de travailler
+
+- On avance **story par story** avec la commande `/us <num>` (skill dans `.claude/skills/us/`), dans l'ordre des numéros. Une story n'est commencée que si ses dépendances sont `Fait`.
+- Rester dans le périmètre de la story. Ce qui relève d'une autre US est noté dans le compte rendu, pas codé.
+- Quand un choix d'architecture se pose : donner la reco et l'alternative en une ligne.
+- Privilégier des solutions simples, gratuites ou peu coûteuses.
+- Les hypothèses de la spec (section « Hypothèses retenues ») s'appliquent tant que Mathys ne les a pas changées. Si une question ouverte bloque une story, la poser avant de coder.
+
+## Stack
+
+- **Monorepo** pnpm workspaces : `apps/web`, `apps/api`, `apps/worker`, `packages/shared`.
+- **Front** (`apps/web`) : React + Vite + TypeScript (SPA), Tailwind CSS + shadcn/ui, Motion, TanStack Query + TanStack Virtual, Vidstack (HLS), Uppy + tus, icônes Lucide.
+- **API** (`apps/api`) : Node + Hono, PostgreSQL + Drizzle ORM, Better Auth, `@tus/server` + `@tus/s3-store`. Fichiers servis par URL signées, jamais en transit par l'API (sauf l'upload tus).
+- **Worker** (`apps/worker`) : BullMQ + Redis, sharp (miniatures, aperçus WebP/AVIF, HEIC, EXIF), ffmpeg (HLS multi-résolution, NVENC si disponible).
+- **Partagé** (`packages/shared`) : types et schémas Zod communs front / back.
+- **Stockage** : interface S3 uniquement (MinIO en dev ; MinIO ou R2 en prod). Originaux toujours conservés, dérivés à côté.
+- **Infra** : Docker Compose (postgres, redis, minio, api, worker, web), Cloudflare Tunnel en prod.
+
+## Conventions de code
+
+- TypeScript `strict` + `noUncheckedIndexedAccess` partout. Pas de `any`, pas de `@ts-ignore`, pas de cast non justifié.
+- Tout contrat front/back (payloads, réponses, événements) est un schéma Zod dans `packages/shared` ; les types en sont inférés. Jamais de type dupliqué entre apps.
+- API : chaque entrée est validée par Zod ; chaque requête vérifie l'appartenance (`owner_id`) ; erreurs HTTP explicites (400, 401, 403/404, 409).
+- Base : toute modification de schéma passe par une migration générée (`drizzle-kit generate`).
+- Worker : jobs idempotents, 3 tentatives avec backoff exponentiel ; un échec de dérivé ne touche jamais l'original.
+- Variables d'environnement validées par Zod au démarrage ; `.env.example` tenu à jour.
+- Nommage : fichiers en kebab-case, composants React en PascalCase, pas d'export par défaut hors pages et config.
+
+## Conventions UI (charte Verre, palette Prism Azur)
+
+- Les tokens de `design/verre/design-system/tokens.json` deviennent des variables CSS (thèmes clair et sombre) branchées dans la config Tailwind ; aucune couleur en dur dans les composants.
+- Couleurs : neutres gris froids, accent bleu `accent` (#1563ee en clair, #5aa8ff en sombre). Les aplats d'accent importants (bouton principal, cases cochées, interrupteurs, coche de sélection, progression, bouton Importer mobile) utilisent le dégradé doux `--accent-grad` (tokens `accent-grad-1..3`) avec un reflet blanc de 1 px en haut. Le reflet nacré `--holo` (tokens `holo-1..4`) est réservé au logo et à un halo très atténué en haut des écrans, jamais derrière du texte. Sur verre sombre, l'accent devient `accent-on-dark` (cyan). Définitions de `--accent-grad` et `--holo` en tête de `components/bundle.css`.
+- La marque s'écrit « Prism » : carré arrondi en `--holo` avec l'icône Lucide `triangle` en blanc.
+- Les composants partent de shadcn/ui, restylés selon les guides `components/<Nom>/README.md` (correspondance shadcn indiquée dans chaque guide).
+- Verre : `glass-dark` sur les photos (sélection, visionneuse, lecteur, toasts), `glass-fill` pour ce qui flotte (barre du haut, menus, panneau d'import, sheets), `surface` opaque pour les zones de travail calmes.
+- DM Sans pour le texte, DM Mono pour les données (durées, tailles, débits, EXIF, raccourcis). `tabular-nums` sur les chiffres alignés.
+- Mouvement : 150 / 200 / 300 ms, courbe `cubic-bezier(.3,.7,.2,1)`, coupé avec `prefers-reduced-motion`.
+- Responsive : desktop ≥ 1024 px (barre latérale 248 px), tablette 768–1023 px (rail 64 px), mobile dès 360 px (TabBar, menus en Sheet, cibles ≥ 44 px).
+- Accessibilité : contraste 4,5:1, focus visible 2 px `focus`, `aria-label` + infobulle sur toute icône seule, grille parcourable aux flèches.
+- Textes : français, tutoiement, boutons qui nomment l'action (« Importer », jamais « OK »), pas d'emoji.
+
+## Commandes (à créer par US-01 et US-02)
+
+```bash
+pnpm install
+docker compose up -d        # postgres, redis, minio
+pnpm dev                    # web + api + worker en watch
+pnpm lint && pnpm typecheck && pnpm test
+pnpm db:generate            # migration Drizzle
+pnpm db:migrate && pnpm db:seed
+pnpm user:create <email>    # créer un compte (pas d'inscription publique)
+```
+
+## Git
+
+- Une branche par story : `us/NN-slug`. Commits en Conventional Commits : `feat(us-NN): …`.
+- Ne pas pousser ni ouvrir de PR sans demande explicite.
+- Ne jamais commiter `.env` ni de secrets.

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Corbeille</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--d" data-theme="{{theme}}">
+<dc-import name="DSidebar" theme="{{theme}}" active="corbeille" hint-size="248px,900px"></dc-import>
+<div class="main">
+<header class="vr-topbar">
+<span class="vr-topbar__title">Corbeille</span>
+<span class="vr-spacer"></span>
+<label class="vr-input vr-input--search"><i class="ic ic-search"></i><input placeholder="Rechercher dans la corbeille" aria-label="Rechercher"><span class="vr-kbd">⌘K</span></label>
+<span class="vr-avatar">M</span>
+</header>
+<main class="content">
+<div class="head">
+<div class="head__t"><h1 class="h-display">Corbeille</h1><span class="meta">14 éléments · 1,9 Go · vidée automatiquement après 30 jours</span></div>
+<div class="row"><button class="vr-btn vr-btn--secondary"><i class="ic ic-restore"></i>Tout restaurer</button><button class="vr-btn vr-btn--danger"><i class="ic ic-trash"></i>Vider la corbeille</button></div>
+</div>
+<div class="card" style="padding: 6px;">
+<div class="list__row" style="grid-template-columns: 20px 52px 1fr 260px 170px auto; box-shadow: none; padding-top: 6px; padding-bottom: 6px;">
+<button class="vr-check" role="checkbox" aria-checked="mixed" aria-label="Tout sélectionner"></button><span></span><span class="vr-label">Nom</span><span class="vr-label">Emplacement d'origine</span><span class="vr-label">Suppression définitive</span><span></span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<div class="list__row" style="grid-template-columns: 20px 52px 1fr 260px 170px auto;">
+<button class="vr-check" role="checkbox" aria-checked="{{r.sel}}" aria-label="Sélectionner" onClick="{{r.pick}}"><i class="ic ic-check"></i></button>
+<sc-if value="{{r.folder}}" hint-placeholder-val="{{false}}"><span class="thumb" style="display: grid; place-items: center; background: var(--tint-1); color: var(--muted);"><i class="ic ic-folder ic--lg"></i></span></sc-if>
+<sc-if value="{{r.media}}" hint-placeholder-val="{{true}}"><span class="thumb {{r.ph}}"></span></sc-if>
+<span class="col" style="gap: 2px;"><b style="font-weight: 600;">{{r.name}}</b><span class="meta">{{r.info}}</span></span>
+<span class="muted" style="font-size: 13px;">{{r.from}}</span>
+<span class="vr-badge {{r.badge}}"><span class="vr-badge__dot"></span>{{r.left}}</span>
+<span class="row"><button class="vr-btn vr-btn--ghost vr-btn--sm"><i class="ic ic-restore"></i>Restaurer</button><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Supprimer définitivement"><i class="ic ic-trash"></i></button></span>
+</div>
+</sc-for>
+</div>
+</main>
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{true}}">
+<div class="float-bc"><div class="vr-selbar"><span class="vr-selbar__count"><b>{{count}}</b>sélectionnés</span><button><i class="ic ic-restore"></i>Restaurer</button><button class="is-danger"><i class="ic ic-trash"></i>Supprimer définitivement</button></div></div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { sel: [1, 2] }; }
+renderVals() {
+const data = [
+{ name: 'Brouillons', info: 'Dossier · 42 éléments · 380 Mo', from: 'Vacances › 2025 › Japon', left: 'Dans 28 jours', folder: true },
+{ name: 'IMG_4790.HEIC', info: '6,8 Mo · 12 mars 2025', from: 'Vacances › 2025 › Japon › Kyoto', left: 'Dans 26 jours', ph: 'vr-ph-1' },
+{ name: 'IMG_4791.HEIC', info: '7,1 Mo · 12 mars 2025', from: 'Vacances › 2025 › Japon › Kyoto', left: 'Dans 26 jours', ph: 'vr-ph-5' },
+{ name: 'VID_0029.MOV', info: '412 Mo · 0:54', from: 'Vacances › 2025 › Japon › Tokyo', left: 'Dans 19 jours', ph: 'vr-ph-7' },
+{ name: 'Scan_0042.jpg', info: '2,2 Mo · 1987', from: 'Archives scannées', left: 'Dans 9 jours', ph: 'vr-ph-8' },
+{ name: 'IMG_2210.JPG', info: '4,0 Mo · 3 août 2024', from: 'Famille › Été 2024', left: 'Dans 2 jours', ph: 'vr-ph-3', soon: true },
+{ name: 'IMG_2211.JPG', info: '3,9 Mo · 3 août 2024', from: 'Famille › Été 2024', left: 'Dans 2 jours', ph: 'vr-ph-6', soon: true },
+];
+const sel = this.state.sel;
+return {
+theme: this.props.theme ?? 'light',
+rows: data.map((r, i) => ({ ...r, media: !r.folder, badge: r.soon ? 'vr-badge--wait' : '', sel: sel.includes(i) ? 'true' : 'false', pick: () => this.setState({ sel: sel.includes(i) ? sel.filter((x) => x !== i) : sel.concat(i) }) })),
+count: sel.length,
+hasSel: sel.length > 0,
+};
+}
+}
+</script>
+</body>
+</html>

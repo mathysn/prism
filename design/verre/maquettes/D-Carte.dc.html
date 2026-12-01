@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Carte</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--d" data-theme="{{theme}}">
+<dc-import name="DSidebar" theme="{{theme}}" active="carte" hint-size="248px,900px"></dc-import>
+<div class="main">
+<div class="map-bg"></div>
+<header class="vr-topbar" style="position: absolute; left: 16px; right: 16px; top: 16px; border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--glass-line), var(--shadow-lg);">
+<span class="vr-topbar__title">Carte</span>
+<span class="meta">1 812 photos géolocalisées</span>
+<span class="vr-spacer"></span>
+<label class="vr-input vr-input--search"><i class="ic ic-search"></i><input placeholder="Ville, pays, lieu…" aria-label="Rechercher un lieu"></label>
+<button class="vr-chip" aria-pressed="true"><i class="ic ic-check vr-chip__check"></i><i class="ic ic-calendar"></i>2025</button>
+<span class="vr-avatar">M</span>
+</header>
+<sc-for list="{{clusters}}" as="c" hint-placeholder-count="6">
+<button class="vr-cluster {{c.cls}}" style="position: absolute; left: {{c.x}}; top: {{c.y}}; border: 0; padding: 0; cursor: pointer;" aria-label="{{c.label}}" onClick="{{c.pick}}"><sc-if value="{{c.n}}" hint-placeholder-val="{{true}}"><b>{{c.n}}</b></sc-if></button>
+</sc-for>
+<div class="vr-glass" style="position: absolute; right: 16px; top: 92px; bottom: 16px; width: 380px; border-radius: var(--radius-xl); padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+<div class="row"><div class="col spacer" style="gap: 2px;"><span class="h-3">{{place}}</span><span class="meta">{{meta}}</span></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Fermer"><i class="ic ic-x"></i></button></div>
+<div class="tiles tiles--3" style="gap: 4px;">
+<sc-for list="{{zone}}" as="t" hint-placeholder-count="12"><a class="vr-tile" href="D-Visionneuse.dc.html"><span class="vr-tile__img {{t}}"></span></a></sc-for>
+</div>
+<span class="spacer"></span>
+<a class="vr-btn vr-btn--secondary vr-btn--block" href="Main.dc.html"><i class="ic ic-folder"></i>Ouvrir dans les dossiers</a>
+</div>
+<div class="vr-glass" style="position: absolute; left: 16px; bottom: 16px; border-radius: var(--radius-md); display: flex; flex-direction: column; padding: 4px;"><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Zoomer"><i class="ic ic-plus"></i></button><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Dézoomer"><i class="ic ic-zoom-out"></i></button></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { z: 0 }; }
+renderVals() {
+const zones = [
+{ label: 'Kyoto', n: 248, x: '520px', y: '360px', cls: 'vr-ph-1', meta: '248 éléments · mars 2025', zone: [1, 3, 5, 2, 6, 7, 4, 8, 1, 3, 2, 5] },
+{ label: 'Bretagne', n: 364, x: '250px', y: '230px', cls: 'vr-ph-2', meta: '364 éléments · avril 2025', zone: [2, 7, 4, 5, 2, 7, 3, 1, 6, 8, 4, 2] },
+{ label: 'Paris', n: 31, x: '330px', y: '470px', cls: 'vr-ph-4', meta: '31 éléments · février 2025', zone: [4, 8, 6, 2, 5, 1, 3, 4, 8] },
+{ label: 'Nara', n: 50, x: '650px', y: '520px', cls: 'vr-ph-3 vr-cluster--sm', meta: '50 éléments · mars 2025', zone: [3, 5, 1, 6, 7, 2] },
+{ label: 'Lisbonne', n: 12, x: '170px', y: '620px', cls: 'vr-ph-5 vr-cluster--sm', meta: '12 éléments · juillet 2024', zone: [5, 6, 2, 8] },
+{ label: 'Fushimi Inari', n: null, x: '760px', y: '300px', cls: 'vr-ph-6 vr-cluster--sm', meta: '1 photo · 14 mars 2025', zone: [6] },
+];
+const z = zones[this.state.z];
+return {
+theme: this.props.theme ?? 'light',
+clusters: zones.map((c, i) => ({ ...c, pick: () => this.setState({ z: i }) })),
+place: z.label,
+meta: z.meta,
+zone: z.zone.map((p) => 'vr-ph-' + p),
+};
+}
+}
+</script>
+</body>
+</html>

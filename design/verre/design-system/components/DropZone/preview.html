@@ -1,0 +1,21 @@
+<!-- @dsCard group="Retours" height=270 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>DropZone</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<div style="position:relative;width:100%;height:240px;border-radius:24px;overflow:hidden" class="vr-root">
+ <div class="vr-grid" style="--cols:6;padding:10px;opacity:.6"><span class="vr-tile"><span class="vr-tile__img vr-ph-1"></span></span><span class="vr-tile"><span class="vr-tile__img vr-ph-2"></span></span><span class="vr-tile"><span class="vr-tile__img vr-ph-3"></span></span><span class="vr-tile"><span class="vr-tile__img vr-ph-4"></span></span><span class="vr-tile"><span class="vr-tile__img vr-ph-5"></span></span><span class="vr-tile"><span class="vr-tile__img vr-ph-6"></span></span></div>
+ <div class="vr-drop"><div class="vr-drop__inner"><span class="vr-drop__icon"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></span><b>Déposer dans « Japon »</b><span style="font-size:13px">Photos, vidéos et dossiers entiers · 10 Go max par fichier</span></div></div>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Doublons</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--d" data-theme="{{theme}}">
+<dc-import name="DSidebar" theme="{{theme}}" active="doublons" hint-size="248px,900px"></dc-import>
+<div class="main">
+<header class="vr-topbar"><span class="vr-topbar__title">Doublons</span><span class="vr-spacer"></span><span class="vr-avatar">M</span></header>
+<main class="content">
+<div class="head">
+<div class="head__t"><h1 class="h-display">Doublons</h1><span class="meta">27 groupes · 2,4 Go récupérables</span></div>
+<div class="row"><span class="vr-field__label">Similarité</span><div class="vr-seg" role="radiogroup" aria-label="Seuil de similarité"><i class="vr-seg__thumb" style="left: 66px; width: 82px;"></i><button role="radio" aria-checked="false">Exacts</button><button role="radio" aria-checked="true">Très proches</button><button role="radio" aria-checked="false">Proches</button></div></div>
+</div>
+<div style="display: grid; grid-template-columns: 300px 1fr; gap: 20px; flex: 1; min-height: 0;">
+<div class="card" style="padding: 6px; display: flex; flex-direction: column; gap: 2px; overflow: hidden;">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="6">
+<button class="vr-nav" style="height: 64px; gap: 12px; border: 0; background: {{g.bg}}; text-align: left; width: 100%;" onClick="{{g.pick}}">
+<span style="position: relative; width: 44px; height: 44px; flex: none;"><span class="{{g.ph}}" style="position: absolute; inset: 0; border-radius: 10px; transform: rotate(-6deg) translateX(-3px);"></span><span class="{{g.ph}}" style="position: absolute; inset: 0; border-radius: 10px; box-shadow: 0 0 0 2px var(--surface);"></span></span>
+<span class="col" style="gap: 2px; flex: 1;"><b style="font-weight: 600; font-size: 13.5px;">{{g.title}}</b><span class="meta">{{g.meta}}</span></span>
+</button>
+</sc-for>
+</div>
+<div class="col" style="gap: 14px;">
+<div class="row"><span class="h-2 spacer">{{current.title}}</span><span class="vr-badge vr-badge--run">{{current.kind}}</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px;">
+<sc-for list="{{copies}}" as="c" hint-placeholder-count="3">
+<div class="card" style="padding: 10px; display: flex; flex-direction: column; gap: 10px; box-shadow: {{c.ring}};">
+<div class="{{c.ph}}" style="aspect-ratio: 4 / 3; border-radius: 12px; position: relative;"><sc-if value="{{c.keep}}" hint-placeholder-val="{{false}}"><span class="vr-badge vr-badge--ok" style="position: absolute; left: 8px; top: 8px; background: var(--surface);"><i class="ic ic-check ic--sm"></i>Gardée</span></sc-if></div>
+<div class="col" style="gap: 2px;"><b style="font-weight: 600; font-size: 13.5px;">{{c.name}}</b><span class="meta">{{c.dims}}</span><span class="muted" style="font-size: 12.5px;">{{c.folder}}</span></div>
+<button class="vr-btn {{c.btn}} vr-btn--sm" onClick="{{c.pick}}">{{c.cta}}</button>
+</div>
+</sc-for>
+</div>
+<div class="row"><span class="muted spacer" style="font-size: 13px;">Les autres copies iront à la corbeille et resteront récupérables 30 jours.</span><button class="vr-btn vr-btn--ghost">Ignorer ce groupe</button><button class="vr-btn vr-btn--primary"><i class="ic ic-check"></i>Garder la sélection, corbeille pour 2</button></div>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { g: 0, keep: 0 }; }
+renderVals() {
+const groups = [
+{ title: 'Torii, Fushimi Inari', meta: '3 copies · 24,6 Mo', ph: 'vr-ph-1', kind: 'Très proches' },
+{ title: 'IMG_2210.JPG', meta: '2 copies identiques · 8 Mo', ph: 'vr-ph-3', kind: 'Identiques' },
+{ title: 'Plage de Morgat', meta: '4 copies · 31 Mo', ph: 'vr-ph-2', kind: 'Très proches' },
+{ title: 'Anniversaire Léa', meta: '2 copies · 9,2 Mo', ph: 'vr-ph-6', kind: 'Très proches' },
+{ title: 'Scan_0042.jpg', meta: '2 copies identiques · 4,4 Mo', ph: 'vr-ph-8', kind: 'Identiques' },
+{ title: 'Coucher de soleil, Nara', meta: '3 copies · 19 Mo', ph: 'vr-ph-5', kind: 'Très proches' },
+];
+const g = groups[this.state.g];
+const copies = [
+{ name: 'IMG_4821.HEIC', dims: '6240 × 4160 · 8,4 Mo', folder: 'Japon › Kyoto' },
+{ name: 'IMG_4821 (1).HEIC', dims: '6240 × 4160 · 8,4 Mo', folder: 'Japon' },
+{ name: 'IMG_4821-edit.jpg', dims: '4096 × 2731 · 7,8 Mo', folder: 'Archives scannées' },
+];
+return {
+theme: this.props.theme ?? 'light',
+groups: groups.map((x, i) => ({ ...x, bg: i === this.state.g ? 'var(--accent-soft)' : 'transparent', pick: () => this.setState({ g: i, keep: 0 }) })),
+current: g,
+copies: copies.map((c, i) => {
+const keep = i === this.state.keep;
+return { ...c, ph: g.ph, keep, ring: keep ? 'inset 0 0 0 2px var(--accent), var(--shadow-md)' : '', btn: keep ? 'vr-btn--secondary' : 'vr-btn--ghost', cta: keep ? 'Gardée' : 'Garder celle-ci', pick: () => this.setState({ keep: i }) };
+}),
+};
+}
+}
+</script>
+</body>
+</html>

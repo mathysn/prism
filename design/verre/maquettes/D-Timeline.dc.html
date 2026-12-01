@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Timeline</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--d" data-theme="{{theme}}">
+<dc-import name="DSidebar" theme="{{theme}}" active="timeline" hint-size="248px,900px"></dc-import>
+<div class="main">
+<header class="vr-topbar">
+<span class="vr-topbar__title">Timeline</span>
+<span class="vr-spacer"></span>
+<label class="vr-input vr-input--search"><i class="ic ic-search"></i><input placeholder="Rechercher une date ou un lieu" aria-label="Rechercher"><span class="vr-kbd">⌘K</span></label>
+<a class="vr-btn vr-btn--primary" href="D-Import.dc.html"><i class="ic ic-upload"></i>Importer</a>
+<span class="vr-avatar">M</span>
+</header>
+<div style="flex: 1; min-height: 0; display: flex; position: relative;">
+<main class="content" style="gap: 14px; padding-right: 12px;">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="2">
+<section class="section" style="gap: 8px;">
+<div class="vr-month"><b>{{m.title}}</b><small>{{m.meta}}</small></div>
+<div class="tiles tiles--7">
+<sc-for list="{{m.tiles}}" as="t" hint-placeholder-count="14">
+<a class="vr-tile" href="D-Visionneuse.dc.html"><span class="vr-tile__img {{t.ph}}"></span><span class="vr-tile__tick"><i class="ic ic-check"></i></span><sc-if value="{{t.video}}" hint-placeholder-val="{{false}}"><span class="vr-tile__dur"><i class="ic ic-play"></i>{{t.dur}}</span></sc-if></a>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</main>
+<nav class="vr-rail" aria-label="Aller à une date" style="width: 64px; flex: none; padding: 26px 14px 0 0; gap: 4px;">
+<span class="is-year">2025</span><span>Avr</span><span class="is-current">Mar</span><span>Fév</span><span>Jan</span>
+<span class="is-year" style="margin-top: 10px;">2024</span><span>Déc</span><span>Oct</span><span>Août</span><span>Juil</span><span>Avr</span>
+<span class="is-year" style="margin-top: 10px;">2023</span><span>Déc</span><span>Juin</span>
+<span class="is-year" style="margin-top: 10px;">2022</span>
+<span class="is-year">2021</span>
+<span class="is-year">1987</span>
+</nav>
+<div class="fade-bottom"></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const mk = (seq) => seq.map((p, i) => ({ ph: 'vr-ph-' + p, video: i % 6 === 4, dur: '0:' + (12 + i * 3) }));
+return {
+theme: this.props.theme ?? 'light',
+months: [
+{ title: 'Avril 2025', meta: '18 éléments · Bretagne', tiles: mk([5, 2, 7, 3]) },
+{ title: 'Mars 2025', meta: '248 éléments · Kyoto, Tokyo, Nara', tiles: mk([1, 7, 3, 2, 6, 5, 4, 8, 1, 3, 7, 2, 5, 6, 4, 8, 2, 1, 3, 7, 6]) },
+{ title: 'Février 2025', meta: '31 éléments · Paris', tiles: mk([4, 8, 6, 2, 5, 1, 3]) },
+],
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Visionneuse et infos</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--d" data-theme="dark" style="background: var(--viewer-bg);">
+<div class="vr-viewer" style="flex: 1; height: 900px;">
+<div class="vr-viewer__media {{photo}}" style="width: 860px; height: 574px;"></div>
+<div class="vr-viewer__bar vr-glass-dark" style="left: 16px; right: 16px; top: 16px;">
+<a class="vr-btn vr-btn--icon vr-btn--round" href="Main.dc.html" aria-label="Fermer"><i class="ic ic-arrow-l"></i></a>
+<div class="vr-viewer__title"><b>{{name}}</b><small>{{pos}} / 248 · Japon › Kyoto</small></div>
+<span class="vr-spacer"></span>
+<button class="vr-btn vr-btn--icon" aria-label="Favori"><i class="ic ic-heart"></i></button>
+<a class="vr-btn vr-btn--icon" href="D-Partage.dc.html" aria-label="Partager"><i class="ic ic-share"></i></a>
+<button class="vr-btn vr-btn--icon" aria-label="Télécharger l'original"><i class="ic ic-download"></i></button>
+<button class="vr-btn vr-btn--icon" aria-label="Infos" aria-pressed="true" style="background: rgba(255,255,255,.16);"><i class="ic ic-info"></i></button>
+<button class="vr-btn vr-btn--icon" aria-label="Plus d'actions"><i class="ic ic-more"></i></button>
+</div>
+<button class="vr-btn vr-btn--glass vr-btn--icon vr-btn--round vr-btn--lg vr-viewer__nav vr-viewer__nav--prev" aria-label="Photo précédente" onClick="{{prev}}"><i class="ic ic-chev-l ic--lg"></i></button>
+<button class="vr-btn vr-btn--glass vr-btn--icon vr-btn--round vr-btn--lg vr-viewer__nav vr-viewer__nav--next" aria-label="Photo suivante" onClick="{{next}}"><i class="ic ic-chev-r ic--lg"></i></button>
+<div class="vr-strip vr-glass-dark">
+<sc-for list="{{strip}}" as="s" hint-placeholder-count="9"><i class="{{s.cls}}"></i></sc-for>
+</div>
+<div class="vr-zoom vr-glass-dark" style="right: 20px; bottom: 20px;"><button class="vr-btn vr-btn--icon vr-btn--sm" aria-label="Dézoomer"><i class="ic ic-zoom-out"></i></button><span>100 %</span><button class="vr-btn vr-btn--icon vr-btn--sm" aria-label="Zoomer"><i class="ic ic-zoom-in"></i></button></div>
+</div>
+<aside data-theme="{{theme}}" style="width: 360px; flex: none; padding: 16px 16px 16px 0; display: flex; background: var(--viewer-bg);">
+<div class="vr-info vr-glass" style="width: 100%; color: var(--fg); background: var(--surface);">
+<div class="vr-info__head"><b>Infos</b><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Fermer les infos"><i class="ic ic-x"></i></button></div>
+<div class="vr-info__list">
+<i class="ic ic-calendar"></i><div>Vendredi 14 mars 2025<small>16:42 · UTC+9</small></div>
+<i class="ic ic-camera"></i><div>Fujifilm X-T4<small>f/2.8 · 1/250 s · ISO 160 · 23 mm</small></div>
+<i class="ic ic-image"></i><div>{{name}}<small>6240 × 4160 · 26 Mpx · 8,4 Mo</small></div>
+<i class="ic ic-folder"></i><div><a href="Main.dc.html" style="color: var(--accent-text); font-weight: 600;">Vacances › 2025 › Japon › Kyoto</a><small>Ajoutée le 2 avril 2025</small></div>
+<i class="ic ic-pin"></i><div>Fushimi Inari, Kyoto, Japon<small>34.9671, 135.7727</small></div>
+</div>
+<div class="vr-minimap"><span class="vr-minimap__pin"></span></div>
+<div class="row"><span class="vr-badge vr-badge--ok"><span class="vr-badge__dot"></span>Prêt</span><span class="vr-badge">HEIC</span><span class="vr-badge">AVIF 2048 px</span></div>
+<span class="spacer"></span>
+<button class="vr-btn vr-btn--secondary vr-btn--block"><i class="ic ic-download"></i>Télécharger l'original</button>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"dark"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { i: 4 }; }
+renderVals() {
+const ph = [7, 2, 3, 5, 1, 8, 4, 6, 2];
+const i = this.state.i;
+return {
+theme: this.props.theme ?? 'dark',
+photo: 'vr-ph-' + ph[i],
+name: 'IMG_48' + (17 + i) + '.HEIC',
+pos: 8 + i,
+strip: ph.map((p, k) => ({ cls: 'vr-ph-' + p + (k === i ? ' is-current' : '') })),
+prev: () => this.setState({ i: Math.max(0, i - 1) }),
+next: () => this.setState({ i: Math.min(ph.length - 1, i + 1) }),
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Visionneuse (mobile)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--m m-dark" data-theme="dark">
+<div class="m-status">9:41<span class="m-status__r"><i style="width:17px"></i><i style="width:15px"></i><i style="width:25px;border-radius:4px"></i></span></div>
+<div style="position: absolute; inset: 0; display: grid; place-items: center;">
+<button class="{{photo}}" style="width: 390px; height: 260px; border: 0; padding: 0; cursor: pointer;" aria-label="Photo suivante" onClick="{{next}}"></button>
+</div>
+<div class="m-viewbar vr-glass-dark" style="top: 48px;">
+<a class="vr-btn vr-btn--icon" href="M-Dossier.dc.html" aria-label="Fermer"><i class="ic ic-arrow-l ic--lg"></i></a>
+<div class="vr-viewer__title"><b>{{name}}</b><small>{{pos}} / 248 · 14 mars</small></div>
+<a class="vr-btn vr-btn--icon" href="M-Actions.dc.html" aria-label="Plus d'actions"><i class="ic ic-more ic--lg"></i></a>
+</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 116px; display: flex; justify-content: center; gap: 6px; z-index: 5;">
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="7"><span style="width: 6px; height: 6px; border-radius: 3px; background: #fff; opacity: {{d}};"></span></sc-for>
+</div>
+<div class="m-actions vr-glass-dark">
+<button class="vr-btn vr-btn--icon" aria-label="Favori"><i class="ic ic-heart ic--lg"></i>Favori</button>
+<button class="vr-btn vr-btn--icon" aria-label="Partager"><i class="ic ic-share ic--lg"></i>Partager</button>
+<a class="vr-btn vr-btn--icon" href="M-Infos.dc.html" aria-label="Infos"><i class="ic ic-info ic--lg"></i>Infos</a>
+<button class="vr-btn vr-btn--icon" aria-label="Télécharger"><i class="ic ic-download ic--lg"></i>Original</button>
+<button class="vr-btn vr-btn--icon" aria-label="Corbeille" style="color: #ffb3aa;"><i class="ic ic-trash ic--lg"></i>Corbeille</button>
+</div>
+<span class="home-ind" style="background: #fff;"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "dark"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { i: 2 }; }
+renderVals() {
+const ph = [7, 2, 1, 3, 5, 8, 6];
+const i = this.state.i;
+return {
+photo: 'vr-ph-' + ph[i],
+name: 'IMG_48' + (19 + i) + '.HEIC',
+pos: 10 + i,
+dots: ph.map((_, k) => (k === i ? '1' : '.35')),
+next: () => this.setState({ i: (i + 1) % ph.length }),
+};
+}
+}
+</script>
+</body>
+</html>

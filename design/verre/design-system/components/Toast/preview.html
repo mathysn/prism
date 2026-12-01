@@ -1,0 +1,21 @@
+<!-- @dsCard group="Retours" height=170 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Toast</title></head>
+<body style="margin:0">
+<div class="vr-preview col">
+
+<div class="vr-ph-8" style="width:100%;border-radius:18px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px">
+ <div class="vr-toast"><span class="vr-toast__icon"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span class="vr-toast__text">3 éléments déplacés vers « Nara »<div class="vr-toast__timer"><i></i></div></span><button class="vr-btn vr-btn--sm vr-toast__action">Annuler</button><button class="vr-btn vr-btn--sm vr-btn--icon" aria-label="Fermer"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+ <div class="vr-toast vr-toast--err"><span class="vr-toast__icon"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></span><span class="vr-toast__text">Impossible de créer « Tokyo »<small>Un dossier porte déjà ce nom.</small></span><button class="vr-btn vr-btn--sm vr-btn--icon" aria-label="Fermer"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

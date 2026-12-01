@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Vidéo (mobile)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--m m-dark" data-theme="dark">
+<div class="m-status">9:41<span class="m-status__r"><i style="width:17px"></i><i style="width:15px"></i><i style="width:25px;border-radius:4px"></i></span></div>
+<div class="vr-player vr-ph-7" style="position: absolute; left: 0; right: 0; top: 300px; height: 220px; border-radius: 0;">
+<div class="vr-player__controls vr-glass-dark" style="left: 10px; right: 10px; bottom: 10px;">
+<div class="vr-scrub" style="--v: 34%; --buf: 58%;"><span class="vr-scrub__buf"></span><span class="vr-scrub__val"></span><span class="vr-scrub__knob"></span></div>
+<div class="vr-player__row">
+<button class="vr-btn vr-btn--icon" aria-label="Pause"><i class="ic ic-pause"></i></button>
+<span class="vr-player__time">0:46 / 2:16</span>
+<span class="vr-spacer"></span>
+<button class="vr-quality" onClick="{{toggle}}">{{current}}<i class="ic ic-chev-d ic--sm"></i></button>
+<button class="vr-btn vr-btn--icon" aria-label="Plein écran"><i class="ic ic-maximize"></i></button>
+</div>
+</div>
+</div>
+<div class="m-viewbar vr-glass-dark" style="top: 48px;">
+<a class="vr-btn vr-btn--icon" href="M-Dossier.dc.html" aria-label="Fermer"><i class="ic ic-arrow-l ic--lg"></i></a>
+<div class="vr-viewer__title"><b>VID_0032.MOV</b><small>2:16 · 4K · 512 Mo</small></div>
+<a class="vr-btn vr-btn--icon" href="M-Infos.dc.html" aria-label="Infos"><i class="ic ic-info ic--lg"></i></a>
+</div>
+<sc-if value="{{open}}" hint-placeholder-val="{{true}}">
+<div class="m-sheet-wrap" data-theme="dark" style="background: rgba(0,0,0,.45);">
+<button style="flex: 1; border: 0; background: none;" aria-label="Fermer" onClick="{{toggle}}"></button>
+<div class="vr-sheet" style="color: var(--fg);">
+<span class="vr-sheet__grab"></span>
+<div class="row"><span class="vr-sheet__title spacer">Qualité de lecture</span><span class="meta">Réseau : 4G</span></div>
+<div class="col" style="gap: 0;">
+<sc-for list="{{levels}}" as="q" hint-placeholder-count="5">
+<button class="vr-menu__item" role="menuitemradio" aria-checked="{{q.on}}" onClick="{{q.pick}}">{{q.label}}<span class="vr-menu__end meta">{{q.note}}</span></button>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+<span class="home-ind" style="background: #fff;"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "dark"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { q: 0, open: true }; }
+renderVals() {
+const lv = [
+{ label: 'Auto', note: '720p en ce moment' },
+{ label: '1080p', note: '6 Mbit/s' },
+{ label: '720p', note: '3 Mbit/s' },
+{ label: '360p', note: 'En préparation 40 %' },
+{ label: 'Original', note: '4K HEVC · 512 Mo' },
+];
+return {
+open: this.state.open,
+current: lv[this.state.q].label,
+toggle: () => this.setState({ open: !this.state.open }),
+levels: lv.map((l, i) => ({ ...l, on: i === this.state.q ? 'true' : 'false', pick: () => this.setState({ q: i, open: false }) })),
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!-- @dsCard group="Saisie" height=70 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Checkbox</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<button class="vr-check" role="checkbox" aria-checked="true" aria-label="Coché" data-toggle><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+<button class="vr-check" role="checkbox" aria-checked="false" aria-label="Non coché" data-toggle><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+<button class="vr-check" role="checkbox" aria-checked="mixed" aria-label="Partiel"></button>
+<span style="font-size:13.5px">Conserver l'original</span>
+
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

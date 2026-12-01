@@ -1,0 +1,34 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Verre</title>
+<style>
+html,body{margin:0;height:100%;background:var(--bg)}
+.cv{position:relative;width:960px;height:288px;background:var(--bg);overflow:hidden;font-family:var(--font-sans)}
+.cv svg{position:absolute;left:0;top:0}
+.accent{fill:url(#prism)} .p1{stop-color:var(--accent-grad-1)} .p2{stop-color:var(--accent-grad-2)} .p3{stop-color:var(--accent-grad-3)} .ink{fill:var(--fg)} .soft{fill:var(--accent-soft)} .t1{fill:var(--surface-2)} .t2{fill:var(--border)}
+.glass{fill:var(--glass-fill);stroke:var(--glass-line);stroke-width:1}
+.big{rx:var(--radius-xl)} .tile{rx:var(--radius-sm)} .pane{rx:var(--radius-lg)}
+.name{position:absolute;left:40px;bottom:58px;margin:0;font:700 120px/.92 var(--font-sans);letter-spacing:-.04em;color:var(--fg)}
+.tag{position:absolute;left:44px;bottom:28px;margin:0;font:400 14px/20px var(--font-sans);color:var(--muted);max-width:440px}
+</style></head>
+<body>
+<div class="cv">
+<svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+<defs><linearGradient id="prism" x1="0" y1="0" x2=".6" y2="1"><stop class="p1" offset="0"/><stop class="p2" offset=".5"/><stop class="p3" offset="1"/></linearGradient><radialGradient id="h1" cx="0" cy="0" r="1"><stop offset="0" style="stop-color:var(--holo-1)"/><stop offset="1" style="stop-color:var(--holo-1);stop-opacity:0"/></radialGradient><radialGradient id="h2" cx="1" cy="0" r="1"><stop offset="0" style="stop-color:var(--holo-2)"/><stop offset="1" style="stop-color:var(--holo-2);stop-opacity:0"/></radialGradient><radialGradient id="h3" cx=".9" cy="1" r="1"><stop offset="0" style="stop-color:var(--holo-3)"/><stop offset="1" style="stop-color:var(--holo-3);stop-opacity:0"/></radialGradient></defs>
+<!-- blocks: accent 128x236 (radius-xl), fg 148x112, accent-soft 148x116, tiles surface-2/border 42px
+     arrangement: one tall slab with two stacked satellites, then a photo-grid column bleeding to the right
+     pattern: geometric tiles cut by radius-sm at a space-1 gap, one merged two-wide like a folder grid; one glass-fill pane
+       overlaps the slab and the ink block because the system is translucent panels laid over photos
+     steps/radii: gap space-1 (4px) in the grid, space-3 (12px) between blocks; radius-xl, radius-lg, radius-sm -->
+<rect class="accent big" x="500" y="26" width="128" height="236"/>
+<rect class="ink big" x="640" y="26" width="148" height="112"/>
+<g><rect class="soft big" x="640" y="150" width="148" height="112"/><rect class="big" x="640" y="150" width="148" height="112" fill="url(#h1)" opacity=".55"/><rect class="big" x="640" y="150" width="148" height="112" fill="url(#h2)" opacity=".5"/><rect class="big" x="640" y="150" width="148" height="112" fill="url(#h3)" opacity=".5"/></g>
+<rect class="t2 tile" x="800" y="26" width="42" height="42"/><rect class="t1 tile" x="846" y="26" width="42" height="42"/><rect class="t2 tile" x="892" y="26" width="42" height="42"/><rect class="t1 tile" x="800" y="72" width="42" height="42"/><rect class="t2 tile" x="846" y="72" width="42" height="42"/><rect class="t1 tile" x="892" y="72" width="42" height="42"/><rect class="soft tile" x="800" y="118" width="88" height="42"/><rect class="t2 tile" x="892" y="118" width="42" height="42"/><rect class="t1 tile" x="800" y="164" width="42" height="42"/><rect class="t2 tile" x="846" y="164" width="42" height="42"/><rect class="t1 tile" x="892" y="164" width="42" height="42"/><rect class="t2 tile" x="800" y="210" width="42" height="42"/><rect class="t1 tile" x="846" y="210" width="42" height="42"/><rect class="t2 tile" x="892" y="210" width="42" height="42"/>
+<rect class="glass pane" x="582" y="92" width="112" height="96"/>
+</svg>
+<h1 class="name">Verre</h1>
+<p class="tag">Des contrôles translucides posés sur les photos, dans la palette Prism.</p>
+</div>
+</body>
+</html>

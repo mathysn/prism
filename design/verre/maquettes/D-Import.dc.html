@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Import en cours</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr" data-theme="{{theme}}" style="width: 1440px; height: 900px;">
+<dc-import name="Main" theme="{{theme}}" hint-size="1440px,900px"></dc-import>
+<div class="overlay" style="left: 248px; top: 60px;">
+<div class="vr-drop" style="inset: 14px;">
+<div class="vr-drop__inner">
+<span class="vr-drop__icon"><i class="ic ic-upload"></i></span>
+<b>Déposer dans « Japon »</b>
+<span style="font-size: 13.5px;">Photos, vidéos et dossiers entiers · arborescence conservée · 10 Go max par fichier</span>
+</div>
+</div>
+</div>
+<div class="float-br" style="z-index: 25;">
+<div class="vr-upload">
+<div class="vr-upload__head">
+<span class="vr-ring" style="--v: 42;"><span>42%</span></span>
+<span class="vr-upload__sum"><b>Import de 40 fichiers</b><small>17 / 40 · 4,1 Mo/s · 3 min restantes</small></span>
+<button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Réduire"><i class="ic ic-chev-d"></i></button>
+</div>
+<div class="vr-upload__list">
+<div class="vr-upfile"><i class="vr-upfile__thumb vr-ph-1"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>Kyoto/IMG_4821.HEIC</span><span>68 %</span></div><div class="vr-progress" style="--v: 68%;"><i></i></div></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Annuler cet envoi"><i class="ic ic-x"></i></button></div>
+<div class="vr-upfile"><i class="vr-upfile__thumb vr-ph-7"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>Kyoto/VID_0032.MOV</span><span>12 %</span></div><div class="vr-progress" style="--v: 12%;"><i></i></div></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Annuler cet envoi"><i class="ic ic-x"></i></button></div>
+<div class="vr-upfile"><i class="vr-upfile__thumb vr-ph-4"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>Hiroshima/IMG_5102.JPG</span><span>En file</span></div><div class="vr-progress" style="--v: 0%;"><i></i></div></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Annuler cet envoi"><i class="ic ic-x"></i></button></div>
+<div class="vr-upfile is-error"><i class="vr-upfile__thumb vr-ph-6"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>billets-train.pdf</span><span>Format refusé</span></div></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Retirer"><i class="ic ic-x"></i></button></div>
+<div class="vr-upfile is-done"><i class="vr-upfile__thumb vr-ph-5"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>Kyoto/IMG_4820.HEIC</span><span>Envoyé</span></div></div><span></span></div>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light' };
+}
+}
+</script>
+</body>
+</html>

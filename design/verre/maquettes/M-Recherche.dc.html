@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Recherche (mobile)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--m" data-theme="{{theme}}">
+<div class="m-status">9:41<span class="m-status__r"><i style="width:17px"></i><i style="width:15px"></i><i style="width:25px;border-radius:4px"></i></span></div>
+<header class="m-top" style="height: 60px; padding: 0 12px;">
+<label class="vr-input vr-input--search" style="flex: 1; height: 44px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-ring);"><i class="ic ic-search"></i><input value="Kyoto" aria-label="Rechercher"><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" style="width: 32px; height: 32px;" aria-label="Effacer"><i class="ic ic-x"></i></button></label>
+</header>
+<main class="m-content" style="gap: 16px;">
+<div class="row" style="flex-wrap: nowrap; overflow: hidden; gap: 6px;">
+<button class="vr-chip" aria-pressed="true"><i class="ic ic-pin"></i>Kyoto<i class="ic ic-x vr-chip__x"></i></button>
+<button class="vr-chip" aria-pressed="false"><i class="ic ic-calendar"></i>Dates</button>
+<button class="vr-chip" aria-pressed="false"><i class="ic ic-video"></i>Vidéos</button>
+<button class="vr-chip" aria-pressed="false">L'an dernier</button>
+</div>
+<div class="card" style="padding: 4px;">
+<div class="vr-menu__label">Suggestions</div>
+<button class="vr-menu__item"><i class="ic ic-pin"></i><span><b>Kyoto</b>, Japon</span><span class="vr-menu__end meta">248</span></button>
+<button class="vr-menu__item"><i class="ic ic-pin"></i><span><b>Kyoto</b> · Fushimi Inari</span><span class="vr-menu__end meta">36</span></button>
+<a class="vr-menu__item" href="M-Dossier.dc.html"><i class="ic ic-folder"></i><span>Japon › <b>Kyoto</b></span><span class="vr-menu__end meta">86</span></a>
+</div>
+<section>
+<div class="m-section-h"><span class="vr-label">248 résultats</span><span class="meta">Plus récents d'abord</span></div>
+<div class="tiles tiles--3">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="12"><a class="vr-tile" href="M-Visionneuse.dc.html"><span class="vr-tile__img {{t}}"></span></a></sc-for>
+</div>
+</section>
+</main>
+<div class="m-bottom"><dc-import name="MTabbar" theme="{{theme}}" active="recherche" hint-size="390px,84px"></dc-import></div>
+<span class="home-ind"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.theme ?? 'light', tiles: [1, 3, 6, 5, 1, 8, 3, 6, 1, 5, 3, 1].map((p) => 'vr-ph-' + p) }; }
+}
+</script>
+</body>
+</html>

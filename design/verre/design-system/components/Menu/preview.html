@@ -1,0 +1,34 @@
+<!-- @dsCard group="Surfaces" height=310 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Menu</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<div class="vr-menu" role="menu">
+ <button class="vr-menu__item" role="menuitem"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Renommer<span class="vr-kbd">F2</span></button>
+ <button class="vr-menu__item" role="menuitem"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h14M12 8l4 4-4 4"/><path d="M16 5h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"/></svg>Déplacer vers…<span class="vr-kbd">M</span></button>
+ <button class="vr-menu__item" role="menuitem"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Créer un lien de partage</button>
+ <button class="vr-menu__item" role="menuitem"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>Choisir la couverture</button>
+ <div class="vr-menu__sep"></div>
+ <button class="vr-menu__item is-danger" role="menuitem"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Mettre à la corbeille<span class="vr-kbd">Suppr</span></button>
+</div>
+<div class="vr-menu" role="menu" style="min-width:200px">
+ <div class="vr-menu__label">Trier par</div>
+ <button class="vr-menu__item" role="menuitemradio" aria-checked="true">Date de prise de vue<span class="vr-menu__end"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+ <button class="vr-menu__item" role="menuitemradio">Nom</button>
+ <button class="vr-menu__item" role="menuitemradio">Date d'ajout</button>
+ <div class="vr-menu__sep"></div>
+ <button class="vr-menu__item" role="menuitemradio" aria-checked="true">Plus récent d'abord<span class="vr-menu__end"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+ <button class="vr-menu__item" role="menuitemradio">Plus ancien d'abord</button>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

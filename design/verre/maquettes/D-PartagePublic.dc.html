@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Dossier partagé</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--d" data-theme="{{theme}}" style="flex-direction: column;">
+<div class="vr-ph-1" style="height: 300px; flex: none; position: relative;">
+<div style="position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(0,0,0,.55));"></div>
+<header class="vr-topbar" style="position: absolute; left: 24px; right: 24px; top: 20px; border-radius: var(--radius-lg); background: rgba(12,13,20,.35); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);">
+<span class="vr-brand"><span class="vr-brand__mark"><i class="ic ic-prism"></i></span>Prism</span>
+<span class="vr-spacer"></span>
+<span class="vr-badge vr-badge--glass"><i class="ic ic-eye ic--sm"></i>Lecture seule · expire le 8 décembre</span>
+<button class="vr-btn vr-btn--glass"><i class="ic ic-download"></i>Tout télécharger</button>
+</header>
+<div style="position: absolute; left: 48px; bottom: 32px; color: #fff; display: flex; flex-direction: column; gap: 6px;">
+<span style="font: 600 12px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; opacity: .85;">Partagé par Mathys</span>
+<h1 style="font: 700 56px/1 var(--font-sans); letter-spacing: -.03em;">Kyoto</h1>
+<span style="font: 500 13px var(--font-mono); opacity: .9;">86 photos · 2 vidéos · mars 2025</span>
+</div>
+</div>
+<main class="content" style="padding: 28px 48px;">
+<section class="section">
+<div class="section__h"><span class="vr-label">Sous-dossiers</span></div>
+<div class="folders" style="grid-template-columns: repeat(7, minmax(0, 1fr));">
+<a class="vr-folder" href="D-PartagePublic.dc.html"><span class="vr-folder__cover"><i class="vr-ph-6"></i></span><span class="vr-folder__meta"><span class="vr-folder__name">Gion</span><span class="vr-badge vr-badge--glass">24 photos</span></span></a>
+<a class="vr-folder" href="D-PartagePublic.dc.html"><span class="vr-folder__cover"><i class="vr-ph-3"></i></span><span class="vr-folder__meta"><span class="vr-folder__name">Arashiyama</span><span class="vr-badge vr-badge--glass">31 photos</span></span></a>
+</div>
+</section>
+<section class="section">
+<div class="section__h"><span class="vr-label">Photos et vidéos</span></div>
+<div class="tiles">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="16"><a class="vr-tile" href="D-Visionneuse.dc.html"><span class="vr-tile__img {{t}}"></span></a></sc-for>
+</div>
+</section>
+</main>
+<div class="fade-bottom"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light', tiles: [1, 6, 3, 5, 8, 2, 7, 4, 3, 1, 5, 6, 2, 8, 4, 7].map((p) => 'vr-ph-' + p) };
+}
+}
+</script>
+</body>
+</html>

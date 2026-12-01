@@ -1,0 +1,23 @@
+<!-- @dsCard group="Médias" height=230 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>FolderCard</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<div class="vr-grid" style="--cols:4;--gap:14px;width:100%">
+ <button class="vr-folder"><span class="vr-folder__cover"><i class="vr-ph-1" style=""></i></span><span class="vr-folder__meta"><span class="vr-folder__name">Kyoto</span><span class="vr-badge vr-badge--glass">86 photos</span></span></button>
+ <button class="vr-folder"><span class="vr-folder__cover"><i class="vr-ph-7" style=""></i></span><span class="vr-folder__tag"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span><span class="vr-folder__meta"><span class="vr-folder__name">Tokyo</span><span class="vr-badge vr-badge--glass">112 · 6 vidéos</span></span></button>
+ <button class="vr-folder is-drop"><span class="vr-folder__cover"><i class="vr-ph-3" style=""></i></span><span class="vr-folder__meta"><span class="vr-folder__name">Nara</span><span class="vr-badge vr-badge--glass">Déposer ici</span></span></button>
+ <button class="vr-folder vr-folder--empty"><span class="vr-folder__cover"><svg class="vr-i vr-i--lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span><span class="vr-folder__meta"><span class="vr-folder__name">Osaka</span><span class="vr-badge">Vide</span></span></button>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

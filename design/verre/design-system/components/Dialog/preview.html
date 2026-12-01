@@ -1,0 +1,26 @@
+<!-- @dsCard group="Surfaces" height=340 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Dialog</title></head>
+<body style="margin:0">
+<div class="vr-preview col">
+
+<div style="position:relative;width:100%;height:310px;border-radius:18px;overflow:hidden" class="vr-ph-5">
+ <div class="vr-scrim">
+  <div class="vr-dialog" role="dialog" aria-label="Nouveau dossier">
+   <div class="vr-dialog__head"><span class="vr-dialog__icon"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6M9 13h6"/></svg></span><div><h3 class="vr-dialog__title">Nouveau dossier</h3><p class="vr-dialog__text">Dans Vacances › 2025 › Japon</p></div></div>
+   <label class="vr-field"><span class="vr-input"><input value="Hiroshima" aria-label="Nom du dossier"></span></label>
+   <div class="vr-dialog__actions"><button class="vr-btn vr-btn--ghost">Annuler<span class="vr-kbd">Échap</span></button><button class="vr-btn vr-btn--primary">Créer<span class="vr-kbd">↵</span></button></div>
+  </div>
+ </div>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

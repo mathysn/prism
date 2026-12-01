@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Dossier Japon</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--d" data-theme="{{theme}}">
+<dc-import name="DSidebar" theme="{{theme}}" active="japon" hint-size="248px,900px"></dc-import>
+<div class="main">
+<header class="vr-topbar">
+<nav class="vr-crumbs" aria-label="Fil d'Ariane"><a href="Main.dc.html">Mes photos</a><i class="ic ic-chev-r"></i><a href="Main.dc.html">Vacances</a><i class="ic ic-chev-r"></i><a href="Main.dc.html">2025</a><i class="ic ic-chev-r"></i><span aria-current="page">Japon</span></nav>
+<span class="vr-spacer"></span>
+<label class="vr-input vr-input--search"><i class="ic ic-search"></i><input placeholder="Rechercher dans Japon" aria-label="Rechercher"><span class="vr-kbd">⌘K</span></label>
+<button class="vr-btn vr-btn--secondary vr-btn--icon ic-dot" aria-label="Traitements en cours"><i class="ic ic-activity"></i></button>
+<a class="vr-btn vr-btn--primary" href="D-Import.dc.html"><i class="ic ic-upload"></i>Importer<span class="vr-kbd">U</span></a>
+<span class="vr-avatar">M</span>
+</header>
+<main class="content">
+<div class="head">
+<div class="head__t">
+<h1 class="h-display">Japon</h1>
+<span class="meta">4 dossiers · 248 éléments · 3,2 Go · mars 2025</span>
+</div>
+<div class="row">
+<div class="vr-seg" role="radiogroup" aria-label="Tri"><i class="vr-seg__thumb" style="left: 4px; width: 78px;"></i><button role="radio" aria-checked="true"><i class="ic ic-calendar"></i>Date</button><button role="radio" aria-checked="false"><i class="ic ic-sort"></i>Nom</button></div>
+<a class="vr-btn vr-btn--secondary" href="D-NouveauDossier.dc.html"><i class="ic ic-folder-plus"></i>Nouveau dossier<span class="vr-kbd">N</span></a>
+<a class="vr-btn vr-btn--secondary vr-btn--icon" href="D-Partage.dc.html" aria-label="Partager"><i class="ic ic-share"></i></a>
+</div>
+</div>
+<section class="section">
+<div class="section__h"><span class="vr-label">Dossiers</span></div>
+<div class="folders">
+<sc-for list="{{folders}}" as="f" hint-placeholder-count="4">
+<a class="vr-folder" href="Main.dc.html"><span class="vr-folder__cover"><i class="{{f.ph}}"></i></span><sc-if value="{{f.shared}}" hint-placeholder-val="{{false}}"><span class="vr-folder__tag"><i class="ic ic-link"></i></span></sc-if><span class="vr-folder__meta"><span class="vr-folder__name">{{f.name}}</span><span class="vr-badge vr-badge--glass">{{f.count}}</span></span></a>
+</sc-for>
+<a class="vr-folder vr-folder--empty" href="D-DossierVide.dc.html"><span class="vr-folder__cover"><i class="ic ic-folder ic--lg"></i></span><span class="vr-folder__meta"><span class="vr-folder__name">Osaka</span><span class="vr-badge">Vide</span></span></a>
+</div>
+</section>
+<section class="section">
+<div class="section__h"><span class="vr-label">Photos et vidéos · 248</span><span class="meta">Du 8 au 21 mars 2025</span></div>
+<div class="tiles">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="24">
+<a class="vr-tile" href="{{t.href}}"><span class="vr-tile__img {{t.ph}}"></span><span class="vr-tile__tick"><i class="ic ic-check"></i></span><sc-if value="{{t.video}}" hint-placeholder-val="{{false}}"><span class="vr-tile__dur"><i class="ic ic-play"></i>{{t.dur}}</span></sc-if><sc-if value="{{t.proc}}" hint-placeholder-val="{{false}}"><span class="vr-tile__state"><span><span class="vr-spin"></span>{{t.pct}}</span></span></sc-if></a>
+</sc-for>
+</div>
+</section>
+</main>
+<div class="fade-bottom"></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const tiles = [];
+const ph = [1, 2, 3, 7, 5, 6, 4, 8, 2, 1, 7, 3, 8, 5, 6, 4, 3, 7, 1, 2, 4, 8, 6, 5];
+ph.forEach((p, i) => {
+const video = i === 2 || i === 11 || i === 17;
+const t = { ph: 'vr-ph-' + p, video, dur: ['0:42', '2:16', '0:08'][i % 3], proc: i === 6, pct: '62 %' };
+t.href = video ? 'D-Video.dc.html' : 'D-Visionneuse.dc.html';
+tiles.push(t);
+});
+return {
+theme: this.props.theme ?? 'light',
+folders: [
+{ name: 'Kyoto', count: '86 photos', ph: 'vr-ph-1', shared: true },
+{ name: 'Tokyo', count: '112 · 6 vidéos', ph: 'vr-ph-7' },
+{ name: 'Nara', count: '50 photos', ph: 'vr-ph-3' },
+],
+tiles,
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nouveau dossier</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr" data-theme="{{theme}}" style="width: 1440px; height: 900px;">
+<dc-import name="Main" theme="{{theme}}" hint-size="1440px,900px"></dc-import>
+<div class="vr-scrim" style="z-index: 20;">
+<form class="vr-dialog" role="dialog" aria-label="Nouveau dossier">
+<div class="vr-dialog__head"><span class="vr-dialog__icon"><i class="ic ic-folder-plus ic--lg"></i></span><div><h3 class="vr-dialog__title">Nouveau dossier</h3><p class="vr-dialog__text">Dans Vacances › 2025 › Japon</p></div></div>
+<label class="vr-field"><span class="vr-field__label">Nom</span><span class="vr-input"><input value="Tokyo" aria-label="Nom du dossier"></span><span class="vr-field__hint">Le nom doit être unique dans ce dossier.</span></label>
+<label class="vr-field is-error"><span class="vr-field__label">Nom (état d'erreur)</span><span class="vr-input"><input value="Tokyo" aria-label="Nom du dossier, erreur"></span><span class="vr-field__hint">Un dossier « Tokyo » existe déjà dans Japon.</span></label>
+<div class="vr-dialog__actions"><a class="vr-btn vr-btn--ghost" href="Main.dc.html">Annuler<span class="vr-kbd">Échap</span></a><a class="vr-btn vr-btn--primary" href="Main.dc.html">Créer<span class="vr-kbd">↵</span></a></div>
+</form>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return { theme: this.props.theme ?? 'light' };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Corbeille (mobile)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--m" data-theme="{{theme}}">
+<div class="m-status">9:41<span class="m-status__r"><i style="width:17px"></i><i style="width:15px"></i><i style="width:25px;border-radius:4px"></i></span></div>
+<header class="m-top">
+<a class="vr-btn vr-btn--ghost vr-btn--icon" href="M-Dossier.dc.html" aria-label="Retour"><i class="ic ic-chev-l ic--lg"></i></a>
+<div class="m-top__t"><b>Corbeille</b><small>14 éléments · 1,9 Go</small></div>
+<button class="vr-btn vr-btn--ghost vr-btn--sm" style="color: var(--danger);">Vider</button>
+</header>
+<main class="m-content" style="gap: 12px;">
+<div class="vr-banner" style="display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-md); background: var(--warning-soft); box-shadow: inset 0 0 0 1px var(--warning-line); font-size: 13px;"><i class="ic ic-clock" style="margin-top: 2px; color: var(--warning);"></i><span>Les éléments sont supprimés définitivement après 30 jours.</span></div>
+<div class="col" style="gap: 0;">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<div class="m-row">
+<span class="thumb {{r.ph}}" style="display: grid; place-items: center; color: var(--muted);"><sc-if value="{{r.folder}}" hint-placeholder-val="{{false}}"><i class="ic ic-folder ic--lg"></i></sc-if></span>
+<div class="col" style="gap: 2px; min-width: 0;"><b style="font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{r.name}}</b><span class="meta" style="color: {{r.color}};">{{r.left}}</span></div>
+<button class="vr-btn vr-btn--secondary vr-btn--icon vr-btn--sm" style="width: 36px;" aria-label="Restaurer"><i class="ic ic-restore"></i></button>
+</div>
+</sc-for>
+</div>
+</main>
+<div class="m-bottom"><dc-import name="MTabbar" theme="{{theme}}" active="plus" hint-size="390px,84px"></dc-import></div>
+<span class="home-ind"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() {
+const rows = [
+{ name: 'Brouillons', folder: true, ph: '', left: 'Dossier · 12 éléments · 29 j' },
+{ name: 'IMG_2210.JPG', ph: 'vr-ph-3', left: 'Japon · 28 j' },
+{ name: 'VID_0019.MOV', ph: 'vr-ph-7', left: 'Bretagne · 21 j' },
+{ name: 'IMG_1874.HEIC', ph: 'vr-ph-2', left: 'Bretagne · 14 j' },
+{ name: 'Scan_0042.jpg', ph: 'vr-ph-8', left: 'Archives scannées · 6 j' },
+{ name: 'IMG_0931.JPG', ph: 'vr-ph-5', left: 'Paris · 2 j' },
+{ name: 'IMG_0930.JPG', ph: 'vr-ph-4', left: 'Paris · demain', warn: true },
+];
+return { theme: this.props.theme ?? 'light', rows: rows.map((r) => ({ folder: false, ...r, ph: r.folder ? '' : r.ph, color: r.warn ? 'var(--danger)' : 'var(--muted)' })).map((r) => ({ ...r, ph: r.folder ? 'thumb--folder' : r.ph })) };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!-- @dsCard group="Surfaces" height=400 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Sheet</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<div class="vr-ph-2" style="width:100%;max-width:390px;height:370px;border-radius:24px;overflow:hidden;position:relative;display:flex;align-items:flex-end">
+ <div class="vr-sheet vr-root">
+  <span class="vr-sheet__grab"></span>
+  <div class="vr-row" style="gap:12px"><i class="vr-ph-3" style="width:44px;height:44px;border-radius:12px"></i><div class="vr-stack" style="gap:0"><span class="vr-sheet__title">Kyoto</span><span class="vr-field__hint">86 photos · 2 vidéos</span></div></div>
+  <div class="vr-stack" style="gap:0">
+   <button class="vr-menu__item"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Renommer</button>
+   <button class="vr-menu__item"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h14M12 8l4 4-4 4"/><path d="M16 5h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-3"/></svg>Déplacer vers…</button>
+   <button class="vr-menu__item"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Partager</button>
+   <button class="vr-menu__item is-danger"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Mettre à la corbeille</button>
+  </div>
+ </div>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

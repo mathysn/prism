@@ -1,0 +1,21 @@
+<!-- @dsCard group="Saisie" height=170 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Switch</title></head>
+<body style="margin:0">
+<div class="vr-preview col">
+
+<div class="vr-panel" style="width:100%;max-width:420px">
+ <div class="vr-option"><span class="vr-option__text"><b>Lecture auto des vidéos</b><small>Au survol dans la grille</small></span><button class="vr-switch" role="switch" aria-checked="true" aria-label="Lecture auto" data-toggle></button></div>
+ <div class="vr-option"><span class="vr-option__text"><b>Thème sombre</b><small>Suit le système par défaut</small></span><button class="vr-switch" role="switch" aria-checked="false" aria-label="Thème sombre" data-toggle></button></div>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

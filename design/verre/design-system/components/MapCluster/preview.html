@@ -1,0 +1,23 @@
+<!-- @dsCard group="Exploration" height=230 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>MapCluster</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<div style="position:relative;width:100%;height:200px;border-radius:18px;overflow:hidden;background:repeating-linear-gradient(0deg,transparent 0 31px,var(--tint-2) 31px 32px),repeating-linear-gradient(90deg,transparent 0 31px,var(--tint-2) 31px 32px),var(--surface-2)">
+ <span class="vr-cluster vr-ph-1" style="position:absolute;left:18%;top:30%"><b>248</b></span>
+ <span class="vr-cluster vr-ph-3" style="position:absolute;left:52%;top:52%"><b>36</b></span>
+ <span class="vr-cluster vr-cluster--sm vr-ph-7" style="position:absolute;left:74%;top:22%"><b>4</b></span>
+ <span class="vr-cluster vr-cluster--sm vr-ph-5" style="position:absolute;left:84%;top:62%"></span>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

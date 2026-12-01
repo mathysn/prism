@@ -1,0 +1,39 @@
+<!-- @dsCard group="Médias" height=380 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>VideoPlayer</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<div class="vr-player vr-ph-7" style="width:100%;height:350px">
+ <div class="vr-menu vr-menu--dark" style="position:absolute;right:16px;bottom:96px;min-width:200px">
+  <div class="vr-menu__label">Qualité</div>
+  <button class="vr-menu__item">Auto<span class="vr-menu__end vr-mono" style="font-size:11px;opacity:.7">720p</span></button>
+  <button class="vr-menu__item" aria-checked="true">1080p<span class="vr-menu__end"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+  <button class="vr-menu__item">720p</button>
+  <button class="vr-menu__item">360p</button>
+  <div class="vr-menu__sep"></div>
+  <button class="vr-menu__item">Original<span class="vr-menu__end vr-mono" style="font-size:11px;opacity:.7">4K · 210 Mo</span></button>
+ </div>
+ <div class="vr-player__controls vr-glass-dark">
+  <div class="vr-scrub" style="--v:34%;--buf:58%"><span class="vr-scrub__buf"></span><span class="vr-scrub__val"></span><span class="vr-scrub__knob"></span></div>
+  <div class="vr-player__row">
+   <button class="vr-btn vr-btn--icon" aria-label="Pause"><svg class="vr-i vr-i--fill " viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button>
+   <button class="vr-btn vr-btn--icon" aria-label="Son"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5Z"/><path d="M16 9a5 5 0 0 1 0 6M19.4 18.4a9 9 0 0 0 0-12.8"/></svg></button>
+   <span class="vr-player__time">0:14 / 0:42</span>
+   <span class="vr-spacer"></span>
+   <button class="vr-quality" aria-haspopup="menu">1080p<small>HD</small><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+   <button class="vr-btn vr-btn--icon" aria-label="Plein écran"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button>
+  </div>
+ </div>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

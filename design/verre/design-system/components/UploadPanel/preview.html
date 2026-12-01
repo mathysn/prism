@@ -1,0 +1,28 @@
+<!-- @dsCard group="Retours" height=400 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>UploadPanel</title></head>
+<body style="margin:0">
+<div class="vr-preview ">
+
+<div class="vr-ph-3" style="width:100%;border-radius:18px;padding:16px;display:flex;justify-content:flex-end">
+ <div class="vr-upload">
+  <div class="vr-upload__head"><span class="vr-ring" style="--v:42"><span>42%</span></span><span class="vr-upload__sum"><b>Import de 40 fichiers</b><small>17 / 40 · 4,1 Mo/s · 3 min restantes</small></span><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Réduire"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+  <div class="vr-upload__list">
+   <div class="vr-upfile"><i class="vr-upfile__thumb vr-ph-1"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>IMG_4821.HEIC</span><span>68 %</span></div><div class="vr-progress" style="--v:68%"><i></i></div></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Annuler"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+   <div class="vr-upfile"><i class="vr-upfile__thumb vr-ph-7"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>Kyoto/VID_0032.MOV</span><span>12 %</span></div><div class="vr-progress" style="--v:12%"><i></i></div></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Annuler"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+   <div class="vr-upfile is-error"><i class="vr-upfile__thumb vr-ph-6"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>notes.pdf</span><span>Format refusé</span></div></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Retirer"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+   <div class="vr-upfile is-done"><i class="vr-upfile__thumb vr-ph-5"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>IMG_4820.HEIC</span><span>Envoyé</span></div></div><span></span></div>
+  </div>
+ </div>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

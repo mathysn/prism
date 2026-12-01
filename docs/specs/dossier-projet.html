@@ -1,0 +1,679 @@
+<title>Dossier projet Prism</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap">
+<style>
+/* Charte Verre, palette Prism (direction Azur) : barre latérale opaque + barre du haut en verre, contenu sur bg, cartes surface. */
+:root {
+  --bg: #f6f7fa; --surface: #ffffff; --surface-2: #eef0f5; --tint-1: rgba(21,22,29,0.05);
+  --tint-2: rgba(21,22,29,0.09); --border: #dfe2ea; --border-strong: #c3c7d3; --fg: #15161d;
+  --muted: #5d6172; --accent: #1563ee; --accent-hi: #2b7ff5; --accent-edge: #0f55d0;
+  --on-accent: #ffffff; --accent-soft: #e8f1ff; --accent-line: rgba(21,99,238,0.32); --accent-text: #0f55d0;
+  --accent-ring: rgba(21,99,238,0.2); --success: #2f7a3a; --success-soft: #dff0dc; --success-line: rgba(47,122,58,0.3);
+  --warning: #8a5a00; --warning-soft: #fbefd5; --warning-line: rgba(138,90,0,0.28); --danger: #b42318;
+  --danger-soft: #fde8e6; --danger-line: rgba(180,35,24,0.28); --glass-line: rgba(21,22,29,0.10); --accent-grad-1: #3fc2ff;
+  --accent-grad-2: #1f7cf5; --accent-grad-3: #1559e6; --holo-1: #2fd0ff; --holo-2: #ff6cc4;
+  --holo-3: #7d5cff; --holo-4: #ffd86b;
+  --glass-fill: rgba(246,247,250,0.72);
+  --shadow-sm: 0 1px 2px rgba(12,13,20,0.08), 0 1px 1px rgba(12,13,20,0.04); --shadow-md: 0 1px 2px rgba(12,13,20,0.05), 0 10px 24px -12px rgba(12,13,20,0.25); --shadow-lg: 0 18px 40px -18px rgba(12,13,20,0.35); --shadow-accent: 0 8px 18px -8px rgba(21,99,238,0.45);
+  --accent-grad: linear-gradient(160deg, var(--accent-grad-1), var(--accent-grad-2) 50%, var(--accent-grad-3));
+  --holo: radial-gradient(110% 90% at 0% 0%, var(--holo-1) 0%, transparent 60%), radial-gradient(90% 90% at 100% 0%, var(--holo-2) 0%, transparent 60%), radial-gradient(100% 100% at 90% 100%, var(--holo-3) 0%, transparent 65%), radial-gradient(80% 80% at 0% 100%, var(--holo-4) 0%, transparent 60%), color-mix(in srgb, var(--holo-1) 40%, var(--holo-3));
+  --radius-xs: 6px; --radius-sm: 10px; --radius-md: 12px; --radius-lg: 14px; --radius-xl: 18px; --radius-2xl: 24px; --radius-full: 999px;
+  --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --ease: cubic-bezier(.3,.7,.2,1);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e0f14; --surface: #181a21; --surface-2: #21242d; --tint-1: rgba(233,234,241,0.06);
+  --tint-2: rgba(233,234,241,0.11); --border: #2c2f3a; --border-strong: #4a4e5c; --fg: #e9eaf1;
+  --muted: #9a9fb0; --accent: #5aa8ff; --accent-hi: #7cbcff; --accent-edge: #3b8bf0;
+  --on-accent: #04203f; --accent-soft: #16263f; --accent-line: rgba(90,168,255,0.35); --accent-text: #9cc8ff;
+  --accent-ring: rgba(90,168,255,0.24); --success: #86d993; --success-soft: rgba(134,217,147,0.13); --success-line: rgba(134,217,147,0.3);
+  --warning: #f2c46b; --warning-soft: rgba(242,196,107,0.13); --warning-line: rgba(242,196,107,0.3); --danger: #f4877c;
+  --danger-soft: rgba(244,135,124,0.13); --danger-line: rgba(244,135,124,0.3); --glass-line: rgba(233,234,241,0.10); --accent-grad-1: #7fd8ff;
+  --accent-grad-2: #4f9dff; --accent-grad-3: #3b74ff; --holo-1: #2fd0ff; --holo-2: #ff6cc4;
+  --holo-3: #8d75ff; --holo-4: #ffd86b;
+  --glass-fill: rgba(14,15,20,0.72);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.4); --shadow-md: 0 1px 2px rgba(0,0,0,0.4), 0 10px 24px -12px rgba(0,0,0,0.6); --shadow-lg: 0 18px 40px -18px rgba(0,0,0,0.7); --shadow-accent: 0 8px 18px -8px rgba(90,168,255,0.35);
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0e0f14; --surface: #181a21; --surface-2: #21242d; --tint-1: rgba(233,234,241,0.06);
+  --tint-2: rgba(233,234,241,0.11); --border: #2c2f3a; --border-strong: #4a4e5c; --fg: #e9eaf1;
+  --muted: #9a9fb0; --accent: #5aa8ff; --accent-hi: #7cbcff; --accent-edge: #3b8bf0;
+  --on-accent: #04203f; --accent-soft: #16263f; --accent-line: rgba(90,168,255,0.35); --accent-text: #9cc8ff;
+  --accent-ring: rgba(90,168,255,0.24); --success: #86d993; --success-soft: rgba(134,217,147,0.13); --success-line: rgba(134,217,147,0.3);
+  --warning: #f2c46b; --warning-soft: rgba(242,196,107,0.13); --warning-line: rgba(242,196,107,0.3); --danger: #f4877c;
+  --danger-soft: rgba(244,135,124,0.13); --danger-line: rgba(244,135,124,0.3); --glass-line: rgba(233,234,241,0.10); --accent-grad-1: #7fd8ff;
+  --accent-grad-2: #4f9dff; --accent-grad-3: #3b74ff; --holo-1: #2fd0ff; --holo-2: #ff6cc4;
+  --holo-3: #8d75ff; --holo-4: #ffd86b;
+  --glass-fill: rgba(14,15,20,0.72);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.4); --shadow-md: 0 1px 2px rgba(0,0,0,0.4), 0 10px 24px -12px rgba(0,0,0,0.6); --shadow-lg: 0 18px 40px -18px rgba(0,0,0,0.7); --shadow-accent: 0 8px 18px -8px rgba(90,168,255,0.35);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--fg); }
+body { font: 400 14px/21px var(--font-sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+a { color: var(--accent-text); text-underline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.mono, code { font-family: var(--font-mono); font-size: 12.5px; }
+code { background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--glass-line); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- Shell ---------- */
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.side { position: sticky; top: env(safe-area-inset-top, 0px); height: 100vh; background: var(--surface); border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; gap: 20px; padding-left: max(14px, env(safe-area-inset-left, 0px)); }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.01em; padding: 4px 8px; }
+.brand__mark { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: var(--holo); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.3), 0 4px 12px -4px var(--accent-ring); }
+.brand__mark svg { filter: drop-shadow(0 1px 1.5px rgba(30,30,80,.35)); }
+.overline { font: 600 11px/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav .overline { padding: 0 10px 8px; }
+.nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--radius-sm); color: var(--fg); text-decoration: none; font: 600 13px/1.2 var(--font-sans); transition: background .15s; }
+.nav a:hover { background: var(--tint-1); }
+.nav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.nav a .count { margin-left: auto; font: 500 11.5px/1 var(--font-mono); color: var(--muted); }
+.nav a[aria-current="page"] .count { color: var(--accent-text); }
+.toc { display: flex; flex-direction: column; gap: 1px; overflow: auto; min-height: 0; }
+.toc .overline { padding: 0 10px 8px; }
+.toc a { padding: 6px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 13px; }
+.toc a:hover { color: var(--fg); background: var(--tint-1); }
+.side__foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 0 10px; }
+
+.main { min-width: 0; }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; height: 60px; display: flex; align-items: center; gap: 12px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px)); background: var(--glass-fill); backdrop-filter: blur(20px) saturate(1.5); -webkit-backdrop-filter: blur(20px) saturate(1.5); box-shadow: inset 0 -1px 0 var(--glass-line); }
+.crumbs { display: flex; align-items: center; gap: 6px; font: 600 13px/1 var(--font-sans); color: var(--muted); min-width: 0; }
+.crumbs b { color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top__end { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: var(--radius-md); font: 600 13px/1 var(--font-sans); color: var(--fg); background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--glass-line); text-decoration: none; cursor: pointer; transition: background .15s; white-space: nowrap; }
+.btn:hover { background: var(--tint-2); }
+.btn--primary { color: var(--on-accent); background: var(--accent-grad); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(0,0,0,.06), var(--shadow-accent); }
+.btn--primary:hover { filter: brightness(1.06); }
+
+.mtabs { display: none; }
+.page { padding-block: 32px 64px; padding-left: 24px; padding-right: max(24px, env(safe-area-inset-right, 0px)); max-width: 1040px; }
+.view[hidden] { display: none !important; }
+
+/* ---------- Typo ---------- */
+.hero { display: grid; gap: 10px; margin-bottom: 32px; }
+h1 { font: 700 32px/38px var(--font-sans); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+.lead { font-size: 15px; line-height: 23px; color: var(--muted); max-width: 68ch; margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+section.block { margin-top: 40px; scroll-margin-top: 80px; }
+h2 { font: 700 20px/26px var(--font-sans); letter-spacing: -0.01em; margin: 0 0 6px; text-wrap: balance; }
+h3 { font: 700 16px/22px var(--font-sans); margin: 24px 0 10px; }
+.block > p, .prose p { max-width: 70ch; margin: 0 0 12px; }
+.sub { color: var(--muted); margin: 0 0 16px; max-width: 70ch; }
+ul.plain, ol.plain { margin: 0 0 12px; padding-left: 20px; max-width: 72ch; display: grid; gap: 6px; }
+
+/* ---------- Badges & chips (Verre) ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: var(--radius-xs); font: 600 11.5px/1 var(--font-sans); white-space: nowrap; color: var(--muted); background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.badge i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge--ok { color: var(--success); background: var(--success-soft); box-shadow: inset 0 0 0 1px var(--success-line); }
+.badge--run { color: var(--accent-text); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.badge--wait { color: var(--warning); background: var(--warning-soft); box-shadow: inset 0 0 0 1px var(--warning-line); }
+.badge--mono { font-family: var(--font-mono); font-weight: 500; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); font: 600 12.5px/1 var(--font-sans); color: var(--fg); background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--glass-line); cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.chip:hover { background: var(--tint-2); }
+.chip[aria-pressed="true"] { color: var(--accent-text); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.chip .n { font: 500 11.5px/1 var(--font-mono); color: var(--muted); }
+.chip[aria-pressed="true"] .n { color: var(--accent-text); }
+
+/* ---------- Cards, tables ---------- */
+.card { background: var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-md), inset 0 0 0 1px var(--border); }
+.goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+.goal { padding: 18px 20px; display: grid; gap: 6px; }
+.goal b { font-size: 15px; }
+.goal span { color: var(--muted); }
+.criteria { display: grid; gap: 8px; counter-reset: c; margin: 8px 0 0; padding: 0; list-style: none; }
+.criteria li { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; align-items: start; padding: 12px 16px; background: var(--surface); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border); counter-increment: c; }
+.criteria li::before { content: counter(c); width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; font: 500 12px/1 var(--font-mono); color: var(--accent-text); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); }
+
+.tbl-wrap { overflow-x: auto; background: var(--surface); border-radius: var(--radius-xl); box-shadow: var(--shadow-md), inset 0 0 0 1px var(--border); margin: 12px 0 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 20px; }
+th { text-align: left; font: 600 11px/1 var(--font-sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 14px 16px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--surface-2); }
+td { padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { white-space: nowrap; }
+td.id { font: 500 12.5px/20px var(--font-mono); color: var(--accent-text); }
+td.muted { color: var(--muted); }
+tbody tr { transition: background .15s; }
+tbody tr:hover { background: var(--tint-1); }
+
+.versions { display: grid; gap: 12px; }
+.vhead { display: flex; align-items: center; gap: 10px; margin: 28px 0 0; }
+.vhead h3 { margin: 0; }
+.out { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.out span { font-size: 13px; padding: 7px 12px; border-radius: var(--radius-full); background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--glass-line); color: var(--muted); }
+
+.figure { padding: 16px; margin: 16px 0 8px; overflow-x: auto; }
+.figure svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.figcap { font-size: 13px; color: var(--muted); margin: 8px 4px 0; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin: 12px 0; }
+.step { padding: 16px 18px; display: grid; gap: 6px; align-content: start; }
+.step .overline { color: var(--accent-text); }
+.step p { margin: 0; color: var(--muted); font-size: 13.5px; }
+
+.q { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.q li { display: grid; grid-template-columns: 20px minmax(0,1fr) auto; gap: 12px; align-items: start; padding: 12px 16px; background: var(--surface); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border); }
+.q .box { width: 18px; height: 18px; margin-top: 1px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+.q li.key { box-shadow: inset 0 0 0 1px var(--accent-line); }
+
+/* ---------- Stories ---------- */
+.toolbar { position: sticky; top: calc(60px + env(safe-area-inset-top, 0px)); z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 0; margin: 0 0 8px; background: var(--bg); }
+.seg { position: relative; display: inline-flex; padding: 4px; border-radius: var(--radius-lg); background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--glass-line); max-width: 100%; overflow-x: auto; }
+.seg button { border: 0; background: none; cursor: pointer; font: 600 12.5px/1 var(--font-sans); color: var(--muted); padding: 9px 12px; border-radius: var(--radius-sm); white-space: nowrap; transition: color .2s, background .3s var(--ease), box-shadow .3s var(--ease); }
+.seg button[aria-checked="true"] { color: var(--fg); background: var(--surface); box-shadow: var(--shadow-sm); }
+.search { position: relative; flex: 1 1 220px; max-width: 320px; }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.search input { width: 100%; height: 38px; padding: 0 14px 0 36px; border: 0; border-radius: var(--radius-full); font: 400 14px/1 var(--font-sans); color: var(--fg); background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--glass-line); }
+.search input:focus { outline: none; box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 4px var(--accent-ring); }
+.search input::placeholder { color: var(--muted); }
+
+.progress { display: grid; gap: 8px; padding: 18px 20px; margin-bottom: 8px; }
+.progress__row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.progress__row b { color: var(--fg); font-weight: 600; }
+.bar { height: 6px; border-radius: var(--radius-full); background: var(--tint-2); overflow: hidden; display: flex; }
+.bar i { display: block; height: 100%; }
+.bar .done { background: var(--accent-grad); }
+.bar .run { background: var(--accent-line); }
+
+.group-title { display: flex; align-items: baseline; gap: 10px; margin: 28px 0 10px; }
+.group-title h3 { margin: 0; }
+.group-title span { color: var(--muted); font-size: 13px; }
+.stories { display: grid; gap: 8px; }
+details.us { background: var(--surface); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--border); transition: box-shadow .2s; scroll-margin-top: 140px; }
+details.us[open] { box-shadow: var(--shadow-md), inset 0 0 0 1px var(--border); border-radius: var(--radius-xl); }
+details.us summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 64px minmax(0,1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; }
+details.us summary::-webkit-details-marker { display: none; }
+.us__id { font: 500 12.5px/1 var(--font-mono); color: var(--accent-text); }
+.us__title { font-weight: 600; min-width: 0; }
+.us__ref { color: var(--muted); font-size: 12.5px; font-weight: 400; margin-left: 6px; }
+.us__side { display: flex; gap: 8px; align-items: center; }
+.us__chev { color: var(--muted); transition: transform .2s var(--ease); }
+details.us[open] .us__chev { transform: rotate(90deg); }
+.us__body { padding: 0 16px 18px 92px; display: grid; gap: 14px; }
+.story { font-size: 14.5px; line-height: 22px; margin: 0; max-width: 72ch; }
+.story b { font-weight: 600; }
+.deps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+.deps a { font: 500 12px/1 var(--font-mono); padding: 5px 8px; border-radius: var(--radius-xs); background: var(--tint-1); box-shadow: inset 0 0 0 1px var(--glass-line); text-decoration: none; }
+.ac { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ac li { display: grid; grid-template-columns: 18px minmax(0,1fr); gap: 10px; max-width: 78ch; }
+.ac .cb { width: 18px; height: 18px; margin-top: 2px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--border-strong); display: grid; place-items: center; }
+.ac li.on .cb { background: var(--accent-grad); box-shadow: none; color: var(--on-accent); }
+.ac li.on .cb svg { width: 12px; height: 12px; stroke-width: 3; }
+.note { font-size: 13px; color: var(--muted); padding: 10px 14px; border-radius: var(--radius-md); background: var(--surface-2); max-width: 78ch; }
+.empty { text-align: center; padding: 48px 16px; color: var(--muted); }
+.empty b { display: block; color: var(--fg); font-size: 16px; margin-bottom: 4px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1023px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  .mtabs { display: flex; gap: 6px; margin-left: auto; }
+  .top__end { display: none; }
+}
+@media (max-width: 767px) {
+  .top { height: 52px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .crumbs .hide-m { display: none; }
+  .page { padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  h1 { font-size: 24px; line-height: 30px; }
+  body { font-size: 15px; }
+  .goals, .steps { grid-template-columns: minmax(0,1fr); }
+  .toolbar { top: calc(52px + env(safe-area-inset-top, 0px)); }
+  .search { max-width: none; }
+  details.us summary { grid-template-columns: minmax(0,1fr) auto; row-gap: 4px; }
+  .us__id { grid-column: 1 / -1; }
+  .us__body { padding: 0 16px 16px; }
+  .q li { grid-template-columns: 20px minmax(0,1fr); }
+  .q li .badge { grid-column: 2; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-prism" viewBox="0 0 24 24"><path d="M13.73 4a2 2 0 0 0-3.46 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side" aria-label="Navigation du dossier projet">
+    <div class="brand"><span class="brand__mark"><svg class="i"><use href="#i-prism"/></svg></span>Prism</div>
+    <nav class="nav" aria-label="Documents">
+      <div class="overline">Dossier projet</div>
+      <a href="#specs" data-nav="specs"><svg class="i"><use href="#i-file"/></svg>Spécifications</a>
+      <a href="#stories" data-nav="stories"><svg class="i"><use href="#i-list"/></svg>User stories<span class="count" id="navCount">30</span></a>
+    </nav>
+    <nav class="toc" id="toc" aria-label="Sommaire"></nav>
+    <div class="side__foot">Charte Verre · palette Prism Azur<br>Mis à jour le 1<sup>er</sup> décembre 2026 (soir)</div>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <div class="crumbs"><svg class="i"><use href="#i-folder"/></svg><span class="hide-m">Dossier projet</span><svg class="i hide-m" style="width:14px;height:14px"><use href="#i-chev"/></svg><b id="crumb">Spécifications</b></div>
+      <div class="mtabs" role="tablist" aria-label="Documents">
+        <a class="chip" href="#specs" data-tab="specs">Specs</a>
+        <a class="chip" href="#stories" data-tab="stories">US</a>
+      </div>
+      <div class="top__end">
+        <a class="btn" href="https://claude.ai/artifact/Ncf2bodPg83wfR2fV4RHQP" target="_blank" rel="noopener">Version éditable</a>
+        <a class="btn btn--primary" href="#stories" data-go="stories"><svg class="i"><use href="#i-list"/></svg>Voir les US</a>
+      </div>
+    </header>
+
+    <!-- ===================== SPÉCIFICATIONS ===================== -->
+    <main class="page view" id="view-specs">
+      <div class="hero">
+        <span class="overline">Spécifications · v1 du 1<sup>er</sup> décembre 2026</span>
+        <h1>Une galerie photos et vidéos rangée en dossiers</h1>
+        <p class="lead">Une alternative à Google Photos, plus simple, organisée d'abord en dossiers et sous-dossiers, accessible partout, avec une visionneuse soignée et le choix de la résolution des vidéos.</p>
+        <div class="meta"><span class="badge badge--run"><i></i>Brouillon à valider</span><span class="badge">TypeScript strict</span><span class="badge">Auto-hébergé</span></div>
+      </div>
+
+      <section class="block" id="contexte">
+        <h2>Contexte et objectifs</h2>
+        <p class="sub">Se distinguer d'Immich et PhotoPrism, centrés sur la timeline, par l'arborescence de dossiers et une UX très soignée. Développeur solo étudiant, budget minimal, hébergement sur un PC perso sous Docker exposé via Cloudflare Tunnel.</p>
+        <div class="goals">
+          <div class="card goal"><span class="overline">Objectif 1</span><b>Usage quotidien</b><span>Remplacer Google Photos pour stocker, parcourir et regarder ses médias, vidéos comprises de 360p à l'original.</span></div>
+          <div class="card goal"><span class="overline">Objectif 2</span><b>Projet phare de portfolio</b><span>Un code TypeScript strict, propre, typé et découpé par app et package.</span></div>
+        </div>
+        <h3>Critères de succès de la V1 (proposés)</h3>
+        <ol class="criteria">
+          <li><span>Importer un dossier de <span class="mono">1 000</span> photos et <span class="mono">20</span> vidéos par glisser-déposer, arborescence conservée, avec reprise après coupure.</span></li>
+          <li><span>Parcourir un dossier de <span class="mono">5 000</span> médias sans saccade (<span class="mono">60 fps</span> au défilement) sur desktop et mobile.</span></li>
+          <li><span>Lire une vidéo 4K en <span class="mono">720p</span> sur une connexion 4G sans mise en mémoire tampon prolongée.</span></li>
+        </ol>
+      </section>
+
+      <section class="block" id="utilisateurs">
+        <h2>Utilisateurs et parcours</h2>
+        <p class="sub">La V1 vise un seul propriétaire, avec un compte par personne si des proches l'utilisent plus tard. Les visiteurs sans compte arrivent en V2 avec les liens de partage.</p>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Profil</th><th>Version</th><th>Ce qu'il fait</th></tr></thead>
+          <tbody>
+            <tr><td><b>Propriétaire</b></td><td><span class="badge badge--mono">V1</span></td><td>Importe, organise en dossiers, consulte et regarde ses photos et vidéos.</td></tr>
+            <tr><td><b>Proche avec compte</b></td><td><span class="badge badge--mono">V1</span> <span class="badge badge--wait">Hypothèse</span></td><td>Même usage, sur sa propre arborescence, sans voir celle des autres.</td></tr>
+            <tr><td><b>Visiteur par lien</b></td><td><span class="badge badge--mono">V2</span></td><td>Consulte un dossier partagé jusqu'à l'expiration du lien.</td></tr>
+            <tr><td><b>Recruteur</b></td><td><span class="badge">Transverse</span></td><td>Lit le code sur GitHub et teste une démo publique.</td></tr>
+          </tbody></table></div>
+        <h3>Parcours principaux de la V1</h3>
+        <ol class="plain">
+          <li>Se connecter et arriver sur la racine de ses dossiers.</li>
+          <li>Glisser un dossier entier depuis l'ordinateur : l'arborescence est recréée, l'upload reprend après une coupure, chaque fichier affiche son statut (envoi, traitement, prêt).</li>
+          <li>Naviguer dans les sous-dossiers via la grille et le fil d'Ariane.</li>
+          <li>Ouvrir une photo en plein écran, passer à la suivante au clavier ou au swipe, zoomer.</li>
+          <li>Lancer une vidéo et changer de qualité (360p, 720p, 1080p, original) pendant la lecture.</li>
+        </ol>
+      </section>
+
+      <section class="block" id="perimetre">
+        <h2>Périmètre fonctionnel</h2>
+        <p class="sub">La V1 couvre le cycle importer, traiter, parcourir, regarder. La V2 ajoute l'organisation et le partage, la V3 l'exploration. Chaque fonction a un identifiant repris dans les user stories.</p>
+
+        <div class="vhead"><span class="badge badge--run badge--mono">V1</span><h3>MVP</h3></div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>ID</th><th>Fonction</th><th>Critères d'acceptation</th></tr></thead>
+          <tbody>
+            <tr><td class="id">F1</td><td><b>Authentification</b></td><td>Connexion email et mot de passe via Better Auth, session par cookie httpOnly, déconnexion. Pas d'inscription publique : comptes créés par invitation ou en ligne de commande.</td></tr>
+            <tr><td class="id">F2</td><td><b>Arborescence de dossiers</b></td><td>Créer, renommer, naviguer, profondeur illimitée. Fil d'Ariane cliquable. Nom unique dans un même parent. L'URL reflète le dossier courant.</td></tr>
+            <tr><td class="id">F3</td><td><b>Upload reprenable</b></td><td>Glisser-déposer de fichiers et de dossiers entiers, arborescence recréée. Protocole tus, reprise après coupure ou fermeture d'onglet. Progression globale et par fichier. Formats JPEG, PNG, WebP, HEIC, GIF, MP4, MOV, MKV. <span class="mono">10 Go</span> max par fichier.</td></tr>
+            <tr><td class="id">F4</td><td><b>Grille de miniatures</b></td><td>Grille virtualisée, chargement paresseux, placeholder blurhash. Sous-dossiers avant les médias. Tri par date de prise de vue (défaut) ou par nom.</td></tr>
+            <tr><td class="id">F5</td><td><b>Visionneuse plein écran</b></td><td>Clavier (← → Échap) et swipe, zoom molette et pinch, préchargement des voisins, infos EXIF, téléchargement de l'original.</td></tr>
+            <tr><td class="id">F6</td><td><b>Lecture vidéo HLS</b></td><td>Lecteur Vidstack, variantes 360p, 720p, 1080p, original selon la source (pas d'upscale), mode auto et sélecteur manuel. Lecture dès la première variante prête.</td></tr>
+            <tr><td class="id">F7</td><td><b>Traitements en arrière-plan</b></td><td>Statuts en attente, en cours, prêt, erreur, visibles sur chaque vignette et dans un panneau global, en direct. Bouton « Relancer » en cas d'erreur.</td></tr>
+          </tbody></table></div>
+
+        <div class="vhead"><span class="badge badge--mono">V2</span><h3>Organisation et partage</h3></div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>ID</th><th>Fonction</th><th>Critères d'acceptation</th></tr></thead>
+          <tbody>
+            <tr><td class="id">F8</td><td><b>Déplacer, renommer, sélection multiple</b></td><td>Sélection par clic avec Maj ou Ctrl et au rectangle, déplacement par glisser-déposer vers un dossier ou le fil d'Ariane, annulation possible.</td></tr>
+            <tr><td class="id">F9</td><td><b>Corbeille</b></td><td>Suppression douce, restauration à l'emplacement d'origine, purge automatique après <span class="mono">30 jours</span>.</td></tr>
+            <tr><td class="id">F10</td><td><b>Liens de partage</b></td><td>Lien vers un dossier et ses sous-dossiers, expiration au choix (24 h, 7 j, 30 j, jamais), révocable, mot de passe optionnel, lecture seule.</td></tr>
+          </tbody></table></div>
+
+        <div class="vhead"><span class="badge badge--mono">V3</span><h3>Exploration</h3></div>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>ID</th><th>Fonction</th><th>Critères d'acceptation</th></tr></thead>
+          <tbody>
+            <tr><td class="id">F11</td><td><b>Vue timeline</b></td><td>Tous les médias regroupés par mois, en complément des dossiers.</td></tr>
+            <tr><td class="id">F12</td><td><b>Carte</b></td><td>Médias géolocalisés sur une carte MapLibre avec tuiles gratuites, regroupés en clusters.</td></tr>
+            <tr><td class="id">F13</td><td><b>Recherche date et lieu</b></td><td>Filtre par plage de dates et par lieu, avec géocodage inverse hors ligne.</td></tr>
+            <tr><td class="id">F14</td><td><b>Doublons</b></td><td>Détection par hash exact (SHA-256) puis par similarité visuelle (hash perceptuel), avec écran de revue.</td></tr>
+          </tbody></table></div>
+
+        <h3>Hors périmètre</h3>
+        <div class="out"><span>Retouche et filtres</span><span>Reconnaissance faciale et recherche par IA</span><span>Synchro automatique depuis le téléphone</span><span>Albums transverses aux dossiers</span><span>Collaboration en écriture</span></div>
+      </section>
+
+      <section class="block" id="nfr">
+        <h2>Exigences non fonctionnelles</h2>
+        <p class="sub">Des cibles mesurables, proposées pour servir de garde-fous à l'UX et au portfolio.</p>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Domaine</th><th>Exigence</th></tr></thead>
+          <tbody>
+            <tr><td><b>Fluidité</b></td><td>Grille à <span class="mono">60 fps</span> avec <span class="mono">10 000</span> éléments, transitions ≤ <span class="mono">300 ms</span>, respect de <code>prefers-reduced-motion</code>.</td></tr>
+            <tr><td><b>Performance</b></td><td>Premier affichage de la grille &lt; <span class="mono">1,5 s</span> en 4G, miniature prête &lt; <span class="mono">10 s</span> après l'upload d'une photo, JS initial &lt; <span class="mono">250 Ko</span> gzip.</td></tr>
+            <tr><td><b>Mobile</b></td><td>Responsive dès <span class="mono">360 px</span>, gestes tactiles, PWA installable sans mode hors ligne en V1.</td></tr>
+            <tr><td><b>Sécurité</b></td><td>Fichiers servis par URL signées S3 de <span class="mono">15 min</span>, jamais en transit par l'API. Contrôle d'appartenance à chaque requête, limitation de débit à la connexion, HTTPS via Cloudflare Tunnel.</td></tr>
+            <tr><td><b>Données</b></td><td>Originaux jamais modifiés. Dérivés régénérables. Sauvegarde quotidienne de PostgreSQL et des originaux vers un second support.</td></tr>
+            <tr><td><b>Fiabilité</b></td><td>Jobs idempotents, 3 tentatives avec backoff. Un échec de transcodage n'empêche pas l'accès à l'original.</td></tr>
+            <tr><td><b>Accessibilité</b></td><td>Navigation complète au clavier, focus visible, contraste WCAG AA, libellés ARIA.</td></tr>
+            <tr><td><b>Qualité de code</b></td><td>TypeScript strict, schémas Zod partagés, ESLint et Prettier, Vitest sur la logique, Playwright sur les 5 parcours V1, CI GitHub Actions.</td></tr>
+            <tr><td><b>Coût</b></td><td><span class="mono">0 €</span> de licence, hébergement sur PC perso, stockage objet externe facultatif (R2 : <span class="mono">10 Go</span> gratuits).</td></tr>
+            <tr><td><b>Navigateurs</b></td><td>Deux dernières versions de Chrome, Firefox, Safari (desktop et iOS) et Edge.</td></tr>
+          </tbody></table></div>
+      </section>
+
+      <section class="block" id="architecture">
+        <h2>Architecture technique</h2>
+        <p class="sub">Six services en Docker Compose sur le PC perso, dans un monorepo pnpm (<code>apps/web</code>, <code>apps/api</code>, <code>apps/worker</code>, <code>packages/shared</code>). L'upload passe par l'API ; la lecture va directement du navigateur à S3.</p>
+        <div class="card figure">
+          <svg viewBox="0 0 760 350" role="img" aria-label="Architecture : les médias sont lus directement dans S3, l'API ne fait que signer">
+            <defs>
+              <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--border-strong)"/></marker>
+              <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker>
+            </defs>
+            <g fill="none" stroke="var(--border-strong)" stroke-width="1.5">
+              <path d="M224 110H280" marker-end="url(#ar)"/>
+              <path d="M480 110H536" marker-end="url(#ar)"/>
+              <path d="M280 126H252V270H224" marker-end="url(#ar)"/>
+              <path d="M380 140V240" marker-end="url(#ar)"/>
+              <path d="M480 270H536" marker-end="url(#ar)"/>
+              <path d="M636 240V140" marker-end="url(#ar)"/>
+              <path d="M636 300V326H124V300" marker-end="url(#ar)"/>
+            </g>
+            <path d="M124 80V54H636V80" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#ara)"/>
+            <text x="380" y="44" text-anchor="middle" font-size="12" font-weight="600" fill="var(--accent-text)" font-family="DM Sans, system-ui, sans-serif">lecture directe des médias par URL signée</text>
+            <g font-family="DM Sans, system-ui, sans-serif">
+              <g><rect x="24" y="80" width="200" height="60" rx="14" fill="var(--surface-2)" stroke="var(--border)"/><text x="124" y="106" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)">Navigateur (SPA)</text><text x="124" y="125" text-anchor="middle" font-size="12" fill="var(--muted)">React, Vite, Uppy, Vidstack</text></g>
+              <g><rect x="280" y="80" width="200" height="60" rx="14" fill="var(--accent-soft)" stroke="var(--accent-line)"/><text x="380" y="106" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)">API</text><text x="380" y="125" text-anchor="middle" font-size="12" fill="var(--accent-text)">Hono, Better Auth, tus</text></g>
+              <g><rect x="536" y="80" width="200" height="60" rx="14" fill="var(--surface-2)" stroke="var(--border)"/><text x="636" y="106" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)">Stockage S3</text><text x="636" y="125" text-anchor="middle" font-size="12" fill="var(--muted)">MinIO ou R2</text></g>
+              <g><rect x="24" y="240" width="200" height="60" rx="14" fill="var(--surface-2)" stroke="var(--border)"/><text x="124" y="266" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)">PostgreSQL</text><text x="124" y="285" text-anchor="middle" font-size="12" fill="var(--muted)">dossiers, médias, variantes</text></g>
+              <g><rect x="280" y="240" width="200" height="60" rx="14" fill="var(--surface-2)" stroke="var(--border)"/><text x="380" y="266" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)">Redis + BullMQ</text><text x="380" y="285" text-anchor="middle" font-size="12" fill="var(--muted)">file de jobs</text></g>
+              <g><rect x="536" y="240" width="200" height="60" rx="14" fill="var(--surface-2)" stroke="var(--border)"/><text x="636" y="266" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--fg)">Worker</text><text x="636" y="285" text-anchor="middle" font-size="12" fill="var(--muted)">sharp, ffmpeg HLS</text></g>
+              <g font-size="11.5" fill="var(--muted)" font-family="DM Mono, ui-monospace, monospace">
+                <text x="252" y="102" text-anchor="middle">HTTPS</text>
+                <text x="508" y="102" text-anchor="middle">tus</text>
+                <text x="388" y="194">ajoute les jobs</text>
+                <text x="644" y="194">lit, écrit</text>
+                <text x="380" y="320" text-anchor="middle">met à jour les statuts</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <p class="figcap">Un upload terminé crée une ligne <code>media</code> en attente et un job BullMQ ; le worker écrit les dérivés dans S3 et passe le statut à « prêt ».</p>
+
+        <h3>Pipeline de traitement</h3>
+        <div class="steps">
+          <div class="card step"><span class="overline">Photo</span><b>EXIF, miniature, aperçu</b><p>Lecture EXIF (date, GPS, appareil), miniature 400 px WebP, aperçu 2048 px AVIF + WebP, blurhash. HEIC via libheif.</p></div>
+          <div class="card step"><span class="overline">Vidéo</span><b>HLS par paliers</b><p>ffprobe, poster et miniature, puis paliers ≤ source en commençant par 720p pour lire au plus tôt, et playlist maître.</p></div>
+          <div class="card step"><span class="overline">Erreur</span><b>3 tentatives</b><p>Backoff exponentiel, puis statut « erreur » et message visible dans l'interface.</p></div>
+        </div>
+
+        <h3>Modèle de données</h3>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Table</th><th>Colonnes principales</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td class="id">users, sessions</td><td>Gérées par Better Auth</td><td class="muted">—</td></tr>
+            <tr><td class="id">folders</td><td class="mono">id, owner_id, parent_id, name, path, created_at, updated_at</td><td>Unique (parent_id, name), index sur path.</td></tr>
+            <tr><td class="id">media</td><td class="mono">id, owner_id, folder_id, type, filename, size_bytes, mime, sha256, width, height, duration_s, taken_at, exif, lat, lng, blurhash, status, error, created_at</td><td>Index (folder_id, taken_at) pour la grille.</td></tr>
+            <tr><td class="id">media_variants</td><td class="mono">media_id, kind, s3_key, mime, width, height, size_bytes</td><td>Clé (media_id, kind). Kinds : thumb, preview, poster, hls_360p, hls_720p, hls_1080p, hls_master.</td></tr>
+            <tr><td class="id">upload_sessions</td><td class="mono">tus_id, owner_id, folder_id, relative_path, status</td><td>Rattache chaque fichier tus à son dossier et recrée l'arborescence.</td></tr>
+          </tbody></table></div>
+
+        <h3>Clés S3</h3>
+        <ul class="plain">
+          <li>Originaux : <code>originals/{owner_id}/{media_id}/{nom_fichier}</code></li>
+          <li>Dérivés : <code>derived/{media_id}/{kind}/…</code>, supprimables et régénérables à tout moment.</li>
+          <li>Les clés ne dépendent pas des dossiers : renommer ou déplacer un dossier ne touche que PostgreSQL.</li>
+        </ul>
+
+        <h3>API (aperçu)</h3>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Méthode</th><th>Route</th><th>Rôle</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge badge--ok badge--mono">GET</span></td><td class="mono">/folders/:id</td><td>Dossier, fil d'Ariane, sous-dossiers</td></tr>
+            <tr><td><span class="badge badge--run badge--mono">POST</span> <span class="badge badge--wait badge--mono">PATCH</span></td><td class="mono">/folders, /folders/:id</td><td>Créer, renommer</td></tr>
+            <tr><td><span class="badge badge--ok badge--mono">GET</span></td><td class="mono">/folders/:id/media?cursor=</td><td>Médias paginés par curseur</td></tr>
+            <tr><td><span class="badge badge--ok badge--mono">GET</span></td><td class="mono">/media/:id</td><td>Détail, EXIF, variantes avec URL signées</td></tr>
+            <tr><td><span class="badge badge--run badge--mono">POST</span></td><td class="mono">/uploads</td><td>Upload tus reprenable (dossier cible + chemin relatif)</td></tr>
+            <tr><td><span class="badge badge--ok badge--mono">GET</span></td><td class="mono">/events</td><td>Statuts de traitement en direct (SSE)</td></tr>
+          </tbody></table></div>
+      </section>
+
+      <section class="block" id="hypotheses">
+        <h2>Hypothèses retenues</h2>
+        <p class="sub">Elles comblent les zones floues du contexte. Chacune est réversible.</p>
+        <div class="tbl-wrap"><table>
+          <thead><tr><th>Sujet</th><th>Hypothèse</th><th>Alternative</th></tr></thead>
+          <tbody>
+            <tr><td><b>Framework API</b></td><td>Hono : léger, typé de bout en bout, client RPC typé.</td><td class="muted">Fastify, plus mature, plus de plugins.</td></tr>
+            <tr><td><b>Comptes</b></td><td>Multi-utilisateur dans le modèle, un seul compte au départ, pas d'inscription publique.</td><td class="muted">Mono-utilisateur strict.</td></tr>
+            <tr><td><b>Stockage prod</b></td><td>MinIO sur le PC perso ; R2 seulement si le disque ne suffit pas.</td><td class="muted">R2 pour les originaux, dérivés en local.</td></tr>
+            <tr><td><b>Variantes vidéo</b></td><td>Toutes les variantes ≤ source ; l'original servi tel quel s'il est lisible, sinon remux.</td><td class="muted">720p + original seulement.</td></tr>
+            <tr><td><b>Codec vidéo</b></td><td>H.264 + AAC en segments fMP4, compatible Safari iOS.</td><td class="muted">HEVC ou AV1, plus compacts, compatibilité partielle.</td></tr>
+            <tr><td><b>Photos</b></td><td>Miniature 400 px WebP, aperçu 2048 px AVIF + WebP, blurhash en base.</td><td class="muted">Une seule taille d'aperçu.</td></tr>
+            <tr><td><b>Date de tri</b></td><td>EXIF, sinon date de modification du fichier, sinon date d'upload.</td><td class="muted">Date d'upload uniquement.</td></tr>
+            <tr><td><b>Statut en direct</b></td><td>Server-Sent Events relayant les événements BullMQ.</td><td class="muted">Polling toutes les 3 s.</td></tr>
+            <tr><td><b>Conflits de nom</b></td><td>Suffixe automatique « (1) », « (2) ».</td><td class="muted">Demander à chaque conflit.</td></tr>
+            <tr><td><b>Arborescence en base</b></td><td>parent_id + path matérialisé, mis à jour en transaction.</td><td class="muted">ltree PostgreSQL.</td></tr>
+          </tbody></table></div>
+      </section>
+
+      <section class="block" id="questions">
+        <h2>Questions ouvertes</h2>
+        <p class="sub">Les trois premières changent l'architecture ; les autres peuvent attendre le début du développement.</p>
+        <ul class="q">
+          <li class="key"><span class="box"></span><span>Hono ou Fastify : on part sur Hono, ça te va ?</span><span class="badge badge--wait">Architecture</span></li>
+          <li class="key"><span class="box"></span><span>Un seul utilisateur, ou des comptes pour des proches dès la V1 ?</span><span class="badge badge--wait">Architecture</span></li>
+          <li class="key"><span class="box"></span><span>Volume de départ à importer (nombre de fichiers, Go de photos et de vidéos) ? Cela décide entre disque local et R2.</span><span class="badge badge--wait">Architecture</span></li>
+          <li><span class="box"></span><span>Quel GPU sur le PC d'hébergement ? Sans NVENC, une vidéo 4K de 10 min peut prendre 30 min à transcoder.</span><span class="badge">Infra</span></li>
+          <li><span class="box"></span><span>Le PC reste-t-il allumé en permanence ? Sinon, faut-il un mode dégradé ?</span><span class="badge">Infra</span></li>
+          <li><span class="box"></span><span>Faut-il une démo publique pour le portfolio (compte en lecture seule, données fictives) ?</span><span class="badge">Portfolio</span></li>
+          <li><span class="box"></span><span>Import depuis Google Photos (archive Takeout) : V1, plus tard ou jamais ?</span><span class="badge">Périmètre</span></li>
+          <li><span class="box"></span><span>Photos Live et Motion Photos : à gérer ou à ignorer ?</span><span class="badge">Périmètre</span></li>
+          <li><span class="box"></span><span>Supprimer un dossier non vide en V1, avant la corbeille : interdit ou définitif avec confirmation ?</span><span class="badge">Périmètre</span></li>
+          <li><span class="box"></span><span>Thème : sombre par défaut, clair, ou suivi du système ?</span><span class="badge">UX</span></li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- ===================== USER STORIES ===================== -->
+    <main class="page view" id="view-stories" hidden>
+      <div class="hero">
+        <span class="overline">User stories · source <code>docs/specs/user-stories.md</code></span>
+        <h1>30 user stories, de l'installation aux doublons</h1>
+        <p class="lead">Chaque story se réalise avec <code>/us &lt;num&gt;</code> dans Claude Code, dans l'ordre des numéros. Ses dépendances doivent être faites avant ; elle passe à « Fait » quand tous ses critères sont cochés.</p>
+      </div>
+
+      <div class="card progress" id="progress"></div>
+
+      <div class="toolbar">
+        <div class="seg" role="radiogroup" aria-label="Version" id="segVersion">
+          <button role="radio" aria-checked="true" data-v="all">Toutes</button>
+          <button role="radio" aria-checked="false" data-v="V1">V1</button>
+          <button role="radio" aria-checked="false" data-v="V2">V2</button>
+          <button role="radio" aria-checked="false" data-v="V3">V3</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="statusChips"></div>
+        <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Chercher une story, un critère…" aria-label="Chercher dans les user stories"></label>
+      </div>
+
+      <div id="storyList"><div class="empty"><b>Chargement des stories…</b></div></div>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var views = { specs: document.getElementById('view-specs'), stories: document.getElementById('view-stories') };
+  var crumbs = { specs: 'Spécifications', stories: 'User stories' };
+  var tocs = {
+    specs: [['contexte','Contexte et objectifs'],['utilisateurs','Utilisateurs et parcours'],['perimetre','Périmètre fonctionnel'],['nfr','Exigences non fonctionnelles'],['architecture','Architecture technique'],['hypotheses','Hypothèses retenues'],['questions','Questions ouvertes']],
+    stories: []
+  };
+  var current = null;
+
+  function show(name, target) {
+    if (!views[name]) name = 'specs';
+    if (current !== name) {
+      Object.keys(views).forEach(function (k) { views[k].hidden = k !== name; });
+      document.querySelectorAll('[data-nav]').forEach(function (a) { a.toggleAttribute('aria-current', a.dataset.nav === name); if (a.dataset.nav === name) a.setAttribute('aria-current', 'page'); });
+      document.querySelectorAll('[data-tab]').forEach(function (a) { a.setAttribute('aria-pressed', a.dataset.tab === name ? 'true' : 'false'); });
+      document.getElementById('crumb').textContent = crumbs[name];
+      renderToc(name);
+      current = name;
+      if (!target) window.scrollTo(0, 0);
+    }
+    if (target) { var el = document.getElementById(target); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ block: 'start' }); } }
+  }
+  function renderToc(name) {
+    var toc = document.getElementById('toc');
+    var items = tocs[name] || [];
+    toc.innerHTML = items.length ? '<div class="overline">Sur cette page</div>' + items.map(function (it) { return '<a href="#' + it[0] + '">' + it[1] + '</a>'; }).join('') : '';
+  }
+  function route() {
+    var h = (location.hash || '').slice(1);
+    if (!h || h === 'specs' || h === 'stories') return show(h || 'specs');
+    if (/^us-\d+$/i.test(h)) return show('stories', h.toUpperCase());
+    if (document.getElementById(h) && views.specs.contains(document.getElementById(h))) return show('specs', h);
+    show('specs');
+  }
+  window.addEventListener('hashchange', route);
+
+  /* ---------- Stories : lues depuis le fichier Markdown ---------- */
+  var stories = [], filter = { v: 'all', s: 'all', q: '' };
+  var STATUSES = ['À faire', 'En cours', 'Fait'];
+
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function inline(s) {
+    return esc(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/\b(US-\d{2})\b(?![^<]*<\/code>)/g, '<a href="#$1" class="mono">$1</a>');
+  }
+  function parse(md) {
+    var lines = md.split(/\r?\n/), out = [], cur = null, version = '', group = '', mode = '';
+    var overview = {};
+    lines.forEach(function (l) {
+      var m;
+      if ((m = l.match(/^\|\s*(US-\d{2})\s*\|\s*([^|]+)\|\s*(V\d)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*([^|]+)\|/))) {
+        overview[m[1]] = { version: m[3].trim() };
+        return;
+      }
+      if ((m = l.match(/^##\s+(V\d)\s*:\s*(.+)$/))) { version = m[1]; group = m[2].trim(); cur = null; return; }
+      if ((m = l.match(/^###\s+(US-\d{2})\s+—\s+(.+)$/))) {
+        cur = { id: m[1], title: m[2].trim(), version: version, group: group, status: 'À faire', ref: '', deps: [], story: '', ac: [], notes: [] };
+        out.push(cur); mode = ''; return;
+      }
+      if (!cur) return;
+      if ((m = l.match(/\*\*Statut\*\*\s*:\s*([^·]+)·\s*\*\*Réf\.\*\*\s*:\s*([^·]+)·\s*\*\*Dépend de\*\*\s*:\s*(.+)$/))) {
+        cur.status = m[1].trim(); cur.ref = m[2].trim(); cur.deps = (m[3].match(/US-\d{2}/g) || []); return;
+      }
+      if (/^\*\*En tant qu/.test(l)) { cur.story = l.trim(); return; }
+      if (/^Critères d'acceptation/.test(l)) { mode = 'ac'; return; }
+      if (/^Notes( de réalisation)?\s*:/.test(l)) { mode = 'notes'; var rest = l.replace(/^Notes( de réalisation)?\s*:\s*/, ''); if (rest) cur.notes.push(rest); return; }
+      if ((m = l.match(/^- \[( |x|X)\]\s+(.+)$/)) && mode === 'ac') { cur.ac.push({ done: m[1] !== ' ', text: m[2] }); return; }
+      if (mode === 'notes' && l.trim() && !/^---/.test(l)) { cur.notes.push(l.trim()); }
+    });
+    out.forEach(function (s) { if (!s.version && overview[s.id]) s.version = overview[s.id].version; });
+    return out;
+  }
+  function badgeFor(status) {
+    var cls = status === 'Fait' ? 'badge--ok' : status === 'En cours' ? 'badge--run' : '';
+    return '<span class="badge ' + cls + '"><i></i>' + esc(status) + '</span>';
+  }
+  function renderProgress() {
+    var n = stories.length, done = stories.filter(function (s) { return s.status === 'Fait'; }).length, run = stories.filter(function (s) { return s.status === 'En cours'; }).length;
+    var v1 = stories.filter(function (s) { return s.version === 'V1'; }), v1done = v1.filter(function (s) { return s.status === 'Fait'; }).length;
+    var next = stories.find(function (s) { return s.status !== 'Fait' && s.deps.every(function (d) { var x = stories.find(function (y) { return y.id === d; }); return x && x.status === 'Fait'; }); });
+    document.getElementById('progress').innerHTML =
+      '<div class="progress__row"><span><b>' + done + ' / ' + n + '</b> stories faites · ' + run + ' en cours</span><span>V1 : <b>' + v1done + ' / ' + v1.length + '</b></span></div>' +
+      '<div class="bar" role="img" aria-label="' + done + ' stories faites sur ' + n + '"><i class="done" style="width:' + (done / n * 100) + '%"></i><i class="run" style="width:' + (run / n * 100) + '%"></i></div>' +
+      (next ? '<div class="progress__row"><span>Prochaine story disponible : <a href="#' + next.id + '" class="mono">' + next.id + '</a> ' + esc(next.title) + '</span><code>/us ' + parseInt(next.id.slice(3), 10) + '</code></div>' : '');
+    document.getElementById('navCount').textContent = n;
+  }
+  function renderChips() {
+    var box = document.getElementById('statusChips');
+    var opts = [['all', 'Tous statuts']].concat(STATUSES.map(function (s) { return [s, s]; }));
+    box.innerHTML = opts.map(function (o) {
+      var count = o[0] === 'all' ? stories.length : stories.filter(function (s) { return s.status === o[0]; }).length;
+      return '<button class="chip" aria-pressed="' + (filter.s === o[0]) + '" data-s="' + o[0] + '">' + o[1] + ' <span class="n">' + count + '</span></button>';
+    }).join('');
+  }
+  function renderList() {
+    var q = filter.q.trim().toLowerCase();
+    var list = stories.filter(function (s) {
+      if (filter.v !== 'all' && s.version !== filter.v) return false;
+      if (filter.s !== 'all' && s.status !== filter.s) return false;
+      if (q) { var hay = (s.id + ' ' + s.title + ' ' + s.story + ' ' + s.ac.map(function (a) { return a.text; }).join(' ')).toLowerCase(); if (hay.indexOf(q) < 0) return false; }
+      return true;
+    });
+    var el = document.getElementById('storyList');
+    if (!list.length) { el.innerHTML = '<div class="empty"><b>Aucune story ne correspond</b>Change de version, de statut ou de recherche.</div>'; tocs.stories = []; renderToc('stories'); return; }
+    var html = '', lastKey = '', groups = [];
+    list.forEach(function (s) {
+      var key = s.version + ' · ' + s.group;
+      if (key !== lastKey) {
+        if (lastKey) html += '</div>';
+        var gid = 'g-' + s.version.toLowerCase() + '-' + groups.length;
+        groups.push([gid, s.version + ' · ' + s.group]);
+        var count = list.filter(function (x) { return x.version === s.version && x.group === s.group; }).length;
+        html += '<div class="group-title" id="' + gid + '"><span class="badge badge--mono ' + (s.version === 'V1' ? 'badge--run' : '') + '">' + s.version + '</span><h3>' + esc(s.group.charAt(0).toUpperCase() + s.group.slice(1)) + '</h3><span>' + count + ' stor' + (count > 1 ? 'ies' : 'y') + '</span></div><div class="stories">';
+        lastKey = key;
+      }
+      var acDone = s.ac.filter(function (a) { return a.done; }).length;
+      html += '<details class="us" id="' + s.id + '"><summary>' +
+        '<span class="us__id">' + s.id + '</span>' +
+        '<span class="us__title">' + esc(s.title) + '<span class="us__ref">' + esc(s.ref) + '</span></span>' +
+        '<span class="us__side"><span class="mono" style="color:var(--muted)">' + acDone + '/' + s.ac.length + '</span>' + badgeFor(s.status) + '<svg class="i us__chev"><use href="#i-chev"/></svg></span>' +
+        '</summary><div class="us__body">' +
+        (s.story ? '<p class="story">' + inline(s.story) + '</p>' : '') +
+        '<div class="deps"><span>Dépend de</span>' + (s.deps.length ? s.deps.map(function (d) { return '<a href="#' + d + '">' + d + '</a>'; }).join('') : '<span>aucune story</span>') + '<span style="margin-left:auto"><code>/us ' + parseInt(s.id.slice(3), 10) + '</code></span></div>' +
+        '<div><div class="overline" style="margin-bottom:10px">Critères d\'acceptation</div><ul class="ac">' +
+        s.ac.map(function (a) { return '<li class="' + (a.done ? 'on' : '') + '"><span class="cb">' + (a.done ? '<svg class="i"><use href="#i-check"/></svg>' : '') + '</span><span>' + inline(a.text) + '</span></li>'; }).join('') +
+        '</ul></div>' +
+        (s.notes.length ? '<div class="note">' + s.notes.map(inline).join('<br>') + '</div>' : '') +
+        '</div></details>';
+    });
+    html += '</div>';
+    el.innerHTML = html;
+    tocs.stories = groups;
+    if (current === 'stories') renderToc('stories');
+  }
+
+  document.getElementById('segVersion').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+    filter.v = b.dataset.v; renderList();
+  });
+  document.getElementById('statusChips').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    filter.s = b.dataset.s; renderChips(); renderList();
+  });
+  document.getElementById('q').addEventListener('input', function () { filter.q = this.value; renderList(); });
+
+  route();
+  fetch('user-stories.md', { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (md) {
+      stories = parse(md);
+      renderProgress(); renderChips(); renderList();
+      var h = (location.hash || '').slice(1); if (/^us-\d+$/i.test(h)) show('stories', h.toUpperCase());
+    })
+    .catch(function () {
+      document.getElementById('storyList').innerHTML = '<div class="empty"><b>Les stories n\'ont pas pu être chargées</b>Le fichier user-stories.md publié avec cette page est introuvable. Recharge la page.</div>';
+      document.getElementById('progress').hidden = true;
+    });
+})();
+</script>

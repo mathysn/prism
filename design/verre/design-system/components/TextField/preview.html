@@ -1,0 +1,29 @@
+<!-- @dsCard group="Saisie" height=250 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TextField</title></head>
+<body style="margin:0">
+<div class="vr-preview col">
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;width:100%">
+ <label class="vr-field"><span class="vr-field__label">Nom du dossier</span>
+  <span class="vr-input"><input value="Kyoto" aria-label="Nom du dossier"></span>
+  <span class="vr-field__hint">Lettres, chiffres, espaces et tirets.</span></label>
+ <label class="vr-field is-error"><span class="vr-field__label">Nom du dossier</span>
+  <span class="vr-input"><input value="Tokyo" aria-label="Nom du dossier"></span>
+  <span class="vr-field__hint">Un dossier « Tokyo » existe déjà ici.</span></label>
+ <label class="vr-field"><span class="vr-field__label">Rechercher</span>
+  <span class="vr-input vr-input--search"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Dossier, date, lieu…" aria-label="Rechercher"><span class="vr-kbd">⌘K</span></span></label>
+ <label class="vr-field"><span class="vr-field__label">Mot de passe</span>
+  <span class="vr-input"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><input type="password" value="motdepasse" aria-label="Mot de passe"><button class="vr-btn vr-btn--ghost vr-btn--sm vr-btn--icon" aria-label="Afficher"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>

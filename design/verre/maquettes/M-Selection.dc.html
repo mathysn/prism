@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Sélection (mobile)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--m" data-theme="{{theme}}">
+<div class="m-status">9:41<span class="m-status__r"><i style="width:17px"></i><i style="width:15px"></i><i style="width:25px;border-radius:4px"></i></span></div>
+<header class="m-top">
+<a class="vr-btn vr-btn--ghost vr-btn--icon" href="M-Dossier.dc.html" aria-label="Annuler la sélection"><i class="ic ic-x ic--lg"></i></a>
+<div class="m-top__t"><b>{{count}} sélectionnés</b><small>{{size}}</small></div>
+<button class="vr-btn vr-btn--ghost vr-btn--sm" onClick="{{all}}">Tout</button>
+</header>
+<main class="m-content">
+<div class="tiles tiles--3">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="24">
+<button class="vr-tile" style="border: 0; padding: 0;" aria-pressed="{{t.on}}" onClick="{{t.pick}}"><span class="vr-tile__img {{t.ph}}"></span><span class="vr-tile__tick"><i class="ic ic-check"></i></span></button>
+</sc-for>
+</div>
+</main>
+<div class="m-float" style="bottom: 30px;">
+<div class="vr-selbar" style="width: 100%; justify-content: space-between;">
+<span class="vr-selbar__count"><b>{{count}}</b></span>
+<button aria-label="Déplacer"><i class="ic ic-move ic--lg"></i></button>
+<button aria-label="Partager"><i class="ic ic-share ic--lg"></i></button>
+<button aria-label="Télécharger"><i class="ic ic-download ic--lg"></i></button>
+<button class="is-danger" aria-label="Mettre à la corbeille"><i class="ic ic-trash ic--lg"></i></button>
+</div>
+</div>
+<div class="fade-bottom" style="height: 120px;"></div>
+<span class="home-ind"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { sel: [1, 4, 5] }; }
+renderVals() {
+const seq = [1, 7, 3, 5, 2, 8, 6, 4, 1, 3, 7, 2, 5, 6, 8, 3, 1, 4, 2, 7, 5, 3, 6, 8];
+const sel = this.state.sel;
+const toggle = (i) => this.setState({ sel: sel.includes(i) ? sel.filter((x) => x !== i) : [...sel, i] });
+return {
+theme: this.props.theme ?? 'light',
+count: sel.length,
+size: (sel.length * 8.2).toFixed(1).replace('.', ',') + ' Mo',
+all: () => this.setState({ sel: seq.map((_, i) => i) }),
+tiles: seq.map((p, i) => ({ ph: 'vr-ph-' + p, on: sel.includes(i) ? 'true' : 'false', pick: () => toggle(i) })),
+};
+}
+}
+</script>
+</body>
+</html>

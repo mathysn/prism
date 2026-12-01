@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Barre latérale</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<aside class="vr-side" data-theme="{{theme}}" style="width: 248px; height: 900px; font-family: var(--font-sans); color: var(--fg);">
+<div class="vr-brand" style="padding: 8px 10px 14px;"><span class="vr-brand__mark"><i class="ic ic-prism"></i></span>Prism</div>
+<sc-for list="{{top}}" as="it" hint-placeholder-count="3">
+<a class="vr-nav" href="{{it.href}}" aria-current="{{it.cur}}"><i class="ic {{it.icon}}"></i>{{it.label}}</a>
+</sc-for>
+<div class="vr-side__section">Dossiers</div>
+<sc-for list="{{tree}}" as="it" hint-placeholder-count="6">
+<a class="vr-nav" href="Main.dc.html" style="--lvl: {{it.lvl}};" aria-current="{{it.cur}}"><i class="ic ic-chev-r ic--sm vr-nav__caret {{it.open}}"></i><i class="ic ic-folder"></i>{{it.label}}<span class="vr-nav__count">{{it.count}}</span></a>
+</sc-for>
+<span class="vr-spacer"></span>
+<sc-for list="{{bottom}}" as="it" hint-placeholder-count="3">
+<a class="vr-nav" href="{{it.href}}" aria-current="{{it.cur}}"><i class="ic {{it.icon}}"></i>{{it.label}}<span class="vr-nav__count">{{it.count}}</span></a>
+</sc-for>
+<div class="vr-quota"><span><b style="color: var(--fg);">182 Go</b> sur 500 Go</span><div class="vr-progress" style="--v: 36%;"><i></i></div></div>
+</aside>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"active":{"editor":"enum","options":["japon","home","timeline","carte","recherche","partages","doublons","corbeille"],"default":"japon"},"$preview":{"width":248,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const a = this.props.active ?? 'japon';
+const cur = (k) => (a === k ? 'page' : undefined);
+return {
+theme: this.props.theme ?? 'light',
+top: [
+{ icon: 'ic-home', label: 'Mes photos', href: 'Main.dc.html', cur: cur('home') },
+{ icon: 'ic-clock', label: 'Timeline', href: 'D-Timeline.dc.html', cur: cur('timeline') },
+{ icon: 'ic-map', label: 'Carte', href: 'D-Carte.dc.html', cur: cur('carte') },
+{ icon: 'ic-search', label: 'Recherche', href: 'D-Recherche.dc.html', cur: cur('recherche') },
+],
+tree: [
+{ label: 'Vacances', lvl: 0, count: '1 204', open: 'is-open' },
+{ label: '2025', lvl: 1, count: '612', open: 'is-open' },
+{ label: 'Japon', lvl: 2, count: '248', open: '', cur: cur('japon') },
+{ label: 'Bretagne', lvl: 2, count: '364', open: '' },
+{ label: '2024', lvl: 1, count: '592', open: '' },
+{ label: 'Famille', lvl: 0, count: '3 870', open: '' },
+{ label: 'Archives scannées', lvl: 0, count: '911', open: '' },
+],
+bottom: [
+{ icon: 'ic-link', label: 'Liens partagés', href: 'D-Partage.dc.html', count: '3', cur: cur('partages') },
+{ icon: 'ic-layers', label: 'Doublons', href: 'D-Doublons.dc.html', count: '27', cur: cur('doublons') },
+{ icon: 'ic-trash', label: 'Corbeille', href: 'D-Corbeille.dc.html', count: '14', cur: cur('corbeille') },
+],
+};
+}
+}
+</script>
+</body>
+</html>

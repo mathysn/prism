@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Import (mobile)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--m" data-theme="{{theme}}">
+<dc-import name="M-Dossier" theme="{{theme}}" hint-size="390px,844px"></dc-import>
+<div class="m-sheet-wrap">
+<a href="M-Dossier.dc.html" style="flex: 1;" aria-label="Fermer"></a>
+<div class="vr-sheet">
+<span class="vr-sheet__grab"></span>
+<div class="row"><span class="vr-sheet__title spacer">Importer dans Japon</span><span class="meta">Reprend tout seul</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+<button class="vr-btn vr-btn--secondary" style="height: 72px !important; flex-direction: column; gap: 6px;"><i class="ic ic-image ic--lg"></i>Photos</button>
+<button class="vr-btn vr-btn--secondary" style="height: 72px !important; flex-direction: column; gap: 6px;"><i class="ic ic-camera ic--lg"></i>Appareil</button>
+<button class="vr-btn vr-btn--secondary" style="height: 72px !important; flex-direction: column; gap: 6px;"><i class="ic ic-folder ic--lg"></i>Fichiers</button>
+</div>
+<div class="vr-upload" style="width: 100%; box-shadow: none; background: transparent; padding: 0;">
+<div class="vr-upload__head"><span class="vr-ring" style="--v:42"><span>42%</span></span><span class="vr-upload__sum"><b>Import de 40 fichiers</b><small>17 / 40 · 4,1 Mo/s · 3 min</small></span><button class="vr-btn vr-btn--ghost vr-btn--sm">Pause</button></div>
+<div class="vr-upload__list">
+<div class="vr-upfile"><i class="vr-upfile__thumb vr-ph-1"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>IMG_4821.HEIC</span><span>68 %</span></div><div class="vr-progress" style="--v:68%"><i></i></div></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Annuler"><i class="ic ic-x"></i></button></div>
+<div class="vr-upfile"><i class="vr-upfile__thumb vr-ph-7"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>VID_0032.MOV</span><span>12 %</span></div><div class="vr-progress" style="--v:12%"><i></i></div></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Annuler"><i class="ic ic-x"></i></button></div>
+<div class="vr-upfile is-error"><i class="vr-upfile__thumb vr-ph-6"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>notes.pdf</span><span>Format refusé</span></div></div><button class="vr-btn vr-btn--ghost vr-btn--icon vr-btn--sm" aria-label="Retirer"><i class="ic ic-x"></i></button></div>
+<div class="vr-upfile is-done"><i class="vr-upfile__thumb vr-ph-5"></i><div class="vr-upfile__body"><div class="vr-upfile__row"><span>IMG_4820.HEIC</span><span>Envoyé</span></div></div><span></span></div>
+</div>
+</div>
+<span class="muted" style="font-size: 12.5px;">L'import continue si tu quittes l'écran. Une connexion coupée reprend là où elle s'est arrêtée.</span>
+</div>
+</div>
+<span class="home-ind"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.theme ?? 'light' }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Barre d’onglets</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="m-tabbar" data-theme="{{theme}}">
+<nav class="vr-tabbar" aria-label="Navigation principale">
+<a class="vr-tab" href="M-Dossier.dc.html" aria-current="{{cur.dossiers}}"><i class="ic ic-folder"></i>Dossiers</a>
+<a class="vr-tab" href="M-Timeline.dc.html" aria-current="{{cur.timeline}}"><i class="ic ic-clock"></i>Timeline</a>
+<a class="vr-tab__fab" href="M-Import.dc.html" aria-label="Importer"><i class="ic ic-plus"></i></a>
+<a class="vr-tab" href="M-Recherche.dc.html" aria-current="{{cur.recherche}}"><i class="ic ic-search"></i>Recherche</a>
+<a class="vr-tab" href="M-Corbeille.dc.html" aria-current="{{cur.plus}}"><i class="ic ic-menu"></i>Plus</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "active": {"editor": "enum", "options": ["dossiers", "timeline", "recherche", "plus"], "default": "dossiers"}, "$preview": {"width": 390, "height": 84}}'>
+class Component extends DCLogic {
+renderVals() {
+const a = this.props.active ?? 'dossiers';
+const cur = {};
+['dossiers', 'timeline', 'recherche', 'plus'].forEach((k) => { cur[k] = k === a ? 'page' : undefined; });
+return { theme: this.props.theme ?? 'light', cur };
+}
+}
+</script>
+</body>
+</html>

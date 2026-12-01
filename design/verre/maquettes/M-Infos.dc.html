@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Infos du média (mobile)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/verre/tokens.css">
+<link rel="stylesheet" href="ds/verre/components/bundle.css">
+<link rel="stylesheet" href="ui/icons.css">
+<link rel="stylesheet" href="ui/screens.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&amp;family=DM+Mono:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="scr scr--m m-dark" data-theme="dark">
+<div class="m-status">9:41<span class="m-status__r"><i style="width:17px"></i><i style="width:15px"></i><i style="width:25px;border-radius:4px"></i></span></div>
+<div class="vr-ph-1" style="position: absolute; left: 0; right: 0; top: 120px; height: 260px;"></div>
+<div class="m-viewbar vr-glass-dark" style="top: 48px;">
+<a class="vr-btn vr-btn--icon" href="M-Visionneuse.dc.html" aria-label="Fermer"><i class="ic ic-arrow-l ic--lg"></i></a>
+<div class="vr-viewer__title"><b>IMG_4821.HEIC</b><small>12 / 248 · 14 mars</small></div>
+</div>
+<div class="m-sheet-wrap" data-theme="{{theme}}" style="background: transparent;">
+<a href="M-Visionneuse.dc.html" style="flex: 1;" aria-label="Fermer"></a>
+<div class="vr-sheet" style="color: var(--fg); background: var(--surface);">
+<span class="vr-sheet__grab"></span>
+<div class="row"><span class="vr-sheet__title spacer">Infos</span><span class="vr-badge vr-badge--ok"><span class="vr-badge__dot"></span>Prêt</span></div>
+<div class="vr-info__list">
+<i class="ic ic-calendar"></i><div>Vendredi 14 mars 2025<small>16:42 · UTC+9</small></div>
+<i class="ic ic-camera"></i><div>Fujifilm X-T4<small>f/2.8 · 1/250 s · ISO 160 · 23 mm</small></div>
+<i class="ic ic-image"></i><div>IMG_4821.HEIC<small>6240 × 4160 · 8,4 Mo</small></div>
+<i class="ic ic-folder"></i><div><a href="M-Dossier.dc.html" style="color: var(--accent-text); font-weight: 600;">Vacances › 2025 › Japon</a><small>Ajoutée le 2 avril 2025</small></div>
+<i class="ic ic-pin"></i><div>Fushimi Inari, Kyoto<small>34.9671, 135.7727</small></div>
+</div>
+<div class="vr-minimap" style="height: 96px;"><span class="vr-minimap__pin"></span></div>
+<button class="vr-btn vr-btn--secondary vr-btn--block"><i class="ic ic-download"></i>Télécharger l'original</button>
+</div>
+</div>
+<span class="home-ind"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["light", "dark"], "default": "light"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+renderVals() { return { theme: this.props.theme ?? 'light' }; }
+}
+</script>
+</body>
+</html>

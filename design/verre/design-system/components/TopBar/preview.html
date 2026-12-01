@@ -1,0 +1,25 @@
+<!-- @dsCard group="Navigation" height=90 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>TopBar</title></head>
+<body style="margin:0">
+<div class="vr-preview col">
+
+<div class="vr-topbar vr-root" style="width:100%">
+ <nav class="vr-crumbs" aria-label="Fil d'Ariane"><a href="#">Mes photos</a><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><a href="#">Vacances</a><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><a href="#">2025</a><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Japon</span></nav>
+ <span class="vr-spacer"></span>
+ <label class="vr-input vr-input--search"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="Rechercher dans Japon" aria-label="Rechercher"><span class="vr-kbd">⌘K</span></label>
+ <button class="vr-btn vr-btn--secondary vr-btn--icon" aria-label="Traitements"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></button>
+ <button class="vr-btn vr-btn--primary"><svg class="vr-i " viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>Importer</button>
+ <span class="vr-avatar">M</span>
+</div>
+</div>
+<script>
+document.querySelectorAll('[data-toggle]').forEach(function(t){t.addEventListener('click',function(){var a=t.hasAttribute('aria-pressed')?'aria-pressed':'aria-checked';t.setAttribute(a,t.getAttribute(a)!=='true');});});
+function place(s){var on=s.querySelector('[aria-checked="true"]'),th=s.querySelector('.vr-seg__thumb');if(on&&th){th.style.width=on.offsetWidth+'px';th.style.transform='translateX('+(on.offsetLeft-4)+'px)';th.style.left='4px';}}
+document.querySelectorAll('.vr-seg').forEach(function(s){place(s);s.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});place(s);});});
+if(document.fonts)document.fonts.ready.then(function(){document.querySelectorAll('.vr-seg').forEach(place);});
+document.querySelectorAll('.vr-tile[aria-pressed]').forEach(function(t){t.addEventListener('click',function(){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');});});
+</script>
+</body>
+</html>
