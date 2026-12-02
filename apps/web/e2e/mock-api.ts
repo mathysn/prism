@@ -73,13 +73,32 @@ export interface MockApiOptions {
   rateLimited?: boolean;
   /** GET /me answers 503 until `setApiDown(false)`. */
   apiDown?: boolean;
+  /** POST /folders waits this long before answering (to see the optimistic card). */
+  createDelayMs?: number;
 }
+
+interface CreatedFolder {
+  id: string;
+  parentId: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  childCount: number;
+  mediaCount: number;
+}
+
+const byName = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
 
 /** Mocked API: one account, the remaining-attempts header, and the session. */
 export async function mockApi(page: Page, options: MockApiOptions = {}) {
   let signedIn = options.signedIn ?? false;
   let remaining = 5;
   let apiDown = options.apiDown ?? false;
+  /** Folders created through POST /folders, and names another device took meanwhile. */
+  const created: CreatedFolder[] = [];
+  const takenElsewhere = new Set<string>();
+  let createDown = false;
+  const requests: { parentId: string; name: string }[] = [];
 
   await page.route("/api/me", (route) => {
     if (apiDown) return route.fulfill({ status: 503, body: "Service Unavailable" });
@@ -128,7 +147,45 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
         json: { error: "not_found", message: "Ce dossier est introuvable." },
       });
     }
-    return route.fulfill({ json: folderDetail(key) });
+    const detail = folderDetail(key);
+    const extra = created.filter((folder) => folder.parentId === detail.folder.id);
+    return route.fulfill({
+      json: {
+        ...detail,
+        folder: { ...detail.folder, childCount: detail.folder.childCount + extra.length },
+        children: [...detail.children, ...extra].sort((a, b) => byName.compare(a.name, b.name)),
+      },
+    });
+  });
+
+  await page.route("/api/folders", async (route) => {
+    const body = route.request().postDataJSON() as { parentId: string; name: string };
+    requests.push(body);
+    if (options.createDelayMs) await new Promise((r) => setTimeout(r, options.createDelayMs));
+    if (createDown) return route.abort("internetdisconnected");
+    const name = body.name.trim();
+    const parentKey = folderKeys.find((other) => tree[other].id === body.parentId);
+    const siblings = [
+      ...folderKeys.filter((other) => parentKey && tree[other].parent === parentKey),
+    ].map((other) => tree[other].name as string);
+    siblings.push(...created.filter((f) => f.parentId === body.parentId).map((f) => f.name));
+    if (siblings.includes(name) || takenElsewhere.has(name)) {
+      return route.fulfill({
+        status: 409,
+        json: { error: "conflict", message: `Un dossier « ${name} » existe déjà ici.` },
+      });
+    }
+    const folder: CreatedFolder = {
+      id: `00000000-0000-4000-8000-${String(900000000000 + created.length)}`,
+      parentId: body.parentId,
+      name,
+      createdAt: at,
+      updatedAt: at,
+      childCount: 0,
+      mediaCount: 0,
+    };
+    created.push(folder);
+    return route.fulfill({ status: 201, json: folder });
   });
 
   await page.route("/api/auth/sign-out", (route) => {
@@ -140,6 +197,16 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     setApiDown: (down: boolean) => {
       apiDown = down;
     },
+    /** The next creations of this name answer 409, as if another device took it. */
+    takeNameElsewhere: (name: string) => {
+      takenElsewhere.add(name);
+    },
+    /** POST /folders fails without an answer. */
+    setCreateDown: (down: boolean) => {
+      createDown = down;
+    },
+    /** Bodies of the POST /folders received so far. */
+    createRequests: () => requests,
   };
 }
 

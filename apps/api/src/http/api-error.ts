@@ -21,6 +21,16 @@ export class ApiError extends Error {
     return new ApiError(401, "unauthorized", "Connecte-toi pour continuer.");
   }
 
+  /** Invalid input: the message says what to fix. */
+  static badRequest(message: string): ApiError {
+    return new ApiError(400, "bad_request", message);
+  }
+
+  /** The change clashes with existing data (a name already taken). */
+  static conflict(message: string): ApiError {
+    return new ApiError(409, "conflict", message);
+  }
+
   /** Also used for resources of another user, so their existence never leaks. */
   static notFound(message: string): ApiError {
     return new ApiError(404, "not_found", message);

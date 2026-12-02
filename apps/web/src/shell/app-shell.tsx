@@ -5,6 +5,7 @@ import { PageMetaProvider, useCurrentPageMeta } from "./page-meta";
 import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
+import { TopBarSlotProvider } from "./top-bar-slot";
 
 /** Levels from which mobile shows the breadcrumb under the top bar (root › … › parent › folder). */
 const MOBILE_CRUMBS_FROM = 3;
@@ -69,7 +70,9 @@ function ShellLayout() {
 export function AppShell() {
   return (
     <PageMetaProvider>
-      <ShellLayout />
+      <TopBarSlotProvider>
+        <ShellLayout />
+      </TopBarSlotProvider>
     </PageMetaProvider>
   );
 }

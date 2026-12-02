@@ -1,4 +1,6 @@
 import type { FolderSummary } from "@prism/shared";
+import { motion } from "motion/react";
+import { isPendingFolderId } from "./folder-cache";
 import { FolderCard } from "./folder-card";
 import { useGridNavigation } from "./grid-navigation";
 
@@ -17,7 +19,14 @@ export function FolderGrid({ folders, label }: { folders: FolderSummary[]; label
       className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5 xl:grid-cols-6"
     >
       {folders.map((folder, index) => (
-        <li key={folder.id} className="min-w-0">
+        <motion.li
+          key={folder.id}
+          className="min-w-0"
+          // A folder just created fades in at its place (200 ms, Verre curve).
+          initial={isPendingFolderId(folder.id) ? { opacity: 0, scale: 0.96 } : false}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.2, ease: [0.3, 0.7, 0.2, 1] }}
+        >
           <FolderCard
             folder={folder}
             tabIndex={tabIndexOf(index)}
@@ -25,7 +34,7 @@ export function FolderGrid({ folders, label }: { folders: FolderSummary[]; label
               setActive(index);
             }}
           />
-        </li>
+        </motion.li>
       ))}
     </ul>
   );

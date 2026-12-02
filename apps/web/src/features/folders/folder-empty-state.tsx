@@ -3,9 +3,8 @@ import { type ReactNode, useId } from "react";
 import { EmptyState } from "../../components/states/empty-state";
 import { Button, type ButtonProps } from "../../components/ui/button";
 
-/** Why each action is still disabled: creation comes with US-08, import with US-10. */
+/** Why Importer is still disabled: import comes with US-10. */
 const IMPORT_SOON = "L'import arrive bientôt";
-const CREATE_SOON = "La création de dossiers arrive bientôt";
 
 function SoonButton({
   soon,
@@ -26,7 +25,13 @@ function SoonButton({
 }
 
 /** Empty folder: says so, and offers the two ways out (Importer, Nouveau dossier). */
-export function FolderEmptyState({ isRoot }: { isRoot: boolean }) {
+export function FolderEmptyState({
+  isRoot,
+  onNewFolder,
+}: {
+  isRoot: boolean;
+  onNewFolder: () => void;
+}) {
   return (
     <EmptyState
       icon={Upload}
@@ -42,10 +47,10 @@ export function FolderEmptyState({ isRoot }: { isRoot: boolean }) {
             <Upload aria-hidden="true" className="size-4" />
             Importer
           </SoonButton>
-          <SoonButton soon={CREATE_SOON}>
+          <Button onClick={onNewFolder}>
             <FolderPlus aria-hidden="true" className="size-4" />
             Nouveau dossier
-          </SoonButton>
+          </Button>
         </>
       }
     />

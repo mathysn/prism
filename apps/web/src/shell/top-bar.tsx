@@ -4,13 +4,15 @@ import { UserMenu } from "../features/auth/user-menu";
 import { Breadcrumb } from "./breadcrumb";
 import { ImportButton } from "./import-button";
 import type { PageMeta } from "./page-meta";
+import { useTopBarSlotRef } from "./top-bar-slot";
 
 /**
  * Verre TopBar, sticky glass over the content. Desktop and tablet: breadcrumb,
- * Importer, account menu (60 px). Mobile: back to the parent and the page
- * title (52 px); Importer and the account move to the TabBar.
+ * Importer, account menu (60 px). Mobile: back to the parent, the page title
+ * and the page's actions (52 px); Importer and the account move to the TabBar.
  */
 export function TopBar({ meta }: { meta: PageMeta | null }) {
+  const slotRef = useTopBarSlotRef();
   const crumbs = meta?.crumbs ?? (meta ? [{ label: meta.title, to: "" }] : []);
   const parent = crumbs.length > 1 ? crumbs[crumbs.length - 2] : undefined;
 
@@ -37,6 +39,8 @@ export function TopBar({ meta }: { meta: PageMeta | null }) {
           ) : null}
         </div>
       </div>
+      {/* Mobile actions of the page (TopBarActions), such as the folder's actions. */}
+      <div ref={slotRef} className="flex flex-none items-center md:hidden" />
 
       <ImportButton className="max-md:hidden" />
       <div className="max-md:hidden">

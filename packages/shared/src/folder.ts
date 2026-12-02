@@ -72,7 +72,10 @@ export type Breadcrumb = z.infer<typeof breadcrumbSchema>;
 /** Alias of the signed-in user's root folder in `GET /folders/:id`. */
 export const ROOT_FOLDER_ALIAS = "root";
 
-/** A folder with what its card shows: direct sub-folders and media. */
+/**
+ * A folder with what its card shows: direct sub-folders and media.
+ * Also the answer of `POST /folders` (201), with both counts at 0.
+ */
 export const folderSummarySchema = folderSchema.extend({
   childCount: z.int().nonnegative(),
   mediaCount: z.int().nonnegative(),
@@ -100,7 +103,7 @@ export function compareFolderNames(a: string, b: string): number {
   return naturalCollator.compare(a, b) || variantCollator.compare(a, b);
 }
 
-/** Body of `POST /folders`. */
+/** Body of `POST /folders`: 400 if the name breaks the rules, 409 if the parent already has it. */
 export const createFolderInputSchema = z.object({
   parentId: idSchema,
   name: folderNameSchema,

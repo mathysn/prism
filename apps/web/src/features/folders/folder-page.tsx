@@ -1,17 +1,27 @@
 import { type FolderDetail, ROOT_FOLDER_ALIAS } from "@prism/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderX } from "lucide-react";
-import { useId } from "react";
+import { FolderPlus, FolderX } from "lucide-react";
+import { useId, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { EmptyState } from "../../components/states/empty-state";
 import { LoadingState } from "../../components/states/loading-state";
 import { QueryView } from "../../components/states/query-view";
+import { Button } from "../../components/ui/button";
+import { Kbd } from "../../components/ui/kbd";
 import { ApiRequestError } from "../../lib/api-client";
+import { useHotkey } from "../../lib/use-hotkey";
 import { usePageMeta } from "../../shell/page-meta";
+import { TopBarActions } from "../../shell/top-bar-slot";
+import { useCreateFolder } from "./create-folder";
 import { folderKeys, folderQueryOptions } from "./folder-api";
+import { FolderActionsSheet } from "./folder-actions-sheet";
 import { FolderEmptyState } from "./folder-empty-state";
 import { ROOT_LABEL, contentsLabel, folderPageMeta, provisionalPageMeta } from "./folder-format";
 import { FolderGrid } from "./folder-grid";
+import { NewFolderDialog } from "./new-folder-dialog";
+
+/** Shortcut of Nouveau dossier (maquette Main: `N`). */
+const NEW_FOLDER_KEY = "n";
 
 const sectionLabel =
   "flex items-baseline justify-between gap-3 text-[11px] leading-[14px] font-semibold tracking-[.08em] text-muted uppercase";
@@ -27,29 +37,58 @@ function SectionTitle({ id, label, count }: { id: string; label: string; count: 
   );
 }
 
-/** The folder: title and counts, sub-folders first, then its media (grid in US-16). */
-function FolderView({ detail }: { detail: FolderDetail }) {
+/**
+ * The folder: title, counts and Nouveau dossier (button, `N`, mobile actions),
+ * sub-folders first, then its media (grid in US-16).
+ * `queryId` is the key of this detail in the cache (`root` or the id).
+ */
+function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string }) {
   const { folder, children } = detail;
   const isRoot = folder.parentId === null;
   const title = isRoot ? ROOT_LABEL : folder.name;
   const isEmpty = children.length === 0 && folder.mediaCount === 0;
   const foldersId = useId();
   const mediaId = useId();
+  const [creating, setCreating] = useState(false);
+  const createFolder = useCreateFolder();
+  const openNewFolder = () => {
+    setCreating(true);
+  };
+  useHotkey(NEW_FOLDER_KEY, openNewFolder);
 
   return (
     <div className="flex flex-1 flex-col gap-6 md:gap-7">
-      <div className="flex min-w-0 flex-col gap-1 max-md:sr-only">
-        <h1 className="truncate text-[32px] leading-[38px] font-bold tracking-[-0.02em]">
-          {title}
-        </h1>
-        <p className="font-mono text-xs leading-4 font-medium text-muted tabular-nums">
-          {contentsLabel(folder)}
-        </p>
+      <div className="flex items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1 max-md:sr-only">
+          <h1 className="truncate text-[32px] leading-[38px] font-bold tracking-[-0.02em]">
+            {title}
+          </h1>
+          <p className="font-mono text-xs leading-4 font-medium text-muted tabular-nums">
+            {contentsLabel(folder)}
+          </p>
+        </div>
+        <Button onClick={openNewFolder} aria-keyshortcuts="N" className="flex-none max-md:hidden">
+          <FolderPlus aria-hidden="true" className="size-4" />
+          Nouveau dossier
+          <Kbd>N</Kbd>
+        </Button>
       </div>
+
+      <TopBarActions>
+        <FolderActionsSheet detail={detail} onNewFolder={openNewFolder} />
+      </TopBarActions>
+      <NewFolderDialog
+        open={creating}
+        onOpenChange={setCreating}
+        detail={detail}
+        onCreate={(name) => {
+          createFolder.mutate({ parentId: folder.id, queryId, name });
+        }}
+      />
 
       {isEmpty ? (
         <div className="grid flex-1 place-items-center">
-          <FolderEmptyState isRoot={isRoot} />
+          <FolderEmptyState isRoot={isRoot} onNewFolder={openNewFolder} />
         </div>
       ) : null}
 
@@ -139,7 +178,7 @@ export function FolderPage() {
       loading={<LoadingState label="Chargement du dossier" />}
       errorTitle="Impossible de charger ce dossier"
     >
-      {(data) => <FolderView detail={data} />}
+      {(data) => <FolderView detail={data} queryId={id} />}
     </QueryView>
   );
 }

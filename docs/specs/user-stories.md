@@ -22,7 +22,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-05 | Se connecter | V1 | F1 | US-03, US-04 | Fait |
 | US-06 | Coquille de l'interface | V1 | Socle | US-05 | Fait |
 | US-07 | Naviguer dans les dossiers | V1 | F2 | US-06 | Fait |
-| US-08 | Créer un dossier | V1 | F2 | US-07 | À faire |
+| US-08 | Créer un dossier | V1 | F2 | US-07 | Fait |
 | US-09 | Renommer un dossier | V1 | F2 | US-07 | À faire |
 | US-10 | Uploader des fichiers | V1 | F3 | US-07 | À faire |
 | US-11 | Uploader un dossier entier | V1 | F3 | US-08, US-10 | À faire |
@@ -206,14 +206,23 @@ Notes de réalisation :
 - Tests : 11 tests d'API (racine, fil d'Ariane, tri naturel, compteurs, cloisonnement entre comptes, ids invalides), 25 tests unitaires web (libellés, repli du fil d'Ariane, navigation aux flèches, rendu des routes), 11 parcours Playwright joués sur desktop et mobile (ordre naturel, adresse et historique, lien direct et rechargement, racine unique, état vide, dossier introuvable, fil d'Ariane replié et son menu à 800 et 360 px, flèches). Vérification visuelle à 1440, 800 et 360 px en clair et en sombre ; pas de vérification sur la vraie pile (pas de Docker dans l'environnement), l'API étant testée sur PGlite.
 
 ### US-08 — Créer un dossier
-- **Statut** : À faire · **Réf.** : F2 · **Dépend de** : US-07
+- **Statut** : Fait · **Réf.** : F2 · **Dépend de** : US-07
 
 **En tant que** propriétaire, **je veux** créer un sous-dossier dans le dossier courant **afin d'**organiser mes médias.
 
 Critères d'acceptation :
-- [ ] `POST /folders` (parentId, name) valide le nom avec le schéma partagé ; 409 si le nom existe déjà dans le parent.
-- [ ] Bouton « Nouveau dossier » + raccourci clavier (`N`) ; saisie inline ou dialog, validation à Entrée, annulation à Échap.
-- [ ] Le dossier apparaît immédiatement (mise à jour optimiste, annulée en cas d'erreur avec un toast).
+- [x] `POST /folders` (parentId, name) valide le nom avec le schéma partagé ; 409 si le nom existe déjà dans le parent.
+- [x] Bouton « Nouveau dossier » + raccourci clavier (`N`) ; saisie inline ou dialog, validation à Entrée, annulation à Échap.
+- [x] Le dossier apparaît immédiatement (mise à jour optimiste, annulée en cas d'erreur avec un toast).
+
+Notes de réalisation :
+- API : `POST /folders` (`apps/api/src/folders/folder-routes.ts`) lit le corps avec `parseJsonBody` (`src/http/validate.ts`, schéma partagé `createFolderInputSchema`) : 400 avec le message français du schéma (nom vide, « / », trop long, caractère invisible) ou « La requête est invalide. » ; parent vérifié par `requireOwnedFolder` (404 s'il n'est pas à l'utilisateur) ; 409 « Un dossier « Tokyo » existe déjà ici. » sur la contrainte unique `(parent_id, name)`, détectée par `isUniqueViolation` (`src/db/pg-errors.ts`). Réponse 201 : `folderSummarySchema` avec compteurs à 0. Le nom est stocké normalisé (trim + NFC) ; l'unicité reste sensible à la casse, comme la base (« photos » et « Photos » peuvent coexister).
+- Saisie : dialog (maquette D-NouveauDossier) plutôt qu'inline, avec le chemin du parent en contexte (« Dans Vacances › 2025 › Japon ») ; sur mobile, Sheet avec le champ en haut (guide Dialog). Validation à l'envoi seulement (jamais à la frappe) : règles partagées puis noms déjà présents dans le dossier, affichés dans le champ ; le 409 du serveur reste le filet (nom pris depuis un autre appareil).
+- Accès : bouton « Nouveau dossier » avec la touche `N` dans l'en-tête du dossier (desktop et tablette), touche `N` partout sauf pendant une saisie, dans un menu ou un dialogue, ou avec Ctrl / Cmd / Alt ; bouton de l'état vide activé ; sur mobile, bouton « Actions du dossier » (…) de la barre du haut qui ouvre une Sheet (maquette M-Actions) avec, pour l'instant, la seule action « Nouveau dossier ». La barre du haut gagne un emplacement d'actions de page (`TopBarActions`, portail).
+- Optimiste : la carte apparaît tout de suite, à sa place dans le tri naturel, estompée et non cliquable (« création en cours ») ; remplacée par le vrai dossier à la réponse, retirée avec un toast d'erreur (« Impossible de créer « Nara » » + la raison) si l'API refuse ou ne répond pas. Le dossier est rechargé quand la dernière création se termine, pour ne pas effacer les cartes encore en attente.
+- Toasts : Sonner (correspondance shadcn du guide Toast), cartes Verre en verre sombre, en bas à gauche sur desktop et au-dessus de la TabBar sur mobile, 4 s, 3 au plus. Fond `glass-dark-hover` (70 %) plutôt que `glass-dark` (55 %), trop clair pour le contraste 4,5:1 de la seconde ligne sur une page claire sans photo. Pas de toast de succès : la carte qui apparaît suffit. Alternative écartée : un petit store de toasts maison.
+- Suites : « Importer ici », « Renommer » (US-09), « Partager » (US-25) etc. rejoindront la Sheet d'actions mobile ; le menu contextuel des cartes viendra avec US-09.
+- Tests : 15 tests d'API (création, profondeur, normalisation, 5 noms refusés, 4 corps invalides, 409, même nom dans un autre parent, parent d'un autre compte), 15 tests unitaires web (cache optimiste, contrôle du nom, contexte, mutation avec succès, 409 et coupure réseau), 6 parcours Playwright joués sur desktop et mobile (création optimiste puis lien, Échap et Annuler, erreurs dans le champ, refus serveur et réseau avec toast, état vide, touche `N`). Vérification visuelle à 1440 et sur Pixel 7, clair et sombre.
 
 ### US-09 — Renommer un dossier
 - **Statut** : À faire · **Réf.** : F2 · **Dépend de** : US-07

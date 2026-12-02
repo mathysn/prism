@@ -25,15 +25,26 @@ async function countContents(db: Db, ownerId: string, ids: string[]) {
   ]);
   const children = new Map(childRows.map((row) => [row.id, row.total]));
   const items = new Map(mediaRows.map((row) => [row.id, row.total]));
-  return (folder: Folder): FolderSummary => ({
+  return (folder: Folder): FolderSummary =>
+    toFolderSummary(folder, {
+      childCount: children.get(folder.id) ?? 0,
+      mediaCount: items.get(folder.id) ?? 0,
+    });
+}
+
+/** A folder row as the API shows it, with its direct contents counted. */
+export function toFolderSummary(
+  folder: Folder,
+  counts: Pick<FolderSummary, "childCount" | "mediaCount">,
+): FolderSummary {
+  return {
     id: folder.id,
     parentId: folder.parentId,
     name: folder.name,
     createdAt: folder.createdAt.toISOString(),
     updatedAt: folder.updatedAt.toISOString(),
-    childCount: children.get(folder.id) ?? 0,
-    mediaCount: items.get(folder.id) ?? 0,
-  });
+    ...counts,
+  };
 }
 
 /** Ancestors of the folder, root first, then the folder itself. */
