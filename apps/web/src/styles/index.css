@@ -42,6 +42,9 @@
   --color-on-glass-dark: var(--on-glass-dark);
   --color-scrim: var(--scrim);
   --color-viewer-bg: var(--viewer-bg);
+  --color-glass-dark-line: var(--glass-dark-line);
+  /* Tooltip background of components/bundle.css (.vr-tip), the same in both themes. */
+  --color-tooltip: rgba(12, 13, 20, 0.88);
 
   --ease-verre: cubic-bezier(0.3, 0.7, 0.2, 1);
 }
@@ -69,16 +72,22 @@
 }
 
 @layer base {
+  /* The root keeps the browser's 16 px so rem-based utilities (spacing,
+     text-sm…) match the Verre scale; body text is 14 px, 15 px on mobile. */
   html {
     background: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
-    font-size: 14px;
     -webkit-font-smoothing: antialiased;
   }
 
+  body {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
   @media (max-width: 767px) {
-    html {
+    body {
       font-size: 15px;
     }
   }
@@ -112,4 +121,19 @@
     opacity: 0;
     transform: scale(0.96);
   }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Sheets (vaul) slide in 300 ms instead of vaul's 500 ms, on the Verre curve. */
+[data-vaul-drawer] {
+  animation-duration: 300ms !important;
+  animation-timing-function: var(--ease-verre) !important;
+}
+[data-vaul-overlay] {
+  animation-duration: 300ms !important;
 }

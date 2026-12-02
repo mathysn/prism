@@ -20,7 +20,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-03 | Schéma de base de données | V1 | Socle | US-02 | Fait |
 | US-04 | Schémas partagés front / back | V1 | Socle | US-01 | Fait |
 | US-05 | Se connecter | V1 | F1 | US-03, US-04 | Fait |
-| US-06 | Coquille de l'interface | V1 | Socle | US-05 | À faire |
+| US-06 | Coquille de l'interface | V1 | Socle | US-05 | Fait |
 | US-07 | Naviguer dans les dossiers | V1 | F2 | US-06 | À faire |
 | US-08 | Créer un dossier | V1 | F2 | US-07 | À faire |
 | US-09 | Renommer un dossier | V1 | F2 | US-07 | À faire |
@@ -154,16 +154,30 @@ Notes de réalisation :
 - Tests : 55 tests d'API (PGlite), 7 tests web, 10 parcours Playwright (desktop et mobile, API simulée) ; parcours réel connexion, rechargement, déconnexion vérifié dans Chromium avec PostgreSQL 16.
 
 ### US-06 — Coquille de l'interface
-- **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-05
+- **Statut** : Fait · **Réf.** : Socle · **Dépend de** : US-05
 
 **En tant qu'**utilisateur, **je veux** une interface moderne et cohérente **afin que** l'app soit agréable dès le premier écran.
 
 Critères d'acceptation :
-- [ ] React + Vite + Tailwind + shadcn/ui ; routing côté client avec routes protégées (redirection vers la connexion).
-- [ ] Layout : barre supérieure (fil d'Ariane, bouton Importer, menu utilisateur), zone de contenu ; responsive dès 360 px.
-- [ ] Thème clair / sombre suivant le système, transitions Motion ≤ 300 ms, respect de `prefers-reduced-motion`.
-- [ ] Client API typé (RPC Hono ou fetch + schémas shared) et TanStack Query configuré ; états chargement / erreur / vide génériques.
-- [ ] Manifest PWA et icônes (installable, pas de mode hors ligne).
+- [x] React + Vite + Tailwind + shadcn/ui ; routing côté client avec routes protégées (redirection vers la connexion).
+- [x] Layout : barre supérieure (fil d'Ariane, bouton Importer, menu utilisateur), zone de contenu ; responsive dès 360 px.
+- [x] Thème clair / sombre suivant le système, transitions Motion ≤ 300 ms, respect de `prefers-reduced-motion`.
+- [x] Client API typé (RPC Hono ou fetch + schémas shared) et TanStack Query configuré ; états chargement / erreur / vide génériques.
+- [x] Manifest PWA et icônes (installable, pas de mode hors ligne).
+
+Notes de réalisation :
+- Routing : React Router 8 en mode données (`createBrowserRouter`, `src/router.tsx`). `/connexion` est la seule route publique ; les autres passent par `RequireSession`, qui renvoie vers `/connexion?suite=<page>` puis ramène à la page demandée après connexion (seuls les chemins internes sont acceptés, pas `//hôte`). Une adresse inconnue affiche « Cette page n'existe pas » dans la coquille. Après une déconnexion, `suite` garde la page quittée.
+- Client API : `fetch` + schémas Zod de `packages/shared` (`src/lib/api-client.ts`), plutôt que le client RPC de Hono qui obligerait le web à importer les types de l'API (alternative : `hc<AppType>`, à reconsidérer si les routes se multiplient). Toute erreur devient une `ApiRequestError` (`http`, `network`, `contract`) avec le message français de l'API ou un message par statut. TanStack Query : 2 nouvelles tentatives seulement sur réseau, 5xx, 408 et 429 ; un 401 sur n'importe quelle requête vide la session et renvoie à la connexion. La session (`GET /me`) est une requête TanStack Query.
+- États génériques dans `src/components/states/` : `LoadingState` (squelettes, jamais de spinner plein écran), `ErrorState` (ce qui a échoué, pourquoi, « Réessayer »), `EmptyState` (illustration de la charte + actions) et `QueryView` qui choisit entre les trois et garde les données affichées si un rafraîchissement échoue.
+- shadcn/ui : composants écrits à la main sur `radix-ui` et `vaul`, comme le CLI les génère, puis restylés selon les guides Verre (`DropdownMenu`, `Tooltip`, `Sheet`, `Skeleton`) ; `components.json` et l'alias `@/` sont en place pour `pnpm dlx shadcn add` (le registre shadcn n'était pas joignable depuis l'environnement de dev). `cn` passe à `clsx` + `tailwind-merge`.
+- Layout Verre : barre latérale de 248 px (≥ 1024 px), rail d'icônes de 64 px avec infobulles (768–1023 px), barre du haut en verre (60 px : fil d'Ariane, Importer, avatar ; 52 px sur mobile : retour au parent et titre), TabBar mobile avec Dossiers, Importer au centre et Plus (compte, thème, déconnexion dans une Sheet). Lien d'évitement « Aller au contenu ». Halo nacré atténué en haut à droite.
+- Importer est affiché mais désactivé (« L'import arrive bientôt ») jusqu'à US-10. Les entrées Timeline, Carte, Recherche, Corbeille, etc. de la barre latérale et de la TabBar arriveront avec leurs stories ; la page d'accueil affiche un état vide en attendant les dossiers (US-07).
+- Thème : suit le système par défaut ; choix Système / Clair / Sombre dans le menu du compte (et la Sheet Plus sur mobile), gardé dans `localStorage` (`prism.theme`) et appliqué avant le premier rendu par un script dans `index.html` (pas de flash). La couleur de la barre du navigateur (`theme-color`) suit le thème. Tranche la question ouverte « Thème » de la spec : suivi du système.
+- Mouvement : apparition des pages en fondu 200 ms (Motion), menus 150 ms, Sheets 300 ms (au lieu des 500 ms de vaul) ; avec `prefers-reduced-motion`, la page apparaît sans animation et les transitions CSS sont coupées. Un test vérifie qu'aucune transition ne dépasse 300 ms.
+- Correction au passage : la racine HTML repasse à 16 px (le texte reste à 14 px, 15 px sur mobile, sur `body`). À 14 px, toutes les tailles en rem de Tailwind (espacements, `text-sm`, `h-12`…) étaient réduites de 12,5 %.
+- PWA : `manifest.webmanifest` (standalone, `lang` fr), icônes 192 et 512 px, icône maskable 512 px, `apple-touch-icon` 180 px et favicon SVG, générés depuis la marque (carré `--holo` et triangle). Pas de service worker : Chromium n'en exige plus pour l'installation ; un test vérifie qu'il ne remonte aucune erreur d'installabilité.
+- Tests : 35 tests unitaires web (client API, politique de nouvelle tentative, thème, redirection, états, rendu des routes), 33 parcours Playwright desktop et mobile (redirection et retour, API indisponible puis « Réessayer », barre latérale, rail, mobile à 360 px sans défilement horizontal, thème système et manuel, mouvement réduit, durées ≤ 300 ms, manifest et installabilité). Vérification visuelle à 1440, 900, 390 et 360 px, en clair et en sombre.
+- Suites : le bundle de production fait 783 Ko (246 Ko gzip), à découper par route (`lazy`) quand les écrans arriveront ; `Retour` du navigateur pour fermer une Sheet sur Android, à voir avec les menus contextuels (US-08/09).
 
 ---
 

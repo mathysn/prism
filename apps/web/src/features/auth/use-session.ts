@@ -1,43 +1,39 @@
 import type { SessionUser } from "@prism/shared";
-import { useCallback, useEffect, useState } from "react";
-import { fetchSessionUser, signOut as requestSignOut } from "./auth-api";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, use } from "react";
+import { fetchSessionUser, signOut } from "./auth-api";
 
-export type SessionState =
-  | { status: "loading" }
-  | { status: "signed-out" }
-  | { status: "signed-in"; user: SessionUser }
-  | { status: "error" };
+export const sessionQueryKey = ["session"] as const;
 
-/**
- * Who is signed in, read from GET /me. Plain state until TanStack Query
- * arrives with the interface shell (US-06).
- */
-export function useSession() {
-  const [state, setState] = useState<SessionState>({ status: "loading" });
+/** Who is signed in (GET /me): the user, or null without a session. */
+export const sessionQueryOptions = queryOptions({
+  queryKey: sessionQueryKey,
+  queryFn: ({ signal }) => fetchSessionUser(signal),
+  staleTime: 5 * 60_000,
+});
 
-  const refresh = useCallback(async (signal?: AbortSignal) => {
-    try {
-      const user = await fetchSessionUser(signal);
-      setState(user ? { status: "signed-in", user } : { status: "signed-out" });
-    } catch (error) {
-      if (signal?.aborted) return;
-      console.error(error);
-      setState({ status: "error" });
-    }
-  }, []);
+export function useSessionQuery() {
+  return useQuery(sessionQueryOptions);
+}
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void refresh(controller.signal);
-    return () => {
-      controller.abort();
-    };
-  }, [refresh]);
+/** Signed-in user, provided by the protected routes. */
+export const SessionUserContext = createContext<SessionUser | null>(null);
 
-  const signOut = useCallback(async () => {
-    await requestSignOut();
-    setState({ status: "signed-out" });
-  }, []);
+/** The signed-in user, inside a protected route. */
+export function useSessionUser(): SessionUser {
+  const user = use(SessionUserContext);
+  if (!user) throw new Error("useSessionUser must be used inside a protected route");
+  return user;
+}
 
-  return { state, refresh, signOut };
+/** Signs out, then forgets every cached query: the protected routes send to sign-in. */
+export function useSignOut() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: signOut,
+    onSuccess: () => {
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionQueryKey[0] });
+      queryClient.setQueryData(sessionQueryKey, null);
+    },
+  });
 }

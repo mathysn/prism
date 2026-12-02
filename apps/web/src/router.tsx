@@ -1,0 +1,37 @@
+import { type RouteObject, createBrowserRouter } from "react-router";
+import { LoginRoute } from "./features/auth/login-route";
+import { SIGN_IN_PATH } from "./features/auth/redirect";
+import { RequireSession } from "./features/auth/require-session";
+import { HomePage } from "./pages/home-page";
+import { NotFoundPage } from "./pages/not-found-page";
+import { RouteErrorPage } from "./pages/route-error-page";
+import { AppShell } from "./shell/app-shell";
+
+/**
+ * Client-side routes. Everything but the sign-in page is protected: without a
+ * session, `RequireSession` sends to /connexion and back after signing in.
+ */
+export const routes: RouteObject[] = [
+  {
+    errorElement: <RouteErrorPage />,
+    children: [
+      { path: SIGN_IN_PATH, element: <LoginRoute /> },
+      {
+        element: <RequireSession />,
+        children: [
+          {
+            element: <AppShell />,
+            children: [
+              { index: true, element: <HomePage /> },
+              { path: "*", element: <NotFoundPage /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];
+
+export function createAppRouter() {
+  return createBrowserRouter(routes);
+}

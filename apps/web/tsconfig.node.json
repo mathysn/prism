@@ -1,7 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // e2e callbacks of page.evaluate run in the browser.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
   },
   "include": ["vite.config.ts", "playwright.config.ts", "e2e"]
 }
