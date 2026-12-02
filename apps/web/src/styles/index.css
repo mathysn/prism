@@ -43,8 +43,11 @@
   --color-scrim: var(--scrim);
   --color-viewer-bg: var(--viewer-bg);
   --color-glass-dark-line: var(--glass-dark-line);
+  --color-glass-dark-hover: var(--glass-dark-hover);
   /* Tooltip background of components/bundle.css (.vr-tip), the same in both themes. */
   --color-tooltip: rgba(12, 13, 20, 0.88);
+  /* Error icon of a toast on dark glass (.vr-toast--err of components/bundle.css). */
+  --color-danger-on-dark: #ffb3aa;
 
   --ease-verre: cubic-bezier(0.3, 0.7, 0.2, 1);
 }
@@ -120,6 +123,19 @@
   from {
     opacity: 0;
     transform: scale(0.96);
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 

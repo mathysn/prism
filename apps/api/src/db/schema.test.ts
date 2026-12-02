@@ -5,21 +5,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "./client";
 import { descendantsPattern } from "./folder-path";
 import { FolderNotFoundError, createFolder, ensureRootFolder } from "./folders";
+import { UNIQUE_VIOLATION, pgErrorCode } from "./pg-errors";
 import { folders, media, mediaVariants, uploadSessions, users } from "./schema";
 import { DEMO_FOLDERS, DEMO_USER, seedDemo } from "./seed-data";
 import { createTestDb } from "./testing/test-db";
-
-/** Postgres SQLSTATE of a failed query, looking through Drizzle's wrapper. */
-function pgErrorCode(error: unknown): string | undefined {
-  let current: unknown = error;
-  while (current instanceof Error) {
-    if ("code" in current && typeof current.code === "string") {
-      return current.code;
-    }
-    current = current.cause;
-  }
-  return undefined;
-}
 
 async function expectPgError(promise: Promise<unknown>, code: string) {
   const error = await promise.then(
@@ -30,7 +19,6 @@ async function expectPgError(promise: Promise<unknown>, code: string) {
   expect(pgErrorCode(error)).toBe(code);
 }
 
-const UNIQUE_VIOLATION = "23505";
 const FK_VIOLATION = "23503";
 const CHECK_VIOLATION = "23514";
 const INVALID_ENUM = "22P02";
