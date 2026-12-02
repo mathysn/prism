@@ -18,8 +18,11 @@ cp .env.example .env        # valeurs prêtes pour le dev local
 docker compose up -d        # postgres, redis, minio + création des buckets
 pnpm db:migrate             # crée les tables
 pnpm db:seed                # utilisateur et dossiers de démo (facultatif)
+pnpm user:create toi@exemple.fr   # ton compte : le mot de passe est demandé
 pnpm dev                    # web, api et worker en mode watch
 ```
+
+Il n'y a pas d'inscription publique : chaque compte se crée avec `pnpm user:create <email> [--name "Prénom"]` (mot de passe de 12 caractères minimum, saisi sans s'afficher ou lu sur l'entrée standard). On se connecte ensuite sur http://localhost:5173.
 
 - Web : http://localhost:5173 (les appels `/api/*` sont relayés vers l'API)
 - API : http://localhost:3000/health
@@ -44,6 +47,7 @@ Les données sont dans des volumes Docker nommés et survivent à `docker compos
 | `pnpm db:generate`  | Génère une migration après un changement de schéma   |
 | `pnpm db:migrate`   | Applique les migrations en attente                   |
 | `pnpm db:seed`      | Ajoute l'utilisateur et les dossiers de démo         |
+| `pnpm user:create`  | Crée un compte (email, mot de passe demandé)         |
 | `pnpm lint`         | ESLint avec règles typées, aucun avertissement admis |
 | `pnpm typecheck`    | TypeScript strict dans chaque package                |
 | `pnpm test`         | Tests Vitest de chaque package                       |
@@ -52,7 +56,7 @@ Les données sont dans des volumes Docker nommés et survivent à `docker compos
 
 Le schéma de base est dans `apps/api/src/db/schema.ts` et les migrations SQL générées dans `apps/api/drizzle/` : on ne les modifie pas à la main, on change le schéma puis on lance `pnpm db:generate`.
 
-Pour cibler un seul package : `pnpm --filter @prism/api test`.
+Pour cibler un seul package : `pnpm --filter @prism/api test`. Les parcours d'interface se testent avec Playwright : `pnpm --filter @prism/web test:e2e` (API simulée, lance le serveur Vite si besoin).
 
 La CI GitHub Actions lance ces vérifications à chaque push et à chaque pull request.
 

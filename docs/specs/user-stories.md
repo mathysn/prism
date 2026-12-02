@@ -19,7 +19,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-02 | Environnement Docker de dev | V1 | Socle | US-01 | Fait |
 | US-03 | Schéma de base de données | V1 | Socle | US-02 | Fait |
 | US-04 | Schémas partagés front / back | V1 | Socle | US-01 | Fait |
-| US-05 | Se connecter | V1 | F1 | US-03, US-04 | À faire |
+| US-05 | Se connecter | V1 | F1 | US-03, US-04 | Fait |
 | US-06 | Coquille de l'interface | V1 | Socle | US-05 | À faire |
 | US-07 | Naviguer dans les dossiers | V1 | F2 | US-06 | À faire |
 | US-08 | Créer un dossier | V1 | F2 | US-07 | À faire |
@@ -133,16 +133,25 @@ Notes de réalisation :
 - Événements SSE : union discriminée sur `type`, un seul événement pour l'instant (`media.status`) ; US-15 pourra en ajouter.
 
 ### US-05 — Se connecter
-- **Statut** : À faire · **Réf.** : F1 · **Dépend de** : US-03, US-04
+- **Statut** : Fait · **Réf.** : F1 · **Dépend de** : US-03, US-04
 
 **En tant que** propriétaire, **je veux** me connecter avec mon email et mon mot de passe **afin que** mes médias restent privés.
 
 Critères d'acceptation :
-- [ ] Better Auth branché sur PostgreSQL, session par cookie httpOnly, Secure, SameSite=Lax.
-- [ ] Pas d'inscription publique ; commande `pnpm user:create <email>` qui crée un compte.
-- [ ] Page de connexion avec erreurs claires ; limitation à 5 tentatives par minute et par IP.
-- [ ] Toutes les routes API hors auth renvoient 401 sans session ; déconnexion depuis le menu utilisateur.
-- [ ] Test : un utilisateur ne peut jamais lire un dossier ou un média d'un autre (403/404).
+- [x] Better Auth branché sur PostgreSQL, session par cookie httpOnly, Secure, SameSite=Lax.
+- [x] Pas d'inscription publique ; commande `pnpm user:create <email>` qui crée un compte.
+- [x] Page de connexion avec erreurs claires ; limitation à 5 tentatives par minute et par IP.
+- [x] Toutes les routes API hors auth renvoient 401 sans session ; déconnexion depuis le menu utilisateur.
+- [x] Test : un utilisateur ne peut jamais lire un dossier ou un média d'un autre (403/404).
+
+Notes de réalisation :
+- Better Auth 1.7 sur `/auth/*` (tables `sessions`, `accounts`, `verifications` ajoutées au schéma Drizzle, migration `0001_auth`). Cookie `__Secure-better-auth.session_token` httpOnly, Secure, SameSite=Lax, y compris en dev (les navigateurs l'acceptent sur `http://localhost`, Safari excepté). Session de 30 jours, prolongée à chaque jour d'usage. Contrôle d'origine (CSRF) forcé, `PUBLIC_URL` étant la seule origine admise.
+- Limitation : limiteur maison à fenêtre glissante, en mémoire, sur `POST /auth/sign-in/email` (5 essais par minute et par IP, réussis compris), qui renvoie `X-RateLimit-Remaining` pour afficher « Encore 2 essais avant une pause d'une minute » comme la maquette, puis 429 avec `Retry-After`. Le limiteur de Better Auth reste actif sur les autres routes d'auth. Alternative : le limiteur de Better Auth seul, sans le nombre d'essais restants. L'IP vient du socket, ou de l'en-tête du proxy nommé par `CLIENT_IP_HEADER` (`cf-connecting-ip` derrière Cloudflare Tunnel, à régler en US-20) ; un en-tête envoyé par le client est ignoré.
+- `pnpm user:create <email> [--name]` : mot de passe de 12 caractères minimum, saisi masqué deux fois ou lu sur l'entrée standard ; crée l'utilisateur, son compte `credential` (scrypt) et son dossier racine dans une transaction. Nom par défaut tiré de l'email.
+- 401 : toute route déclarée après le middleware de session, y compris une route inconnue (pas d'énumération) ; `/health` reste publique pour les healthchecks. Route `GET /me` ajoutée pour que le front sache qui est connecté.
+- Cross-utilisateur : 404 (et non 403) pour un dossier ou un média d'un autre compte, comme pour un id inconnu ou mal formé, afin de ne rien révéler. Les routes dossiers et médias arrivent en US-07 et US-16/17 : le test passe par les gardes `requireOwnedFolder` / `requireOwnedMedia` derrière le vrai middleware de session ; ces US devront les utiliser et ajouter leur propre cas au test.
+- Front : Tailwind v4 branché sur les tokens Verre et thème suivant le système posés dès maintenant pour la page de connexion (US-06 ajoute shadcn/ui, le routing et le reste de la coquille). Polices DM Sans et DM Mono auto-hébergées (`@fontsource`), sans appel à Google Fonts. Fond de la page de connexion : halo nacré `--holo` atténué au lieu de la mosaïque de photos de la maquette, puisqu'aucune photo n'est visible avant connexion. Après connexion, écran provisoire (barre du haut + menu utilisateur avec « Se déconnecter ») en attendant la coquille d'US-06.
+- Tests : 55 tests d'API (PGlite), 7 tests web, 10 parcours Playwright (desktop et mobile, API simulée) ; parcours réel connexion, rechargement, déconnexion vérifié dans Chromium avec PostgreSQL 16.
 
 ### US-06 — Coquille de l'interface
 - **Statut** : À faire · **Réf.** : Socle · **Dépend de** : US-05

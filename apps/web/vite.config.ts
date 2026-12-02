@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
@@ -10,11 +11,12 @@ export default defineConfig(({ mode }) => {
 
   return {
     envDir,
-    plugins: [react()],
+    plugins: [react(), tailwindcss()],
     server: {
       port: Number(env.WEB_PORT ?? "5173"),
       strictPort: true,
-      // Same-origin calls in development: /api/health -> http://localhost:3000/health
+      // Same-origin calls in development: /api/health -> http://localhost:3000/health.
+      // Same origin keeps the session cookie first-party (SameSite=Lax).
       proxy: {
         "/api": {
           target: `http://localhost:${apiPort}`,

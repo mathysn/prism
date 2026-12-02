@@ -12,6 +12,7 @@
     "db:generate": "pnpm --filter @prism/api db:generate",
     "db:migrate": "pnpm --filter @prism/api db:migrate",
     "db:seed": "pnpm --filter @prism/api db:seed",
+    "user:create": "pnpm --filter @prism/api user:create",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",

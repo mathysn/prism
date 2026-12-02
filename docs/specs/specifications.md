@@ -144,6 +144,8 @@ Un upload terminé crée une ligne `media` en statut « en attente » et un job 
 
 | Méthode | Route | Rôle |
 | --- | --- | --- |
+| POST | /auth/sign-in/email, /auth/sign-out | Connexion (5 essais par minute et par IP), déconnexion (Better Auth) |
+| GET | /me | Utilisateur connecté |
 | GET | /folders/:id | Dossier, fil d'Ariane, sous-dossiers |
 | POST / PATCH | /folders, /folders/:id | Créer, renommer |
 | GET | /folders/:id/media?cursor= | Médias paginés par curseur |
