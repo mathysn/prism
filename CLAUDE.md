@@ -84,11 +84,16 @@ Base de données (US-03) : schéma Drizzle dans `apps/api/src/db/schema.ts`, mig
 
 Contrats partagés (US-04) : `packages/shared/src` — `folder.ts` (règles de nom de dossier via `folderNameSchema`), `media.ts`, `pagination.ts`, `events.ts` (SSE), `upload.ts` (MIME acceptés, `MAX_UPLOAD_BYTES`). Dates en chaînes ISO 8601 sur le fil.
 
-À venir (US-05) :
+Authentification (US-05) :
 
 ```bash
-pnpm user:create <email>    # créer un compte (pas d'inscription publique)
+pnpm user:create <email> [--name "Prénom"]   # seul moyen de créer un compte
+pnpm --filter @prism/web test:e2e            # parcours Playwright (API simulée par page.route)
 ```
+
+Better Auth dans `apps/api/src/auth/auth.ts` (tables `sessions`, `accounts`, `verifications`, `usePlural`), monté sur `/auth/*` ; cookie `__Secure-…session_token` httpOnly, Secure, SameSite=Lax, 30 jours glissants. Connexion limitée à 5 essais par minute et par IP (`sign-in-limiter.ts`, en-tête `X-RateLimit-Remaining`) ; l'IP vient du socket, ou de `CLIENT_IP_HEADER` derrière un proxy. Toute route déclarée après le middleware de session dans `app.ts` renvoie 401 sans session (`/health` et `/auth/*` exceptées) ; l'utilisateur est dans `c.var.user`. Chaque lecture ou écriture d'un dossier ou d'un média par id passe par `requireOwnedFolder` / `requireOwnedMedia` (`src/http/owned.ts`) : 404 pour un id inconnu, mal formé ou d'un autre compte. Erreurs `{ error, message }` via `ApiError`. Tests d'API : `src/testing/test-app.ts` (PGlite, `createSignedInUser`). Contrats dans `packages/shared/src/auth.ts` et `api-error.ts`.
+
+Web : Tailwind v4 branché sur les tokens Verre (`apps/web/src/styles/index.css`, couleurs `bg-surface`, `text-muted`, etc. ; `rounded-*`, `backdrop-blur-*` et `font-sans` lisent directement les tokens), thème posé sur `<html data-theme>` d'après le système (`theme.ts`). Composants maison `Button` et `TextField` dans `src/components/ui/` en attendant shadcn/ui (US-06).
 
 ## Git
 

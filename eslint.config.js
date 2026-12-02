@@ -33,8 +33,12 @@ export default defineConfig(
     languageOptions: {
       parserOptions: {
         projectService: {
-          // Vite config is type-checked by apps/web/tsconfig.node.json.
-          allowDefaultProject: ["apps/web/vite.config.ts"],
+          // Vite and Playwright files are type-checked by apps/web/tsconfig.node.json.
+          allowDefaultProject: [
+            "apps/web/vite.config.ts",
+            "apps/web/playwright.config.ts",
+            "apps/web/e2e/*.ts",
+          ],
           defaultProject: "apps/web/tsconfig.node.json",
         },
         tsconfigRootDir: import.meta.dirname,

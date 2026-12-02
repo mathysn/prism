@@ -1,0 +1,115 @@
+@import "tailwindcss";
+/* Verre tokens (light and dark), the single source of colors, radii and blurs.
+   Unlayered, so --radius-*, --blur-* and --font-* override Tailwind's defaults:
+   rounded-md, backdrop-blur-lg or font-sans resolve to the tokens. */
+@import "../../../../design/verre/design-system/tokens.css";
+@import "@fontsource-variable/dm-sans/opsz.css";
+@import "@fontsource/dm-mono/400.css";
+@import "@fontsource/dm-mono/500.css";
+
+/* Dark theme follows the `data-theme` attribute set from the system (theme.ts). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-tint-1: var(--tint-1);
+  --color-tint-2: var(--tint-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hi: var(--accent-hi);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-accent-text: var(--accent-text);
+  --color-accent-ring: var(--accent-ring);
+  --color-accent-on-dark: var(--accent-on-dark);
+  --color-focus: var(--focus);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-glass-fill: var(--glass-fill);
+  --color-glass-line: var(--glass-line);
+  --color-glass-dark: var(--glass-dark);
+  --color-on-glass-dark: var(--on-glass-dark);
+  --color-scrim: var(--scrim);
+  --color-viewer-bg: var(--viewer-bg);
+
+  --ease-verre: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+/* Gradients built on the tokens (same definitions as components/bundle.css). */
+:root,
+[data-theme] {
+  --accent-grad: linear-gradient(
+    160deg,
+    var(--accent-grad-1),
+    var(--accent-grad-2) 50%,
+    var(--accent-grad-3)
+  );
+  --holo:
+    radial-gradient(110% 90% at 0% 0%, var(--holo-1) 0%, transparent 60%),
+    radial-gradient(90% 90% at 100% 0%, var(--holo-2) 0%, transparent 60%),
+    radial-gradient(100% 100% at 90% 100%, var(--holo-3) 0%, transparent 65%),
+    radial-gradient(80% 80% at 0% 100%, var(--holo-4) 0%, transparent 60%),
+    color-mix(in srgb, var(--holo-1) 40%, var(--holo-3));
+}
+
+:root {
+  /* The self-hosted variable font is published as "DM Sans Variable". */
+  --font-sans: "DM Sans Variable", "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media (max-width: 767px) {
+    html {
+      font-size: 15px;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility bg-accent-grad {
+  background: var(--accent-grad);
+}
+
+@utility bg-holo {
+  background: var(--holo);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}

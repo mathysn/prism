@@ -1,12 +1,115 @@
-import { APP_NAME, type HealthResponse } from "@prism/shared";
+import {
+  APP_NAME,
+  AUTH_BASE_PATH,
+  type AuthError,
+  type HealthResponse,
+  type MeResponse,
+  RATE_LIMIT_REMAINING_HEADER,
+  SIGN_IN_MAX_ATTEMPTS,
+  SIGN_IN_WINDOW_SECONDS,
+  type SessionUser,
+  authPaths,
+} from "@prism/shared";
 import { Hono } from "hono";
+import { type Auth, CLIENT_IP_HEADER } from "./auth/auth";
+import type { ClientIpResolver } from "./auth/client-ip";
+import { SlidingWindowLimiter } from "./auth/sign-in-limiter";
+import type { Db } from "./db/client";
+import { ApiError } from "./http/api-error";
 
-export function createApp() {
-  const app = new Hono();
+export interface AppDeps {
+  db: Db;
+  auth: Auth;
+  getClientIp: ClientIpResolver;
+  signInLimiter?: SlidingWindowLimiter;
+}
+
+export interface AppEnv {
+  Variables: {
+    db: Db;
+    user: SessionUser;
+  };
+}
+
+/** Key shared by every client whose IP could not be resolved. */
+const UNKNOWN_IP = "unknown";
+
+export function createApp({
+  db,
+  auth,
+  getClientIp,
+  signInLimiter = new SlidingWindowLimiter({
+    max: SIGN_IN_MAX_ATTEMPTS,
+    windowS: SIGN_IN_WINDOW_SECONDS,
+  }),
+}: AppDeps) {
+  const app = new Hono<AppEnv>();
+
+  app.onError((error, c) => {
+    if (error instanceof ApiError) return c.json(error.body, error.status);
+    console.error("[api]", error);
+    return c.json(
+      new ApiError(500, "internal", "Une erreur inattendue est survenue. Réessaie.").body,
+      500,
+    );
+  });
+
+  app.notFound((c) => c.json(ApiError.notFound("Cette route n'existe pas.").body, 404));
+
+  // --- Public routes ---------------------------------------------------------
 
   app.get("/health", (c) =>
     c.json({ status: "ok", service: `${APP_NAME} api` } satisfies HealthResponse),
   );
 
+  // Better Auth: sign-in, sign-out, get-session. Sign-up is disabled.
+  app.on(["GET", "POST"], `${AUTH_BASE_PATH}/*`, async (c) => {
+    const ip = getClientIp(c);
+    const headers = new Headers(c.req.raw.headers);
+    headers.delete(CLIENT_IP_HEADER);
+    if (ip) headers.set(CLIENT_IP_HEADER, ip);
+
+    let remaining: number | undefined;
+    if (c.req.method === "POST" && c.req.path === authPaths.signIn) {
+      const decision = signInLimiter.hit(ip ?? UNKNOWN_IP);
+      if (!decision.allowed) {
+        const body: AuthError = {
+          code: "TOO_MANY_ATTEMPTS",
+          message: "Trop de tentatives de connexion. Réessaie dans une minute.",
+        };
+        return c.json(body, 429, {
+          "Retry-After": String(decision.retryAfterS),
+          [RATE_LIMIT_REMAINING_HEADER]: "0",
+        });
+      }
+      remaining = decision.remaining;
+    }
+
+    const response = await auth.handler(new Request(c.req.raw, { headers }));
+    if (remaining === undefined) return response;
+    const withRemaining = new Response(response.body, response);
+    withRemaining.headers.set(RATE_LIMIT_REMAINING_HEADER, String(remaining));
+    return withRemaining;
+  });
+
+  // --- Everything below requires a session -----------------------------------
+
+  app.use("*", async (c, next) => {
+    const { headers, response: session } = await auth.api.getSession({
+      headers: c.req.raw.headers,
+      returnHeaders: true,
+    });
+    if (!session) throw ApiError.unauthorized();
+    c.set("db", db);
+    c.set("user", { id: session.user.id, name: session.user.name, email: session.user.email });
+    await next();
+    // Sliding expiration: forward the refreshed cookie when Better Auth renews it.
+    for (const cookie of headers.getSetCookie()) c.header("Set-Cookie", cookie, { append: true });
+  });
+
+  app.get("/me", (c) => c.json({ user: c.var.user } satisfies MeResponse));
+
   return app;
 }
+
+export type App = ReturnType<typeof createApp>;

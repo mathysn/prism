@@ -33,9 +33,9 @@ export const variantKind = pgEnum("variant_kind", variantKinds);
 export const uploadStatus = pgEnum("upload_status", uploadStatuses);
 
 /**
- * Accounts. Column set matches Better Auth's core `user` model (plural table
- * name, `usePlural: true` in the Drizzle adapter); sessions, accounts and
- * verifications are added with authentication (US-05).
+ * Users. Column set matches Better Auth's core `user` model (plural table
+ * names, `usePlural: true` in the Drizzle adapter). Accounts are created with
+ * `pnpm user:create`: there is no public sign-up.
  */
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
@@ -46,6 +46,64 @@ export const users = pgTable("users", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/** Better Auth sessions: the httpOnly cookie carries the signed `token`. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    token: text("token").notNull().unique(),
+    expiresAt: timestamptz("expires_at").notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("sessions_user_id_idx").on(t.userId)],
+);
+
+/**
+ * Better Auth accounts: one `credential` row per user holds the password
+ * hash (scrypt). OAuth columns stay empty, kept for Better Auth's model.
+ */
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    password: text("password"),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamptz("access_token_expires_at"),
+    refreshTokenExpiresAt: timestamptz("refresh_token_expires_at"),
+    scope: text("scope"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("accounts_user_id_idx").on(t.userId)],
+);
+
+/** Better Auth one-time tokens (password reset, email checks). */
+export const verifications = pgTable(
+  "verifications",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamptz("expires_at").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("verifications_identifier_idx").on(t.identifier)],
+);
 
 /**
  * Folder tree. Each user has one implicit root (`parent_id` null).
@@ -154,6 +212,7 @@ export const uploadSessions = pgTable(
 );
 
 export type User = typeof users.$inferSelect;
+export type Session = typeof sessions.$inferSelect;
 export type Folder = typeof folders.$inferSelect;
 export type NewFolder = typeof folders.$inferInsert;
 export type Media = typeof media.$inferSelect;
