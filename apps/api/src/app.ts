@@ -7,7 +7,6 @@ import {
   RATE_LIMIT_REMAINING_HEADER,
   SIGN_IN_MAX_ATTEMPTS,
   SIGN_IN_WINDOW_SECONDS,
-  type SessionUser,
   authPaths,
 } from "@prism/shared";
 import { Hono } from "hono";
@@ -15,7 +14,9 @@ import { type Auth, CLIENT_IP_HEADER } from "./auth/auth";
 import type { ClientIpResolver } from "./auth/client-ip";
 import { SlidingWindowLimiter } from "./auth/sign-in-limiter";
 import type { Db } from "./db/client";
+import { folderRoutes } from "./folders/folder-routes";
 import { ApiError } from "./http/api-error";
+import type { AppEnv } from "./http/app-env";
 
 export interface AppDeps {
   db: Db;
@@ -24,12 +25,7 @@ export interface AppDeps {
   signInLimiter?: SlidingWindowLimiter;
 }
 
-export interface AppEnv {
-  Variables: {
-    db: Db;
-    user: SessionUser;
-  };
-}
+export type { AppEnv } from "./http/app-env";
 
 /** Key shared by every client whose IP could not be resolved. */
 const UNKNOWN_IP = "unknown";
@@ -108,6 +104,7 @@ export function createApp({
   });
 
   app.get("/me", (c) => c.json({ user: c.var.user } satisfies MeResponse));
+  app.route("/folders", folderRoutes);
 
   return app;
 }

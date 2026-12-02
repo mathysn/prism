@@ -102,6 +102,11 @@ Coquille (US-06), dans `apps/web/src` :
 - Thème : `theme/theme.ts` (système par défaut, choix gardé dans `localStorage` `prism.theme`, aussi lu par `index.html`), `useTheme()`. Motion via `motion/react`, `MotionConfig reducedMotion="user"` ; durées 150/200/300 ms.
 - PWA : `public/manifest.webmanifest` et `public/icons/`.
 
+Dossiers (US-07) :
+- API : `GET /folders/:id` (`src/folders/`), `root` désigne la racine de l'utilisateur (créée au premier appel). Réponse `folderDetailSchema` : dossier et sous-dossiers avec `childCount` / `mediaCount` directs, fil d'Ariane depuis la racine ; sous-dossiers triés par `compareFolderNames` (tri naturel, partagé front/back).
+- Web (`features/folders/`) : `/` = racine, `/f/:folderId` = autre dossier (`/f/<idRacine>` renvoie vers `/`). La racine s'affiche « Mes photos » quel que soit son nom stocké (`ROOT_LABEL`). Requêtes `folderKeys.detail(id)`. Grille de cartes parcourable aux flèches (`useGridNavigation`, un seul élément dans l'ordre de tabulation).
+- Fil d'Ariane (`shell/breadcrumb.tsx`) : replie les niveaux du milieu derrière un menu « … » tant qu'il déborde (mesuré, pas de seuil fixe) ; sur mobile, affiché sous la barre du haut dès 3 niveaux.
+
 ## Git
 
 - Une branche par story : `us/NN-slug`. Commits en Conventional Commits : `feat(us-NN): …`.

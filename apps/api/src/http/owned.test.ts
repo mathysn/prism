@@ -6,9 +6,10 @@ import { createTestApp } from "../testing/test-app";
 import { requireOwnedFolder, requireOwnedMedia } from "./owned";
 
 /**
- * A user can never read another user's folder or media. The folder and media
- * routes arrive with US-07 and US-16/17; they must use these guards, which
- * this test exercises behind the real session middleware.
+ * A user can never read another user's folder or media. Every route by id
+ * must use these guards, which this test exercises behind the real session
+ * middleware; the folder routes add their own cases (folder-routes.test.ts),
+ * the media routes (US-16/17) will too.
  */
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;

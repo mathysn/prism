@@ -3,6 +3,69 @@ import type { Page } from "@playwright/test";
 export const user = { id: "u1", name: "Mathys Nourry", email: "mathys@exemple.fr" };
 export const password = "un mot de passe solide";
 
+/** Demo tree of the mocked API, siblings already in natural name order. */
+export const tree = {
+  root: { id: "00000000-0000-4000-8000-000000000000", name: "Dossiers", parent: null, media: 0 },
+  deux: { id: "00000000-0000-4000-8000-000000000002", name: "2", parent: "root", media: 12 },
+  dix: { id: "00000000-0000-4000-8000-000000000010", name: "10", parent: "root", media: 0 },
+  famille: {
+    id: "00000000-0000-4000-8000-0000000000fa",
+    name: "Famille",
+    parent: "root",
+    media: 3,
+  },
+  vacances: {
+    id: "00000000-0000-4000-8000-0000000000a0",
+    name: "Vacances",
+    parent: "root",
+    media: 0,
+  },
+  annee: { id: "00000000-0000-4000-8000-0000000000a1", name: "2025", parent: "vacances", media: 0 },
+  japon: {
+    id: "00000000-0000-4000-8000-0000000000a2",
+    name: "Japon, printemps des cerisiers",
+    parent: "annee",
+    media: 248,
+  },
+  kyoto: { id: "00000000-0000-4000-8000-0000000000a3", name: "Kyoto", parent: "japon", media: 86 },
+  osaka: {
+    id: "00000000-0000-4000-8000-0000000000a4",
+    name: "Osaka et la baie",
+    parent: "japon",
+    media: 0,
+  },
+} as const;
+
+type FolderKey = keyof typeof tree;
+const folderKeys = Object.keys(tree) as FolderKey[];
+const at = "2026-12-02T10:00:00.000Z";
+
+function summary(key: FolderKey) {
+  const node = tree[key];
+  return {
+    id: node.id,
+    parentId: node.parent ? tree[node.parent].id : null,
+    name: node.name,
+    createdAt: at,
+    updatedAt: at,
+    childCount: folderKeys.filter((other) => tree[other].parent === key).length,
+    mediaCount: node.media,
+  };
+}
+
+/** Body of GET /folders/:id for a folder of the demo tree. */
+export function folderDetail(key: FolderKey) {
+  const breadcrumb = [];
+  for (let current: FolderKey | null = key; current; current = tree[current].parent) {
+    breadcrumb.unshift({ id: tree[current].id, name: tree[current].name });
+  }
+  return {
+    folder: summary(key),
+    breadcrumb,
+    children: folderKeys.filter((other) => tree[other].parent === key).map(summary),
+  };
+}
+
 export interface MockApiOptions {
   /** Start with a session cookie. */
   signedIn?: boolean;
@@ -48,6 +111,24 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
       headers,
       json: { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" },
     });
+  });
+
+  await page.route(/\/api\/folders\/[^/]+$/, (route) => {
+    if (!signedIn) {
+      return route.fulfill({
+        status: 401,
+        json: { error: "unauthorized", message: "Connecte-toi pour continuer." },
+      });
+    }
+    const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/").pop() ?? "");
+    const key = id === "root" ? "root" : folderKeys.find((other) => tree[other].id === id);
+    if (!key) {
+      return route.fulfill({
+        status: 404,
+        json: { error: "not_found", message: "Ce dossier est introuvable." },
+      });
+    }
+    return route.fulfill({ json: folderDetail(key) });
   });
 
   await page.route("/api/auth/sign-out", (route) => {

@@ -16,7 +16,7 @@ export function TopBar({ meta }: { meta: PageMeta | null }) {
 
   return (
     <header className="sticky top-0 z-40 flex h-[60px] flex-none items-center gap-3 bg-glass-fill px-4 shadow-[inset_0_-1px_0_var(--glass-line)] backdrop-blur-lg backdrop-saturate-150 max-md:h-[52px] max-md:gap-1.5 max-md:px-2 lg:px-6">
-      <Breadcrumb crumbs={crumbs} className="max-md:hidden" />
+      <Breadcrumb crumbs={crumbs} className="flex-1 max-md:hidden" />
 
       <div className="flex min-w-0 flex-1 items-center gap-1.5 md:hidden">
         {parent ? (
@@ -38,7 +38,6 @@ export function TopBar({ meta }: { meta: PageMeta | null }) {
         </div>
       </div>
 
-      <span className="flex-1 max-md:hidden" />
       <ImportButton className="max-md:hidden" />
       <div className="max-md:hidden">
         <UserMenu />

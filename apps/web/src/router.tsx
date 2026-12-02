@@ -1,8 +1,8 @@
 import { type RouteObject, createBrowserRouter } from "react-router";
+import { FolderPage } from "./features/folders/folder-page";
 import { LoginRoute } from "./features/auth/login-route";
 import { SIGN_IN_PATH } from "./features/auth/redirect";
 import { RequireSession } from "./features/auth/require-session";
-import { HomePage } from "./pages/home-page";
 import { NotFoundPage } from "./pages/not-found-page";
 import { RouteErrorPage } from "./pages/route-error-page";
 import { AppShell } from "./shell/app-shell";
@@ -22,7 +22,8 @@ export const routes: RouteObject[] = [
           {
             element: <AppShell />,
             children: [
-              { index: true, element: <HomePage /> },
+              { index: true, element: <FolderPage /> },
+              { path: "f/:folderId", element: <FolderPage /> },
               { path: "*", element: <NotFoundPage /> },
             ],
           },

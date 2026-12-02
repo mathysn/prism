@@ -46,7 +46,7 @@ test.describe("protected routes", () => {
     await expect(page.getByText("Le serveur a rencontré une erreur.")).toBeVisible();
     api.setApiDown(false);
     await page.getByRole("button", { name: "Réessayer" }).click();
-    await expect(page.getByRole("heading", { name: "Tes dossiers arrivent ici" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Vacances,/ })).toBeVisible();
   });
 });
 
@@ -182,7 +182,7 @@ test.describe("motion", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/nulle-part");
     await page.getByRole("link", { name: "Retour à mes photos", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Tes dossiers arrivent ici" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Vacances,/ })).toBeVisible();
     const content = page.locator("#contenu > div");
     const style = await content.evaluate((element) => {
       const computed = getComputedStyle(element);
