@@ -93,7 +93,14 @@ pnpm --filter @prism/web test:e2e            # parcours Playwright (API simulée
 
 Better Auth dans `apps/api/src/auth/auth.ts` (tables `sessions`, `accounts`, `verifications`, `usePlural`), monté sur `/auth/*` ; cookie `__Secure-…session_token` httpOnly, Secure, SameSite=Lax, 30 jours glissants. Connexion limitée à 5 essais par minute et par IP (`sign-in-limiter.ts`, en-tête `X-RateLimit-Remaining`) ; l'IP vient du socket, ou de `CLIENT_IP_HEADER` derrière un proxy. Toute route déclarée après le middleware de session dans `app.ts` renvoie 401 sans session (`/health` et `/auth/*` exceptées) ; l'utilisateur est dans `c.var.user`. Chaque lecture ou écriture d'un dossier ou d'un média par id passe par `requireOwnedFolder` / `requireOwnedMedia` (`src/http/owned.ts`) : 404 pour un id inconnu, mal formé ou d'un autre compte. Erreurs `{ error, message }` via `ApiError`. Tests d'API : `src/testing/test-app.ts` (PGlite, `createSignedInUser`). Contrats dans `packages/shared/src/auth.ts` et `api-error.ts`.
 
-Web : Tailwind v4 branché sur les tokens Verre (`apps/web/src/styles/index.css`, couleurs `bg-surface`, `text-muted`, etc. ; `rounded-*`, `backdrop-blur-*` et `font-sans` lisent directement les tokens), thème posé sur `<html data-theme>` d'après le système (`theme.ts`). Composants maison `Button` et `TextField` dans `src/components/ui/` en attendant shadcn/ui (US-06).
+Web : Tailwind v4 branché sur les tokens Verre (`apps/web/src/styles/index.css`, couleurs `bg-surface`, `text-muted`, etc. ; `rounded-*`, `backdrop-blur-*` et `font-sans` lisent directement les tokens ; racine à 16 px, texte à 14 px sur `body`).
+
+Coquille (US-06), dans `apps/web/src` :
+- Routes dans `router.tsx` (React Router 8, mode données) : `/connexion` publique, tout le reste derrière `RequireSession` puis `AppShell`. Une page déclare son titre et son fil d'Ariane avec `usePageMeta({ title, crumbs })` (`shell/page-meta.tsx`).
+- Appels API : `apiFetch(path, { schema })` (`lib/api-client.ts`) avec un schéma de `@prism/shared` ; erreurs `ApiRequestError`. TanStack Query (`lib/query-client.ts`) : nouvelles tentatives sur réseau/5xx seulement, un 401 renvoie à la connexion. Afficher une requête avec `QueryView` (`components/states/`), qui gère chargement, erreur et vide.
+- Composants shadcn/ui restylés Verre dans `components/ui/` (`Button`, `TextField`, `DropdownMenu`, `Tooltip`, `Sheet`, `Skeleton`) ; `components.json` et l'alias `@/` pour `pnpm dlx shadcn add`. `cn` = clsx + tailwind-merge.
+- Thème : `theme/theme.ts` (système par défaut, choix gardé dans `localStorage` `prism.theme`, aussi lu par `index.html`), `useTheme()`. Motion via `motion/react`, `MotionConfig reducedMotion="user"` ; durées 150/200/300 ms.
+- PWA : `public/manifest.webmanifest` et `public/icons/`.
 
 ## Git
 

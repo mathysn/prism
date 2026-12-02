@@ -183,4 +183,4 @@ Les trois premières changent l'architecture.
 - [ ] Import depuis Google Photos (Takeout) : V1, plus tard ou jamais ?
 - [ ] Photos Live / Motion Photos : gérer ou ignorer ?
 - [ ] Supprimer un dossier non vide en V1, avant la corbeille : interdit ou définitif avec confirmation ?
-- [ ] Thème : sombre par défaut, clair ou suivi du système ?
+- [x] Thème : suivi du système, avec un choix Système / Clair / Sombre dans le menu du compte (US-06).

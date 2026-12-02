@@ -6,7 +6,7 @@ import {
   authPaths,
   meResponseSchema,
 } from "@prism/shared";
-import { apiUrl } from "../../lib/api";
+import { ApiRequestError, NETWORK_ERROR_MESSAGE, apiFetch, apiUrl } from "../../lib/api-client";
 
 export type SignInResult =
   | { ok: true }
@@ -21,12 +21,15 @@ function headerNumber(response: Response, name: string): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
-/** The signed-in user, or null without a valid session. Throws on a server failure. */
+/** The signed-in user, or null without a valid session. Throws an `ApiRequestError` otherwise. */
 export async function fetchSessionUser(signal?: AbortSignal): Promise<SessionUser | null> {
-  const response = await fetch(apiUrl("/me"), { signal, headers: { Accept: "application/json" } });
-  if (response.status === 401) return null;
-  if (!response.ok) throw new Error(`GET /me failed: ${response.status}`);
-  return meResponseSchema.parse(await response.json()).user;
+  try {
+    const { user } = await apiFetch("/me", { schema: meResponseSchema, signal });
+    return user;
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.isUnauthorized) return null;
+    throw error;
+  }
 }
 
 export async function signIn(input: SignInInput): Promise<SignInResult> {
@@ -61,6 +64,13 @@ export async function signIn(input: SignInInput): Promise<SignInResult> {
 }
 
 export async function signOut(): Promise<void> {
-  const response = await fetch(apiUrl(authPaths.signOut), { method: "POST" });
-  if (!response.ok) throw new Error(`Sign-out failed: ${response.status}`);
+  let response: Response;
+  try {
+    response = await fetch(apiUrl(authPaths.signOut), { method: "POST" });
+  } catch (error) {
+    throw new ApiRequestError("network", NETWORK_ERROR_MESSAGE, null, null, { cause: error });
+  }
+  if (!response.ok) {
+    throw new ApiRequestError("http", "La déconnexion a échoué. Réessaie.", response.status);
+  }
 }

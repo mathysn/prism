@@ -3,7 +3,9 @@
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
-    "types": ["vite/client"]
+    "types": ["vite/client"],
+    // Alias used by components added with the shadcn CLI (components.json).
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "vitest.config.ts"]
 }
