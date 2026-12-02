@@ -16,7 +16,7 @@ test("signs in, then signs out from the account menu", async ({ page, isMobile }
   await submit(page).click();
 
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name: "Tes dossiers arrivent ici" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Vacances,/ })).toBeVisible();
   const account = await openAccount(page, isMobile);
   await expect(account).toContainText(user.email);
   await account.getByRole(isMobile ? "button" : "menuitem", { name: "Se déconnecter" }).click();

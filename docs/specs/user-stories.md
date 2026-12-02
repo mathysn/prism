@@ -21,7 +21,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-04 | Schémas partagés front / back | V1 | Socle | US-01 | Fait |
 | US-05 | Se connecter | V1 | F1 | US-03, US-04 | Fait |
 | US-06 | Coquille de l'interface | V1 | Socle | US-05 | Fait |
-| US-07 | Naviguer dans les dossiers | V1 | F2 | US-06 | À faire |
+| US-07 | Naviguer dans les dossiers | V1 | F2 | US-06 | Fait |
 | US-08 | Créer un dossier | V1 | F2 | US-07 | À faire |
 | US-09 | Renommer un dossier | V1 | F2 | US-07 | À faire |
 | US-10 | Uploader des fichiers | V1 | F3 | US-07 | À faire |
@@ -184,16 +184,26 @@ Notes de réalisation :
 ## V1 : dossiers
 
 ### US-07 — Naviguer dans les dossiers
-- **Statut** : À faire · **Réf.** : F2 · **Dépend de** : US-06
+- **Statut** : Fait · **Réf.** : F2 · **Dépend de** : US-06
 
 **En tant que** propriétaire, **je veux** parcourir mes dossiers et sous-dossiers **afin de** retrouver mes médias comme sur mon disque.
 
 Critères d'acceptation :
-- [ ] `GET /folders/:id` renvoie le dossier, son fil d'Ariane et ses sous-dossiers ; `root` désigne la racine de l'utilisateur.
-- [ ] L'URL reflète le dossier courant (`/f/:folderId`) ; un lien direct ouvre le bon dossier ; précédent / suivant du navigateur fonctionnent.
-- [ ] Fil d'Ariane cliquable, tronqué au milieu avec menu sur mobile quand il est trop long.
-- [ ] Les sous-dossiers s'affichent avant les médias, triés par nom (tri naturel : « 2 » avant « 10 »).
-- [ ] État vide explicite avec appel à l'action « Importer » ou « Nouveau dossier ».
+- [x] `GET /folders/:id` renvoie le dossier, son fil d'Ariane et ses sous-dossiers ; `root` désigne la racine de l'utilisateur.
+- [x] L'URL reflète le dossier courant (`/f/:folderId`) ; un lien direct ouvre le bon dossier ; précédent / suivant du navigateur fonctionnent.
+- [x] Fil d'Ariane cliquable, tronqué au milieu avec menu sur mobile quand il est trop long.
+- [x] Les sous-dossiers s'affichent avant les médias, triés par nom (tri naturel : « 2 » avant « 10 »).
+- [x] État vide explicite avec appel à l'action « Importer » ou « Nouveau dossier ».
+
+Notes de réalisation :
+- API : `GET /folders/:id` (`apps/api/src/folders/`) passe par `requireOwnedFolder` (404 pour un id inconnu, mal formé ou d'un autre compte) ; `root` renvoie la racine de l'utilisateur, créée au premier appel. Le contrat `folderDetailSchema` gagne `childCount` et `mediaCount` (contenu direct) sur le dossier et chaque sous-dossier, pour le compteur des cartes et l'état vide ; comptés en deux requêtes groupées.
+- Tri naturel : `compareFolderNames` dans `packages/shared` (`Intl.Collator` fr, numérique, insensible à la casse et aux accents, départage stable), appliqué par l'API et réutilisable par le front (insertion optimiste en US-08). Alternative : collation ICU de PostgreSQL (`und-u-kn-true`), écartée car PGlite ne la gère pas en test.
+- Adresses : `/` pour la racine, `/f/:folderId` pour les autres ; `/f/<idRacine>` redirige vers `/`. Dossier inconnu : « Ce dossier est introuvable » et lien de retour. Pendant le chargement d'un sous-dossier, titre et fil d'Ariane viennent du cache du parent, sans clignotement. La racine s'affiche « Mes photos » quel que soit son nom stocké (« Dossiers »).
+- Fil d'Ariane : les niveaux du milieu se replient un par un derrière un bouton « … » (menu des dossiers masqués) tant que le chemin déborde, la racine et le dossier courant restant visibles ; recalculé au redimensionnement. Sur mobile, la barre du haut garde le retour au parent et le titre (maquette M-Dossier), et le fil d'Ariane s'affiche dessous dès 3 niveaux.
+- Cartes de dossier : variante `--empty` de FolderCard (fond teinté, icône dossier, nom, compteur) pour tous les dossiers en attendant les miniatures ; la couverture par la dernière photo viendra avec la grille (US-16). Grille 2 / 4 / 5 / 6 colonnes (mobile, tablette, 1024 px, 1280 px : 6 colonnes dès 1024 px rendaient les noms illisibles à côté de la barre latérale). Grille parcourable aux flèches, Début et Fin, un seul élément dans l'ordre de tabulation.
+- Médias : la section « Photos et vidéos » n'affiche pour l'instant que le nombre d'éléments, la grille arrive en US-16. Les « Importer » et « Nouveau dossier » de l'état vide sont désactivés avec une explication jusqu'à US-10 et US-08.
+- Hors périmètre, notés pour plus tard : l'arborescence des dossiers dans la barre latérale (maquette DSidebar), le tri Date / Nom et le bouton Partager de l'en-tête de dossier (US-16, US-25), le compteur de la barre latérale.
+- Tests : 11 tests d'API (racine, fil d'Ariane, tri naturel, compteurs, cloisonnement entre comptes, ids invalides), 25 tests unitaires web (libellés, repli du fil d'Ariane, navigation aux flèches, rendu des routes), 11 parcours Playwright joués sur desktop et mobile (ordre naturel, adresse et historique, lien direct et rechargement, racine unique, état vide, dossier introuvable, fil d'Ariane replié et son menu à 800 et 360 px, flèches). Vérification visuelle à 1440, 800 et 360 px en clair et en sombre ; pas de vérification sur la vraie pile (pas de Docker dans l'environnement), l'API étant testée sur PGlite.
 
 ### US-08 — Créer un dossier
 - **Statut** : À faire · **Réf.** : F2 · **Dépend de** : US-07

@@ -1,4 +1,4 @@
-import { NavLink } from "react-router";
+import { Link, useLocation } from "react-router";
 import { Brand } from "../components/brand";
 import { Tooltip } from "../components/ui/tooltip";
 import { cn } from "../lib/cn";
@@ -9,6 +9,7 @@ import { navItems } from "./nav-items";
  * (768 to 1023 px), absent on mobile where the TabBar takes over.
  */
 export function Sidebar() {
+  const { pathname } = useLocation();
   return (
     <aside
       aria-label="Barre latérale"
@@ -18,12 +19,11 @@ export function Sidebar() {
         <Brand labelClassName="max-lg:sr-only" />
       </div>
       <nav aria-label="Navigation principale" className="flex flex-col gap-0.5 pt-2">
-        {navItems.map(({ to, label, icon: Icon }) => (
-          // String className: the tooltip's Slot cannot merge NavLink's function form.
+        {navItems.map(({ to, label, icon: Icon, isCurrent = (path) => path === to }) => (
           <Tooltip key={to} label={label} side="right" contentClassName="lg:hidden">
-            <NavLink
+            <Link
               to={to}
-              end
+              aria-current={isCurrent(pathname) ? "page" : undefined}
               className={cn(
                 "flex h-9 items-center gap-2.5 overflow-hidden rounded-sm px-2.5 text-[13.5px] leading-none font-medium whitespace-nowrap text-fg hover:bg-tint-1 max-lg:justify-center",
                 "[&_svg]:size-4 [&_svg]:flex-none [&_svg]:text-muted",
@@ -33,7 +33,7 @@ export function Sidebar() {
             >
               <Icon aria-hidden="true" />
               <span className="max-lg:sr-only">{label}</span>
-            </NavLink>
+            </Link>
           </Tooltip>
         ))}
       </nav>

@@ -1,9 +1,13 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useLocation, useOutlet } from "react-router";
+import { Breadcrumb } from "./breadcrumb";
 import { PageMetaProvider, useCurrentPageMeta } from "./page-meta";
 import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 import { TopBar } from "./top-bar";
+
+/** Levels from which mobile shows the breadcrumb under the top bar (root › … › parent › folder). */
+const MOBILE_CRUMBS_FROM = 3;
 
 /** Fade of a page that appears, on the Verre curve (200 ms). */
 const pageTransition = { duration: 0.2, ease: [0.3, 0.7, 0.2, 1] } as const;
@@ -32,6 +36,10 @@ function ShellLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar meta={meta} />
+        {/* Mobile: the top bar only names the parent, so deep paths get their breadcrumb here. */}
+        {meta?.crumbs && meta.crumbs.length >= MOBILE_CRUMBS_FROM ? (
+          <Breadcrumb crumbs={meta.crumbs} className="px-2 pt-2 md:hidden" />
+        ) : null}
         <main
           id="contenu"
           tabIndex={-1}

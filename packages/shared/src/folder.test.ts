@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   FOLDER_NAME_MAX_LENGTH,
+  compareFolderNames,
   createFolderInputSchema,
   folderDetailSchema,
   folderNameSchema,
@@ -94,7 +95,15 @@ describe("folder payloads", () => {
 
 describe("folderDetailSchema", () => {
   const now = new Date("2026-12-01T10:00:00.000Z").toISOString();
-  const folder = { id: childId, parentId: rootId, name: "Été", createdAt: now, updatedAt: now };
+  const folder = {
+    id: childId,
+    parentId: rootId,
+    name: "Été",
+    createdAt: now,
+    updatedAt: now,
+    childCount: 0,
+    mediaCount: 3,
+  };
 
   it("accepts a folder with its breadcrumb and children", () => {
     const detail = {
@@ -121,5 +130,44 @@ describe("folderDetailSchema", () => {
       children: [],
     });
     expect(parsed.folder).not.toHaveProperty("path");
+  });
+
+  it("requires the counts of the cards", () => {
+    const withoutCount: Partial<typeof folder> = { ...folder };
+    delete withoutCount.mediaCount;
+    const detail = { folder, breadcrumb: [{ id: rootId, name: "Mes fichiers" }], children: [] };
+    expect(folderDetailSchema.safeParse({ ...detail, children: [withoutCount] }).success).toBe(
+      false,
+    );
+    expect(
+      folderDetailSchema.safeParse({ ...detail, folder: { ...folder, childCount: -1 } }).success,
+    ).toBe(false);
+  });
+});
+
+describe("compareFolderNames", () => {
+  const sorted = (names: string[]) => [...names].sort(compareFolderNames);
+
+  it("puts 2 before 10", () => {
+    expect(sorted(["10", "2", "1"])).toEqual(["1", "2", "10"]);
+    expect(sorted(["Photo 10", "Photo 9", "Photo 100"])).toEqual([
+      "Photo 9",
+      "Photo 10",
+      "Photo 100",
+    ]);
+  });
+
+  it("ignores case and accents, as on a disk", () => {
+    expect(sorted(["été", "Famille", "Eté 2", "archives"])).toEqual([
+      "archives",
+      "été",
+      "Eté 2",
+      "Famille",
+    ]);
+  });
+
+  it("orders names equal but for case the same way every time", () => {
+    expect(sorted(["Photos", "photos"])).toEqual(sorted(["photos", "Photos"]));
+    expect(compareFolderNames("a", "a")).toBe(0);
   });
 });

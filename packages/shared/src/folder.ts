@@ -69,13 +69,36 @@ export type BreadcrumbItem = z.infer<typeof breadcrumbItemSchema>;
 export const breadcrumbSchema = z.array(breadcrumbItemSchema).min(1);
 export type Breadcrumb = z.infer<typeof breadcrumbSchema>;
 
-/** Response of `GET /folders/:id`: subfolders sorted by name. */
+/** Alias of the signed-in user's root folder in `GET /folders/:id`. */
+export const ROOT_FOLDER_ALIAS = "root";
+
+/** A folder with what its card shows: direct sub-folders and media. */
+export const folderSummarySchema = folderSchema.extend({
+  childCount: z.int().nonnegative(),
+  mediaCount: z.int().nonnegative(),
+});
+export type FolderSummary = z.infer<typeof folderSummarySchema>;
+
+/**
+ * Response of `GET /folders/:id`: the folder, its breadcrumb and its
+ * sub-folders sorted by `compareFolderNames` (natural order).
+ */
 export const folderDetailSchema = z.object({
-  folder: folderSchema,
+  folder: folderSummarySchema,
   breadcrumb: breadcrumbSchema,
-  children: z.array(folderSchema),
+  children: z.array(folderSummarySchema),
 });
 export type FolderDetail = z.infer<typeof folderDetailSchema>;
+
+// Natural order, French rules: "2" before "10", case and accents ignored.
+const naturalCollator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
+// Tie-break for names equal at base level ("photos" and "Photos" can coexist).
+const variantCollator = new Intl.Collator("fr", { numeric: true, sensitivity: "variant" });
+
+/** Order of folders by name: natural ("2" before "10"), case-insensitive, stable. */
+export function compareFolderNames(a: string, b: string): number {
+  return naturalCollator.compare(a, b) || variantCollator.compare(a, b);
+}
 
 /** Body of `POST /folders`. */
 export const createFolderInputSchema = z.object({
