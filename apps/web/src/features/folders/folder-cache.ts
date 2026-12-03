@@ -59,3 +59,24 @@ export function withConfirmedChild(
     children: sortByName(detail.children.map((child) => (child.id === id ? created : child))),
   };
 }
+
+/**
+ * The detail with folder `id` named `name` wherever it shows: the folder
+ * itself, a link of the breadcrumb (any ancestor), or a sub-folder card,
+ * which moves to its new place in natural order. Unchanged when absent.
+ */
+export function withRenamedFolder(detail: FolderDetail, id: string, name: string): FolderDetail {
+  const isSelf = detail.folder.id === id && detail.folder.name !== name;
+  const inBreadcrumb = detail.breadcrumb.some((item) => item.id === id && item.name !== name);
+  const inChildren = detail.children.some((child) => child.id === id && child.name !== name);
+  if (!isSelf && !inBreadcrumb && !inChildren) return detail;
+  return {
+    folder: isSelf ? { ...detail.folder, name } : detail.folder,
+    breadcrumb: inBreadcrumb
+      ? detail.breadcrumb.map((item) => (item.id === id ? { ...item, name } : item))
+      : detail.breadcrumb,
+    children: inChildren
+      ? sortByName(detail.children.map((child) => (child.id === id ? { ...child, name } : child)))
+      : detail.children,
+  };
+}

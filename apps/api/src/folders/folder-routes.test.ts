@@ -8,7 +8,7 @@ import {
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createFolder, ensureRootFolder } from "../db/folders";
-import { type Folder, folders, media } from "../db/schema";
+import { type Folder, folders, media, mediaVariants } from "../db/schema";
 import { createTestApp } from "../testing/test-app";
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -278,5 +278,195 @@ describe("POST /folders", () => {
     }
     const bobFolders = await t.db.select().from(folders).where(eq(folders.ownerId, bob.user.id));
     expect(bobFolders.map((folder) => folder.name)).toEqual([bobRoot.name]);
+  });
+});
+
+describe("PATCH /folders/:id", () => {
+  function patch(id: string, body: unknown, cookie: string | null = alice.cookie) {
+    return t.app.request(`/folders/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        ...(cookie ? { Cookie: cookie } : {}),
+      },
+      body: typeof body === "string" ? body : JSON.stringify(body),
+    });
+  }
+
+  async function expectError(response: Response, status: number, body: ApiErrorBody) {
+    expect(response.status).toBe(status);
+    expect(apiErrorSchema.parse(await response.json())).toEqual(body);
+  }
+
+  async function rowOf(id: string) {
+    const [row] = await t.db.select().from(folders).where(eq(folders.id, id));
+    if (!row) throw new Error(`No folder ${id}`);
+    return row;
+  }
+
+  it("requires a session", async () => {
+    const vacances = await mkdir(alice.root, "Vacances");
+    expect((await patch(vacances.id, { name: "Voyages" }, null)).status).toBe(401);
+  });
+
+  it("renames the folder and answers 200 with it and its counts", async () => {
+    const vacances = await mkdir(alice.root, "Vacances");
+    await mkdir(vacances, "2025");
+    await addMedia(vacances, 2);
+    const response = await patch(vacances.id, { name: "  Voyages " });
+    expect(response.status).toBe(200);
+    const renamed = folderSummarySchema.parse(await response.json());
+    expect(renamed).toMatchObject({
+      id: vacances.id,
+      parentId: alice.root.id,
+      name: "Voyages",
+      childCount: 1,
+      mediaCount: 2,
+    });
+    expect(Date.parse(renamed.updatedAt)).toBeGreaterThanOrEqual(vacances.updatedAt.getTime());
+
+    const root = await getDetail("root");
+    expect(root.children.map((child) => child.name)).toEqual(["Voyages"]);
+  });
+
+  it("keeps the paths of the folder and its descendants, and the breadcrumbs follow", async () => {
+    const vacances = await mkdir(alice.root, "Vacances");
+    const annee = await mkdir(vacances, "2025");
+    const japon = await mkdir(annee, "Japon");
+    const before = await Promise.all([vacances, annee, japon].map((f) => rowOf(f.id)));
+
+    expect((await patch(vacances.id, { name: "Voyages" })).status).toBe(200);
+
+    const after = await Promise.all([vacances, annee, japon].map((f) => rowOf(f.id)));
+    expect(after.map((row) => row.path)).toEqual(before.map((row) => row.path));
+    expect(after.map((row) => row.parentId)).toEqual(before.map((row) => row.parentId));
+    const detail = await getDetail(japon.id);
+    expect(detail.breadcrumb.map((item) => item.name)).toEqual([
+      alice.root.name,
+      "Voyages",
+      "2025",
+      "Japon",
+    ]);
+  });
+
+  it("does not change any S3 key of the media inside", async () => {
+    const vacances = await mkdir(alice.root, "Vacances");
+    const japon = await mkdir(vacances, "Japon");
+    await addMedia(vacances, 1);
+    await addMedia(japon, 2);
+    const items = await t.db.select().from(media);
+    // Keys as the worker writes them (spec: originals/{owner}/{media}/…, derived/{media}/…).
+    await t.db.insert(mediaVariants).values(
+      items.flatMap((item) => [
+        {
+          mediaId: item.id,
+          kind: "thumb" as const,
+          s3Key: `derived/${item.id}/thumb/400.webp`,
+          mime: "image/webp",
+        },
+        {
+          mediaId: item.id,
+          kind: "preview" as const,
+          s3Key: `derived/${item.id}/preview/2048.webp`,
+          mime: "image/webp",
+        },
+      ]),
+    );
+    const snapshot = async () => ({
+      media: await t.db.select().from(media).orderBy(media.id),
+      variants: await t.db
+        .select()
+        .from(mediaVariants)
+        .orderBy(mediaVariants.mediaId, mediaVariants.kind),
+    });
+    const before = await snapshot();
+
+    expect((await patch(vacances.id, { name: "Voyages" })).status).toBe(200);
+    expect((await patch(japon.id, { name: "Kyoto" })).status).toBe(200);
+
+    const after = await snapshot();
+    expect(after).toEqual(before);
+    expect(after.variants).toHaveLength(6);
+  });
+
+  it("allows a change of case only", async () => {
+    const photos = await mkdir(alice.root, "photos");
+    const response = await patch(photos.id, { name: "Photos" });
+    expect(response.status).toBe(200);
+    expect(folderSummarySchema.parse(await response.json()).name).toBe("Photos");
+  });
+
+  it("answers 200 without a change when the name is the same", async () => {
+    const vacances = await mkdir(alice.root, "Vacances");
+    const response = await patch(vacances.id, { name: "Vacances" });
+    expect(response.status).toBe(200);
+    expect((await rowOf(vacances.id)).updatedAt).toEqual(vacances.updatedAt);
+  });
+
+  it.each([
+    ["", "Le nom ne peut pas être vide."],
+    ["   ", "Le nom ne peut pas être vide."],
+    ["a/b", "Le nom ne peut pas contenir de « / »."],
+    ["x".repeat(256), "Le nom ne peut pas dépasser 255 caractères."],
+    ["tab\there", "Le nom contient un caractère invisible."],
+  ])("refuses the name %j with 400 and the shared message", async (name, message) => {
+    const vacances = await mkdir(alice.root, "Vacances");
+    await expectError(await patch(vacances.id, { name }), 400, {
+      error: "bad_request",
+      message,
+    });
+    expect((await rowOf(vacances.id)).name).toBe("Vacances");
+  });
+
+  it.each([
+    ["no JSON", "{oops"],
+    ["no name", {}],
+    ["a name that is not text", { name: 42 }],
+  ])("answers 400 for %s", async (_label, body) => {
+    const vacances = await mkdir(alice.root, "Vacances");
+    await expectError(await patch(vacances.id, body), 400, {
+      error: "bad_request",
+      message: "La requête est invalide.",
+    });
+  });
+
+  it("answers 409 when a sibling already has the name, and keeps the old one", async () => {
+    await mkdir(alice.root, "Tokyo");
+    const kyoto = await mkdir(alice.root, "Kyoto");
+    await expectError(await patch(kyoto.id, { name: " Tokyo " }), 409, {
+      error: "conflict",
+      message: "Un dossier « Tokyo » existe déjà ici.",
+    });
+    expect((await rowOf(kyoto.id)).name).toBe("Kyoto");
+  });
+
+  it("allows a name used in another parent", async () => {
+    const kyoto = await mkdir(alice.root, "Kyoto");
+    await mkdir(kyoto, "Photos");
+    const autres = await mkdir(alice.root, "Autres");
+    expect((await patch(autres.id, { name: "Photos" })).status).toBe(200);
+  });
+
+  it("refuses to rename the root, by alias or by id", async () => {
+    for (const id of ["root", alice.root.id]) {
+      await expectError(await patch(id, { name: "Racine" }), 400, {
+        error: "bad_request",
+        message: "« Mes photos » ne peut pas être renommé.",
+      });
+    }
+    expect((await rowOf(alice.root.id)).name).toBe(alice.root.name);
+  });
+
+  it("answers 404 for a folder that is unknown, malformed or another user's", async () => {
+    const bob = await t.createSignedInUser({ email: "bob@exemple.fr" });
+    const bobRoot = await ensureRootFolder(t.db, bob.user.id);
+    const bobFolder = await mkdir(bobRoot, "Privé", bob.user.id);
+    for (const id of [bobFolder.id, "00000000-0000-4000-8000-000000000000", "oops"]) {
+      await expectError(await patch(id, { name: "Intrus" }), 404, {
+        error: "not_found",
+        message: "Ce dossier est introuvable.",
+      });
+    }
+    expect((await rowOf(bobFolder.id)).name).toBe("Privé");
   });
 });

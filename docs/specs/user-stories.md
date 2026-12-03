@@ -23,7 +23,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-06 | Coquille de l'interface | V1 | Socle | US-05 | Fait |
 | US-07 | Naviguer dans les dossiers | V1 | F2 | US-06 | Fait |
 | US-08 | Créer un dossier | V1 | F2 | US-07 | Fait |
-| US-09 | Renommer un dossier | V1 | F2 | US-07 | À faire |
+| US-09 | Renommer un dossier | V1 | F2 | US-07 | Fait |
 | US-10 | Uploader des fichiers | V1 | F3 | US-07 | À faire |
 | US-11 | Uploader un dossier entier | V1 | F3 | US-08, US-10 | À faire |
 | US-12 | Reprendre un upload interrompu | V1 | F3 | US-10 | À faire |
@@ -225,15 +225,22 @@ Notes de réalisation :
 - Tests : 15 tests d'API (création, profondeur, normalisation, 5 noms refusés, 4 corps invalides, 409, même nom dans un autre parent, parent d'un autre compte), 15 tests unitaires web (cache optimiste, contrôle du nom, contexte, mutation avec succès, 409 et coupure réseau), 6 parcours Playwright joués sur desktop et mobile (création optimiste puis lien, Échap et Annuler, erreurs dans le champ, refus serveur et réseau avec toast, état vide, touche `N`). Vérification visuelle à 1440 et sur Pixel 7, clair et sombre.
 
 ### US-09 — Renommer un dossier
-- **Statut** : À faire · **Réf.** : F2 · **Dépend de** : US-07
+- **Statut** : Fait · **Réf.** : F2 · **Dépend de** : US-07
 
 **En tant que** propriétaire, **je veux** renommer un dossier **afin de** corriger ou clarifier son nom.
 
 Critères d'acceptation :
-- [ ] `PATCH /folders/:id` met à jour le nom et, dans la même transaction, le `path` du dossier et de tous ses descendants.
-- [ ] Renommage depuis le menu contextuel du dossier et via `F2` ; mêmes règles de validation et de conflit que la création.
-- [ ] Les clés S3 ne changent pas (test qui le vérifie).
-- [ ] La racine ne peut pas être renommée.
+- [x] `PATCH /folders/:id` met à jour le nom et, dans la même transaction, le `path` du dossier et de tous ses descendants.
+- [x] Renommage depuis le menu contextuel du dossier et via `F2` ; mêmes règles de validation et de conflit que la création.
+- [x] Les clés S3 ne changent pas (test qui le vérifie).
+- [x] La racine ne peut pas être renommée.
+
+Notes de réalisation :
+- `folders.path` est fait d'ids d'ancêtres (US-03) : renommer ne change aucun `path`. La transaction verrouille la ligne et n'écrit que `name` et `updated_at` ; un test vérifie que les `path` du dossier et de ses descendants restent identiques et que le fil d'Ariane suit.
+- Réponses : 200 avec le dossier et ses compteurs (`folderSummarySchema`), 400 (règles du nom partagées, ou racine par id ou par alias `root` : « « Mes photos » ne peut pas être renommé. »), 404 (inconnu ou autre compte), 409 « Un dossier « X » existe déjà ici. ». Même nom : 200 sans écriture ; changer seulement la casse est permis (unicité sensible à la casse, comme la création). Alternative pour la racine : un 403 avec un nouveau code `forbidden`.
+- Front : clic droit sur une carte (menu contextuel), bouton « … » en haut à droite de la carte (au survol ou au focus à la souris, toujours visible au doigt, Sheet sur mobile), `F2` sur la carte qui a le focus (Maj+F10 ouvre aussi le menu). Sur mobile, « Renommer » est aussi dans les actions du dossier courant (maquette M-Actions), sauf à la racine. Dialogue commun avec la création (`FolderNameDialog`), nom actuel présélectionné.
+- Mise à jour optimiste dans tout le cache (carte replacée dans l'ordre naturel, titre, fils d'Ariane des dossiers en dessous), ancien nom remis + toast si refus ; le cache n'est rechargé qu'à la fin de la dernière création ou du dernier renommage.
+- Pas encore de façon de renommer le dossier courant sur desktop (il se renomme depuis son parent) ; à prévoir avec l'en-tête de dossier (US-16) ou l'arborescence de la barre latérale.
 
 ---
 

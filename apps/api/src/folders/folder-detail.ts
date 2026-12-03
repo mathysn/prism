@@ -47,6 +47,16 @@ export function toFolderSummary(
   };
 }
 
+/** One folder with its direct contents counted (answer of `PATCH /folders/:id`). */
+export async function getFolderSummary(
+  db: Db,
+  ownerId: string,
+  folder: Folder,
+): Promise<FolderSummary> {
+  const summarize = await countContents(db, ownerId, [folder.id]);
+  return summarize(folder);
+}
+
 /** Ancestors of the folder, root first, then the folder itself. */
 async function breadcrumbOf(db: Db, ownerId: string, folder: Folder): Promise<BreadcrumbItem[]> {
   const ids = ancestorIds(folder.path);

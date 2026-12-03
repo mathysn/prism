@@ -1,4 +1,4 @@
-import { type FolderDetail, ROOT_FOLDER_ALIAS } from "@prism/shared";
+import { type FolderDetail, type FolderSummary, ROOT_FOLDER_ALIAS } from "@prism/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FolderPlus, FolderX } from "lucide-react";
 import { useId, useState } from "react";
@@ -15,10 +15,18 @@ import { TopBarActions } from "../../shell/top-bar-slot";
 import { useCreateFolder } from "./create-folder";
 import { folderKeys, folderQueryOptions } from "./folder-api";
 import { FolderActionsSheet } from "./folder-actions-sheet";
+import { findFolderCard } from "./folder-card";
 import { FolderEmptyState } from "./folder-empty-state";
 import { ROOT_LABEL, contentsLabel, folderPageMeta, provisionalPageMeta } from "./folder-format";
 import { FolderGrid } from "./folder-grid";
 import { NewFolderDialog } from "./new-folder-dialog";
+import { useRenameFolder } from "./rename-folder";
+import {
+  RenameFolderDialog,
+  type RenameTarget,
+  renameTargetOfChild,
+  renameTargetOfPage,
+} from "./rename-folder-dialog";
 
 /** Shortcut of Nouveau dossier (maquette Main: `N`). */
 const NEW_FOLDER_KEY = "n";
@@ -38,8 +46,63 @@ function SectionTitle({ id, label, count }: { id: string; label: string; count: 
 }
 
 /**
+ * Rename from a card (menu, F2) or, on mobile, of the page's folder (actions
+ * Sheet). The target stays set while the dialog closes; the focus goes back
+ * to the renamed card, wherever the new name sorted it.
+ */
+function useRenameDialog(detail: FolderDetail) {
+  const queryClient = useQueryClient();
+  const renameFolder = useRenameFolder();
+  const [target, setTarget] = useState<RenameTarget | null>(null);
+  const [open, setOpen] = useState(false);
+
+  function start(next: RenameTarget | null) {
+    if (!next) return;
+    setTarget(next);
+    setOpen(true);
+  }
+
+  const parentId = detail.folder.parentId;
+  const pageTarget =
+    parentId === null
+      ? undefined
+      : () => {
+          // The parent's page, if visited, tells the sibling names (any cache key).
+          const parent = queryClient
+            .getQueriesData<FolderDetail>({ queryKey: folderKeys.all })
+            .map(([, data]) => data)
+            .find((data) => data?.folder.id === parentId);
+          start(renameTargetOfPage(detail, parent));
+        };
+
+  return {
+    renameChild: (child: FolderSummary) => {
+      start(renameTargetOfChild(detail, child));
+    },
+    renamePage: pageTarget,
+    dialog: (
+      <RenameFolderDialog
+        open={open}
+        onOpenChange={setOpen}
+        target={target}
+        onRename={(renamed, name) => {
+          renameFolder.mutate({ id: renamed.folder.id, name, previousName: renamed.folder.name });
+        }}
+        onCloseAutoFocus={(event) => {
+          const card = target ? findFolderCard(target.folder.id) : null;
+          if (card) {
+            event.preventDefault();
+            card.focus();
+          }
+        }}
+      />
+    ),
+  };
+}
+
+/**
  * The folder: title, counts and Nouveau dossier (button, `N`, mobile actions),
- * sub-folders first, then its media (grid in US-16).
+ * sub-folders first (rename from their menu or F2), then its media (grid in US-16).
  * `queryId` is the key of this detail in the cache (`root` or the id).
  */
 function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string }) {
@@ -55,6 +118,7 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
     setCreating(true);
   };
   useHotkey(NEW_FOLDER_KEY, openNewFolder);
+  const rename = useRenameDialog(detail);
 
   return (
     <div className="flex flex-1 flex-col gap-6 md:gap-7">
@@ -75,7 +139,11 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
       </div>
 
       <TopBarActions>
-        <FolderActionsSheet detail={detail} onNewFolder={openNewFolder} />
+        <FolderActionsSheet
+          detail={detail}
+          onNewFolder={openNewFolder}
+          onRename={rename.renamePage}
+        />
       </TopBarActions>
       <NewFolderDialog
         open={creating}
@@ -85,6 +153,7 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
           createFolder.mutate({ parentId: folder.id, queryId, name });
         }}
       />
+      {rename.dialog}
 
       {isEmpty ? (
         <div className="grid flex-1 place-items-center">
@@ -95,7 +164,11 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
       {children.length > 0 ? (
         <section aria-labelledby={foldersId} className="flex flex-col gap-2.5 md:gap-3">
           <SectionTitle id={foldersId} label="Dossiers" count={String(children.length)} />
-          <FolderGrid folders={children} label={`Sous-dossiers de ${title}`} />
+          <FolderGrid
+            folders={children}
+            label={`Sous-dossiers de ${title}`}
+            onRename={rename.renameChild}
+          />
         </section>
       ) : null}
 

@@ -7,9 +7,19 @@ import { useGridNavigation } from "./grid-navigation";
 /**
  * Sub-folders of the current folder, in the order the API gives (natural
  * name order). 2 columns on mobile, 4 on tablets, 5 then 6 on desktop.
- * One card is in the tab order; the arrow keys move between cards.
+ * One card is in the tab order; the arrow keys move between cards, F2
+ * renames the focused one.
  */
-export function FolderGrid({ folders, label }: { folders: FolderSummary[]; label: string }) {
+export function FolderGrid({
+  folders,
+  label,
+  onRename,
+}: {
+  folders: FolderSummary[];
+  label: string;
+  /** Rename asked from a card (menu or F2). */
+  onRename: (folder: FolderSummary) => void;
+}) {
   const { onKeyDown, setActive, tabIndexOf } = useGridNavigation(folders.length);
 
   return (
@@ -32,6 +42,11 @@ export function FolderGrid({ folders, label }: { folders: FolderSummary[]; label
             tabIndex={tabIndexOf(index)}
             onFocus={() => {
               setActive(index);
+            }}
+            actions={{
+              onRename: () => {
+                onRename(folder);
+              },
             }}
           />
         </motion.li>

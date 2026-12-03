@@ -8,6 +8,12 @@ export const folderKeys = {
   detail: (id: string) => ["folders", id] as const,
 };
 
+/**
+ * Prefix of the folder mutations (create, rename): the cache is refetched
+ * only when the last of them settles, so no refetch erases a pending change.
+ */
+export const folderMutationKey = ["folders"] as const;
+
 /** A folder, its breadcrumb and its sub-folders (GET /folders/:id). */
 export function folderQueryOptions(id: string = ROOT_FOLDER_ALIAS) {
   return queryOptions({

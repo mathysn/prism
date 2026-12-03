@@ -1,5 +1,5 @@
 import type { FolderDetail } from "@prism/shared";
-import { Ellipsis, FolderPlus } from "lucide-react";
+import { Ellipsis, FolderPlus, Pencil } from "lucide-react";
 import { useRef, useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "../../components/ui/sheet";
 import { ROOT_LABEL, contentsLabel } from "./folder-format";
@@ -9,20 +9,29 @@ const itemClass =
 
 /**
  * "Actions du dossier" of the mobile top bar (maquette M-Actions): a Sheet
- * with the folder's name and counts, then its actions. Only Nouveau dossier
- * for now; Importer ici, Renommer, Partager… join with their stories.
+ * with the folder's name and counts, then its actions: Nouveau dossier and,
+ * except for the root, Renommer. Importer ici, Partager… join with their stories.
  */
 export function FolderActionsSheet({
   detail,
   onNewFolder,
+  onRename,
 }: {
   detail: FolderDetail;
   onNewFolder: () => void;
+  /** Absent for the root, which cannot be renamed. */
+  onRename?: (() => void) | undefined;
 }) {
   const [open, setOpen] = useState(false);
   // The next Sheet takes the focus: do not give it back to the trigger.
   const handingOver = useRef(false);
   const title = detail.folder.parentId === null ? ROOT_LABEL : detail.folder.name;
+
+  function handOver(action: () => void) {
+    handingOver.current = true;
+    setOpen(false);
+    action();
+  }
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -47,14 +56,24 @@ export function FolderActionsSheet({
             type="button"
             className={itemClass}
             onClick={() => {
-              handingOver.current = true;
-              setOpen(false);
-              onNewFolder();
+              handOver(onNewFolder);
             }}
           >
             <FolderPlus aria-hidden="true" />
             Nouveau dossier
           </button>
+          {onRename ? (
+            <button
+              type="button"
+              className={itemClass}
+              onClick={() => {
+                handOver(onRename);
+              }}
+            >
+              <Pencil aria-hidden="true" />
+              Renommer
+            </button>
+          ) : null}
         </div>
       </SheetContent>
     </Sheet>

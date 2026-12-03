@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { showToast } from "../../components/ui/toaster";
 import { apiFetch, errorMessage } from "../../lib/api-client";
-import { folderKeys } from "./folder-api";
+import { folderKeys, folderMutationKey } from "./folder-api";
 import {
   pendingFolder,
   pendingFolderId,
@@ -16,8 +16,8 @@ import {
   withoutChild,
 } from "./folder-cache";
 
-/** Key of the create mutations, to know when the last one settles. */
-export const createFolderMutationKey = ["create-folder"] as const;
+/** Key of the create mutations (under `folderMutationKey`). */
+export const createFolderMutationKey = [...folderMutationKey, "create"] as const;
 
 export interface CreateFolderVariables {
   /** Id of the parent folder (never the `root` alias). */
@@ -73,9 +73,9 @@ export function createFolderMutationOptions(
       showToast("error", `Impossible de créer « ${name} »`, errorMessage(error));
     },
     onSettled: async () => {
-      // Refetch once the last creation settles: an earlier refetch would drop
-      // the cards still pending. The grandparent's counts change too.
-      if (queryClient.isMutating({ mutationKey: createFolderMutationKey }) === 1) {
+      // Refetch once the last folder change settles: an earlier refetch would
+      // drop the cards still pending. The grandparent's counts change too.
+      if (queryClient.isMutating({ mutationKey: folderMutationKey }) === 1) {
         await queryClient.invalidateQueries({ queryKey: folderKeys.all });
       }
     },
