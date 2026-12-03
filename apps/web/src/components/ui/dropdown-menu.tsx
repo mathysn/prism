@@ -8,6 +8,18 @@ import { cn } from "../../lib/cn";
  * muted icons, checked choice in accent text, destructive action last.
  */
 
+/** Panel of the Verre Menu, shared with the ContextMenu. */
+export const menuContentClass =
+  "z-50 flex min-w-[220px] flex-col gap-px rounded-lg bg-glass-fill p-1.5 text-fg " +
+  "shadow-[inset_0_0_0_1px_var(--glass-line),var(--shadow-lg)] backdrop-blur-lg backdrop-saturate-150 " +
+  "data-[state=open]:animate-[menu-in_150ms_var(--ease-verre)]";
+
+/** 36 px item of the Verre Menu, shared with the ContextMenu. */
+export const menuItemClass =
+  "flex h-9 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-[13.5px] leading-none font-medium whitespace-nowrap outline-none select-none " +
+  "data-highlighted:bg-tint-2 data-disabled:pointer-events-none data-disabled:opacity-45 " +
+  "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted";
+
 export const DropdownMenu = DropdownMenuPrimitive.Root;
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 export const DropdownMenuGroup = DropdownMenuPrimitive.Group;
@@ -23,9 +35,8 @@ export function DropdownMenuContent({
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
         className={cn(
-          "z-50 flex min-w-[220px] flex-col gap-px rounded-lg bg-glass-fill p-1.5 text-fg",
-          "shadow-[inset_0_0_0_1px_var(--glass-line),var(--shadow-lg)] backdrop-blur-lg backdrop-saturate-150",
-          "origin-(--radix-dropdown-menu-content-transform-origin) data-[state=open]:animate-[menu-in_150ms_var(--ease-verre)]",
+          menuContentClass,
+          "origin-(--radix-dropdown-menu-content-transform-origin)",
           className,
         )}
         {...props}
@@ -33,11 +44,6 @@ export function DropdownMenuContent({
     </DropdownMenuPrimitive.Portal>
   );
 }
-
-const itemClass =
-  "flex h-9 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 text-[13.5px] leading-none font-medium whitespace-nowrap outline-none select-none " +
-  "data-highlighted:bg-tint-2 data-disabled:pointer-events-none data-disabled:opacity-45 " +
-  "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted";
 
 export function DropdownMenuItem({
   className,
@@ -47,7 +53,7 @@ export function DropdownMenuItem({
   return (
     <DropdownMenuPrimitive.Item
       className={cn(
-        itemClass,
+        menuItemClass,
         variant === "danger" && "text-danger [&_svg]:text-danger",
         className,
       )}
@@ -63,7 +69,7 @@ export function DropdownMenuRadioItem({
 }: ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
   return (
     <DropdownMenuPrimitive.RadioItem
-      className={cn(itemClass, "data-[state=checked]:font-semibold", className)}
+      className={cn(menuItemClass, "data-[state=checked]:font-semibold", className)}
       {...props}
     >
       {children}

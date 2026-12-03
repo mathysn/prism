@@ -5,6 +5,7 @@ import {
   pendingFolderId,
   withChild,
   withConfirmedChild,
+  withRenamedFolder,
   withoutChild,
 } from "./folder-cache";
 import { JAPON_ID, japonDetail, summary } from "./folder-test-data";
@@ -55,5 +56,39 @@ describe("optimistic folder cache", () => {
     expect(confirmed.folder.childCount).toBe(3);
     // Already replaced by a refetch: nothing to do.
     expect(withConfirmedChild(japonDetail, "pending-1", created)).toBe(japonDetail);
+  });
+});
+
+describe("withRenamedFolder", () => {
+  const kyotoId = "c0000000-0000-4000-8000-00000000000a";
+
+  it("renames a sub-folder card and moves it to its new place", () => {
+    const next = withRenamedFolder(japonDetail, kyotoId, "Uji");
+    expect(names(next)).toEqual(["Tokyo", "Uji"]);
+    expect(next.folder).toBe(japonDetail.folder);
+    expect(names(japonDetail)).toEqual(["Kyoto", "Tokyo"]);
+  });
+
+  it("renames the folder itself and its breadcrumb link", () => {
+    const next = withRenamedFolder(japonDetail, JAPON_ID, "Nippon");
+    expect(next.folder.name).toBe("Nippon");
+    expect(next.breadcrumb.at(-1)).toEqual({ id: JAPON_ID, name: "Nippon" });
+  });
+
+  it("renames an ancestor in the breadcrumb", () => {
+    const vacancesId = japonDetail.breadcrumb[1]?.id ?? "";
+    const next = withRenamedFolder(japonDetail, vacancesId, "Voyages");
+    expect(next.breadcrumb.map((item) => item.name)).toEqual([
+      "Dossiers",
+      "Voyages",
+      "2025",
+      "Japon",
+    ]);
+    expect(next.children).toBe(japonDetail.children);
+  });
+
+  it("returns the same detail when the folder is not in it or already has the name", () => {
+    expect(withRenamedFolder(japonDetail, "elsewhere", "Uji")).toBe(japonDetail);
+    expect(withRenamedFolder(japonDetail, kyotoId, "Kyoto")).toBe(japonDetail);
   });
 });

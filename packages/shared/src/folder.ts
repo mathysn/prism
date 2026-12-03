@@ -74,7 +74,8 @@ export const ROOT_FOLDER_ALIAS = "root";
 
 /**
  * A folder with what its card shows: direct sub-folders and media.
- * Also the answer of `POST /folders` (201), with both counts at 0.
+ * Also the answer of `POST /folders` (201, both counts at 0) and of
+ * `PATCH /folders/:id` (200).
  */
 export const folderSummarySchema = folderSchema.extend({
   childCount: z.int().nonnegative(),
@@ -110,7 +111,10 @@ export const createFolderInputSchema = z.object({
 });
 export type CreateFolderInput = z.input<typeof createFolderInputSchema>;
 
-/** Body of `PATCH /folders/:id`. */
+/**
+ * Body of `PATCH /folders/:id`, same name rules as the creation. Answer:
+ * 200 `folderSummarySchema`; 400 bad name or root, 404, 409 name taken.
+ */
 export const renameFolderInputSchema = z.object({
   name: folderNameSchema,
 });

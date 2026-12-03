@@ -75,6 +75,8 @@ export interface MockApiOptions {
   apiDown?: boolean;
   /** POST /folders waits this long before answering (to see the optimistic card). */
   createDelayMs?: number;
+  /** PATCH /folders/:id waits this long before answering (to see the optimistic name). */
+  renameDelayMs?: number;
 }
 
 interface CreatedFolder {
@@ -99,6 +101,10 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const takenElsewhere = new Set<string>();
   let createDown = false;
   const requests: { parentId: string; name: string }[] = [];
+  /** Names given by PATCH /folders/:id, by folder id. */
+  const renamed = new Map<string, string>();
+  const renameRequests: { id: string; name: string }[] = [];
+  const nameOf = (item: { id: string; name: string }) => renamed.get(item.id) ?? item.name;
 
   await page.route("/api/me", (route) => {
     if (apiDown) return route.fulfill({ status: 503, body: "Service Unavailable" });
@@ -132,7 +138,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     });
   });
 
-  await page.route(/\/api\/folders\/[^/]+$/, (route) => {
+  await page.route(/\/api\/folders\/[^/]+$/, async (route) => {
     if (!signedIn) {
       return route.fulfill({
         status: 401,
@@ -149,11 +155,52 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     }
     const detail = folderDetail(key);
     const extra = created.filter((folder) => folder.parentId === detail.folder.id);
+    const children = [...detail.children, ...extra].map((child) => ({
+      ...child,
+      name: nameOf(child),
+    }));
+
+    if (route.request().method() === "PATCH") {
+      const body = route.request().postDataJSON() as { name: string };
+      renameRequests.push({ id: detail.folder.id, name: body.name });
+      if (options.renameDelayMs) await new Promise((r) => setTimeout(r, options.renameDelayMs));
+      if (createDown) return route.abort("internetdisconnected");
+      if (key === "root") {
+        return route.fulfill({
+          status: 400,
+          json: { error: "bad_request", message: "« Mes photos » ne peut pas être renommé." },
+        });
+      }
+      const name = body.name.trim();
+      const parentId = detail.folder.parentId;
+      const siblings: { id: string; name: string }[] = folderKeys
+        .filter((other) => tree[other].parent === tree[key].parent)
+        .map((other) => ({ id: tree[other].id, name: tree[other].name }));
+      siblings.push(...created.filter((f) => f.parentId === parentId));
+      const taken = siblings.some(
+        (other) => other.id !== detail.folder.id && nameOf(other) === name,
+      );
+      if (taken || takenElsewhere.has(name)) {
+        return route.fulfill({
+          status: 409,
+          json: { error: "conflict", message: `Un dossier « ${name} » existe déjà ici.` },
+        });
+      }
+      renamed.set(detail.folder.id, name);
+      return route.fulfill({
+        json: { ...detail.folder, name, childCount: detail.folder.childCount + extra.length },
+      });
+    }
+
     return route.fulfill({
       json: {
-        ...detail,
-        folder: { ...detail.folder, childCount: detail.folder.childCount + extra.length },
-        children: [...detail.children, ...extra].sort((a, b) => byName.compare(a.name, b.name)),
+        folder: {
+          ...detail.folder,
+          name: nameOf(detail.folder),
+          childCount: detail.folder.childCount + extra.length,
+        },
+        breadcrumb: detail.breadcrumb.map((item) => ({ ...item, name: nameOf(item) })),
+        children: children.sort((a, b) => byName.compare(a.name, b.name)),
       },
     });
   });
@@ -197,16 +244,18 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     setApiDown: (down: boolean) => {
       apiDown = down;
     },
-    /** The next creations of this name answer 409, as if another device took it. */
+    /** The next creations or renames to this name answer 409, as if another device took it. */
     takeNameElsewhere: (name: string) => {
       takenElsewhere.add(name);
     },
-    /** POST /folders fails without an answer. */
+    /** POST /folders and PATCH /folders/:id fail without an answer. */
     setCreateDown: (down: boolean) => {
       createDown = down;
     },
     /** Bodies of the POST /folders received so far. */
     createRequests: () => requests,
+    /** Folder ids and bodies of the PATCH /folders/:id received so far. */
+    renameRequests: () => renameRequests,
   };
 }
 

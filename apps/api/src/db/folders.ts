@@ -65,3 +65,50 @@ export async function createFolder(
     return folder;
   });
 }
+
+export class RootFolderRenameError extends Error {
+  constructor() {
+    super("The root folder cannot be renamed");
+    this.name = "RootFolderRenameError";
+  }
+}
+
+/**
+ * Renames a folder of `ownerId` in one transaction (row locked, so two
+ * renames of the same folder run one after the other). Paths are made of
+ * ids (`folder-path.ts`), so neither this folder's path nor its descendants'
+ * change, and S3 keys never depend on folders: only `name` and `updated_at`
+ * are written. Same name: the row is returned unchanged.
+ * Raises `FolderNotFoundError`, `RootFolderRenameError`, or the
+ * `folders_parent_id_name_unique` violation (23505) when a sibling has the name.
+ */
+export async function renameFolder(
+  db: Db,
+  input: { ownerId: string; id: string; name: string },
+): Promise<Folder> {
+  return db.transaction(async (tx) => {
+    const [folder] = await tx
+      .select()
+      .from(folders)
+      .where(and(eq(folders.id, input.id), eq(folders.ownerId, input.ownerId)))
+      .for("update");
+    if (!folder) {
+      throw new FolderNotFoundError(input.id);
+    }
+    if (folder.parentId === null) {
+      throw new RootFolderRenameError();
+    }
+    if (folder.name === input.name) {
+      return folder;
+    }
+    const [renamed] = await tx
+      .update(folders)
+      .set({ name: input.name })
+      .where(eq(folders.id, folder.id))
+      .returning();
+    if (!renamed) {
+      throw new Error("Folder update returned no row");
+    }
+    return renamed;
+  });
+}

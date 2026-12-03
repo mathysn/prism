@@ -102,10 +102,11 @@ Coquille (US-06), dans `apps/web/src` :
 - Thème : `theme/theme.ts` (système par défaut, choix gardé dans `localStorage` `prism.theme`, aussi lu par `index.html`), `useTheme()`. Motion via `motion/react`, `MotionConfig reducedMotion="user"` ; durées 150/200/300 ms.
 - PWA : `public/manifest.webmanifest` et `public/icons/`.
 
-Dossiers (US-07, US-08) :
+Dossiers (US-07, US-08, US-09) :
 - API : `GET /folders/:id` (`src/folders/`), `root` désigne la racine de l'utilisateur (créée au premier appel). Réponse `folderDetailSchema` : dossier et sous-dossiers avec `childCount` / `mediaCount` directs, fil d'Ariane depuis la racine ; sous-dossiers triés par `compareFolderNames` (tri naturel, partagé front/back).
 - Web (`features/folders/`) : `/` = racine, `/f/:folderId` = autre dossier (`/f/<idRacine>` renvoie vers `/`). La racine s'affiche « Mes photos » quel que soit son nom stocké (`ROOT_LABEL`). Requêtes `folderKeys.detail(id)`. Grille de cartes parcourable aux flèches (`useGridNavigation`, un seul élément dans l'ordre de tabulation).
 - Création (US-08) : `POST /folders` → 201 `folderSummarySchema`, 400 (`parseJsonBody` dans `src/http/validate.ts`), 404 parent, 409 nom pris (`isUniqueViolation`, `src/db/pg-errors.ts`). Front : `useCreateFolder` (`features/folders/create-folder.ts`, carte optimiste à id `pending-…`, helpers dans `folder-cache.ts`), `NewFolderDialog` (Dialog desktop, Sheet mobile), touche `N` via `useHotkey` (`lib/use-hotkey.ts`).
+- Renommage (US-09) : `PATCH /folders/:id` → 200 `folderSummarySchema` (`renameFolder` dans `src/db/folders.ts`, ne touche que `name` : les `path` sont des ids), 400 aussi pour la racine, 404, 409. Front : `useRenameFolder` (`rename-folder.ts`, renommage optimiste dans tout le cache via `withRenamedFolder`), `RenameFolderDialog` sur `FolderNameDialog` (dialogue partagé avec la création), menu de carte `FolderCardMenu` (bouton « … », Sheet sur mobile) + clic droit (`components/ui/context-menu.tsx`) + `F2` sur la carte focalisée. Les mutations de dossiers partagent la clé `folderMutationKey` : le cache n'est rechargé qu'après la dernière.
 - UI partagée : `components/ui/dialog.tsx`, `kbd.tsx`, `toaster.tsx` (Sonner, `showToast(tone, titre, raison)`) ; `useMediaQuery(DESKTOP_QUERY)` ; actions de page dans la barre du haut mobile via `TopBarActions` (`shell/top-bar-slot.tsx`).
 - Fil d'Ariane (`shell/breadcrumb.tsx`) : replie les niveaux du milieu derrière un menu « … » tant qu'il déborde (mesuré, pas de seuil fixe) ; sur mobile, affiché sous la barre du haut dès 3 niveaux.
 
