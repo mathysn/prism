@@ -11,6 +11,7 @@ import {
 import { EVENTS, Server } from "@tus/server";
 import type { DataStore, Upload } from "@tus/utils";
 import type { Db } from "../db/client";
+import { ensureFolderPath } from "../db/folders";
 import { createUploadedMedia } from "../db/media";
 import {
   createUploadSession,
@@ -80,7 +81,8 @@ export interface UploadServerDeps {
 
 /**
  * tus server of `/uploads` (resumable uploads, F3). Each file is checked when
- * its upload is created (format, size, target folder of the user), written by
+ * its upload is created (format, size, target folder of the user), its
+ * sub-folders created for a file of a whole folder (`relativePath`), written by
  * the data store under `{ownerId}/{mediaId}/{name}`, and becomes a `pending`
  * media with a worker job when its last byte arrives. Every request on an
  * existing upload must come from its owner (404 otherwise).
@@ -163,11 +165,23 @@ export function createUploadServer({ db, datastore, enqueueMediaJob }: UploadSer
         if (!parsed.success) {
           throw ApiError.badRequest(parsed.error.issues[0]?.message ?? "La requête est invalide.");
         }
-        const { folderId, filename, filetype } = parsed.data;
+        const { folderId, filename, filetype, directories } = parsed.data;
         const refused = checkUpload({ name: filename, type: filetype, size: upload.size });
         if (refused) throw rejection(refused);
         await requireOwnedFolder(db, ownerId, folderId);
-        await createUploadSession(db, { tusId: upload.id, ownerId, folderId });
+        // A file of a whole folder (US-11): its sub-folders exist from now
+        // on, and the session points at the deepest one.
+        const target = await ensureFolderPath(db, {
+          ownerId,
+          parentId: folderId,
+          names: directories,
+        });
+        await createUploadSession(db, {
+          tusId: upload.id,
+          ownerId,
+          folderId: target.id,
+          relativePath: directories.length > 0 ? [...directories, filename].join("/") : null,
+        });
         return {};
       }),
 

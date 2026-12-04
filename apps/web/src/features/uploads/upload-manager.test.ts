@@ -13,13 +13,15 @@ function fakeFile(name: string, size: number, type = "image/jpeg"): File {
 function setup() {
   let events: UploadEngineEvents | undefined;
   const engine = {
-    added: [] as { name: string; folderId: string }[],
+    added: [] as { name: string; folderId: string; relativePath?: string | null }[],
     cancelled: [] as string[],
     duplicate: new Set<string>(),
-    add(file: File, folderId: string) {
+    add(file: File, folderId: string, relativePath: string | null) {
       if (this.duplicate.has(file.name)) throw new Error("duplicate");
-      this.added.push({ name: file.name, folderId });
-      return `e-${file.name}`;
+      this.added.push(
+        relativePath ? { name: file.name, folderId, relativePath } : { name: file.name, folderId },
+      );
+      return `e-${relativePath ?? file.name}`;
     },
     cancel(id: string) {
       this.cancelled.push(id);
@@ -79,7 +81,7 @@ describe("UploadManager", () => {
     expect(items[0]).toMatchObject({ status: "done", bytesUploaded: 100 });
     expect(summary).toMatchObject({ done: 1, total: 2, pending: 1, bytesUploaded: 100 });
     expect(summary.fraction).toBeCloseTo(0.25);
-    expect(uploaded).toHaveBeenCalledWith("f1");
+    expect(uploaded).toHaveBeenCalledWith("f1", false);
   });
 
   it("measures the speed and the time left over the last seconds", async () => {
@@ -156,5 +158,71 @@ describe("UploadManager", () => {
     expect(manager.getSnapshot().items[0]?.status).toBe("error");
     await manager.add([fakeFile("b.jpg", 100)], target);
     expect(manager.getSnapshot().items[1]?.status).toBe("queued");
+  });
+
+  it("sends the files of a whole folder with their path, and skips hidden and system files", async () => {
+    const t = setup();
+    const inFolder = (relativePath: string, size = 10) => ({
+      file: fakeFile(relativePath.split("/").at(-1) ?? "", size),
+      relativePath,
+    });
+    await t.manager.add(
+      [
+        inFolder("Voyage/a.jpg"),
+        inFolder("Voyage/.DS_Store"),
+        inFolder("Voyage/Japon/Thumbs.db"),
+        inFolder("Voyage/Japon/desktop.ini"),
+        inFolder("Voyage/Japon/._b.jpg"),
+        inFolder("Voyage/.git/c.jpg"),
+        inFolder("Voyage/Japon/b.jpg"),
+        fakeFile("seul.jpg", 10),
+      ],
+      target,
+    );
+    expect(t.engine.added).toEqual([
+      { name: "a.jpg", folderId: "f1", relativePath: "Voyage/a.jpg" },
+      { name: "b.jpg", folderId: "f1", relativePath: "Voyage/Japon/b.jpg" },
+      { name: "seul.jpg", folderId: "f1" },
+    ]);
+    expect(t.manager.getSnapshot().items.map((item) => item.relativePath)).toEqual([
+      "Voyage/a.jpg",
+      "Voyage/Japon/b.jpg",
+      null,
+    ]);
+  });
+
+  it("takes the path the folder picker gives (webkitRelativePath)", async () => {
+    const t = setup();
+    const file = fakeFile("a.jpg", 10);
+    Object.defineProperty(file, "webkitRelativePath", { value: "Voyage/Japon/a.jpg" });
+    await t.manager.add([file], target);
+    expect(t.engine.added[0]?.relativePath).toBe("Voyage/Japon/a.jpg");
+  });
+
+  it("tells once per new sub-folder when it exists, and when its files land", async () => {
+    const t = setup();
+    const created = vi.fn();
+    const uploaded = vi.fn();
+    t.manager.onFoldersCreated(created);
+    t.manager.onUploaded(uploaded);
+    await t.manager.add(
+      [
+        { file: fakeFile("a.jpg", 10), relativePath: "Voyage/a.jpg" },
+        { file: fakeFile("b.jpg", 10), relativePath: "Voyage/b.jpg" },
+        { file: fakeFile("c.jpg", 10), relativePath: "Voyage/Japon/c.jpg" },
+      ],
+      target,
+    );
+    t.events.onProgress("e-Voyage/a.jpg", 0);
+    expect(created).not.toHaveBeenCalled();
+    t.events.onProgress("e-Voyage/a.jpg", 5);
+    t.events.onProgress("e-Voyage/b.jpg", 5);
+    t.events.onProgress("e-Voyage/a.jpg", 8);
+    expect(created).toHaveBeenCalledTimes(1);
+    t.events.onProgress("e-Voyage/Japon/c.jpg", 5);
+    expect(created).toHaveBeenCalledTimes(2);
+    expect(created).toHaveBeenCalledWith("f1");
+    t.events.onSuccess("e-Voyage/a.jpg");
+    expect(uploaded).toHaveBeenCalledWith("f1", true);
   });
 });

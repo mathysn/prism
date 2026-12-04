@@ -104,10 +104,29 @@ function FileThumb({ item }: { item: UploadItem }) {
   );
 }
 
+/**
+ * The file's name, after its folders for a file of a whole folder
+ * (Kyoto/IMG_4821.HEIC): when space runs out the folders shorten first.
+ */
+function FileLabel({ item }: { item: UploadItem }) {
+  const slash = item.relativePath?.lastIndexOf("/") ?? -1;
+  if (!item.relativePath || slash < 0) {
+    return <span className="truncate font-semibold">{item.name}</span>;
+  }
+  return (
+    <span className="flex min-w-0 font-semibold">
+      <span className="min-w-0 truncate">{item.relativePath.slice(0, slash + 1)}</span>
+      <span className="max-w-full flex-none truncate">{item.relativePath.slice(slash + 1)}</span>
+    </span>
+  );
+}
+
 function UploadFileRow({ item }: { item: UploadItem }) {
   const active = item.status === "queued" || item.status === "uploading";
   const failed = item.status === "error" || item.status === "rejected";
   const fraction = item.size > 0 ? item.bytesUploaded / item.size : 0;
+  // A file of a whole folder shows where it goes: Kyoto/IMG_4821.HEIC.
+  const label = item.relativePath ?? item.name;
   return (
     <li
       className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-sm px-2 py-[7px] hover:bg-tint-1"
@@ -116,7 +135,7 @@ function UploadFileRow({ item }: { item: UploadItem }) {
       <FileThumb item={item} />
       <div className="flex min-w-0 flex-col gap-[5px]">
         <div className="flex justify-between gap-2 text-[12.5px]">
-          <span className="truncate font-semibold">{item.name}</span>
+          <FileLabel item={item} />
           <span
             className={cn(
               "font-mono text-[11px] font-medium whitespace-nowrap text-muted tabular-nums",
@@ -143,7 +162,7 @@ function UploadFileRow({ item }: { item: UploadItem }) {
             variant="ghost"
             size="sm"
             icon
-            aria-label={active ? `Annuler l'envoi de ${item.name}` : `Retirer ${item.name}`}
+            aria-label={active ? `Annuler l'envoi de ${label}` : `Retirer ${label}`}
             onClick={() => {
               if (active) uploadManager.cancel(item.id);
               else uploadManager.dismiss(item.id);

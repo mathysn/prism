@@ -2,6 +2,7 @@ import { Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { showToast } from "../../components/ui/toaster";
 import { cn } from "../../lib/cn";
+import { readDroppedFiles } from "./dropped-files";
 import { useUpload } from "./upload-context";
 
 /** Whether a drag carries files from the computer (not text or a link). */
@@ -10,30 +11,9 @@ function carriesFiles(event: DragEvent): boolean {
 }
 
 /**
- * The dropped files, without folders: a whole folder is US-11. Read during
- * the drop event, after which the browser empties the data transfer.
- */
-export function droppedFiles(data: DataTransfer): { files: File[]; skippedFolders: number } {
-  const files: File[] = [];
-  let skippedFolders = 0;
-  const items = Array.from(data.items);
-  if (items.length === 0) return { files: Array.from(data.files), skippedFolders };
-  for (const item of items) {
-    if (item.kind !== "file") continue;
-    if (item.webkitGetAsEntry()?.isDirectory) {
-      skippedFolders += 1;
-      continue;
-    }
-    const file = item.getAsFile();
-    if (file) files.push(file);
-  }
-  return { files, skippedFolders };
-}
-
-/**
  * Verre DropZone: while files from the computer are dragged over the window
  * on a folder page, a veil over the content names the target folder; the
- * drop imports them there. A drop outside a folder page is swallowed, so the
+ * drop imports them there, whole folders with their tree (US-11). A drop outside a folder page is swallowed, so the
  * browser never leaves the app (and its uploads) to open the file.
  */
 export function FileDropZone() {
@@ -67,15 +47,19 @@ export function FileDropZone() {
       event.preventDefault();
       reset();
       if (!target || !event.dataTransfer) return;
-      const { files, skippedFolders } = droppedFiles(event.dataTransfer);
-      if (skippedFolders > 0) {
-        showToast(
-          "error",
-          skippedFolders > 1 ? "Dossiers non importés" : "Dossier non importé",
-          "L'import de dossiers entiers arrive bientôt : dépose les fichiers qu'ils contiennent.",
-        );
-      }
-      send(files);
+      // Reads the data transfer now, before the browser empties it.
+      void readDroppedFiles(event.dataTransfer).then(({ files, unreadable }) => {
+        if (unreadable > 0) {
+          showToast(
+            "error",
+            unreadable > 1
+              ? `${String(unreadable)} éléments non importés`
+              : "Un élément non importé",
+            "Le navigateur n'a pas pu les lire. Vérifie qu'ils sont accessibles, puis importe-les à nouveau.",
+          );
+        }
+        send(files);
+      });
     };
     window.addEventListener("dragenter", onEnter);
     window.addEventListener("dragover", onOver);
@@ -111,7 +95,7 @@ export function FileDropZone() {
             Déposer dans « {target.name} »
           </p>
           <p className="text-[13.5px]">
-            Photos et vidéos · JPEG, PNG, WebP, HEIC, GIF, MP4, MOV, MKV · 10 Go max par fichier
+            Photos, vidéos et dossiers entiers · arborescence conservée · 10 Go max par fichier
           </p>
         </div>
       </div>

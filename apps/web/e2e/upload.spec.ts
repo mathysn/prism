@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { type Page, expect, test } from "@playwright/test";
 import { SERVER_REFUSED_NAME, mockApi, tree } from "./mock-api";
 
@@ -195,4 +197,95 @@ test("lists a folder's media page by page", async ({ page }) => {
   await page.getByRole("button", { name: "Afficher plus" }).click();
   await expect(grid.getByRole("listitem")).toHaveCount(86);
   await expect(page.getByRole("button", { name: "Afficher plus" })).toBeHidden();
+});
+
+/** A folder card of the grid on screen, by its name. */
+function folderCard(page: Page, name: string) {
+  return page
+    .getByRole("list", { name: /^Sous-dossiers de / })
+    .getByRole("link", { name: new RegExp(`^${name},`) });
+}
+
+test("imports a whole folder: its 3 levels and 20 files are recreated, system files skipped", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  test.skip(isMobile, "A whole folder is imported from a computer");
+  const api = await mockApi(page, { signedIn: true });
+
+  // On disk: Voyage/ with 3 levels of folders and 20 photos and videos…
+  const photos = [
+    "IMG_0001.jpg",
+    "IMG_0002.jpg",
+    "IMG_0003.jpg",
+    "Japon/IMG_0101.jpg",
+    "Japon/IMG_0102.jpg",
+    "Japon/IMG_0103.heic",
+    "Japon/VID_0104.mov",
+    "Japon/Kyoto/IMG_0201.jpg",
+    "Japon/Kyoto/IMG_0202.jpg",
+    "Japon/Kyoto/IMG_0203.jpg",
+    "Japon/Kyoto/VID_0204.mp4",
+    "Japon/Kyoto/IMG_0205.png",
+    "Japon/Osaka/IMG_0301.jpg",
+    "Japon/Osaka/IMG_0302.jpg",
+    "Italie/IMG_0401.jpg",
+    "Italie/IMG_0402.webp",
+    "Italie/Rome/IMG_0501.jpg",
+    "Italie/Rome/IMG_0502.jpg",
+    "Italie/Rome/IMG_0503.gif",
+    "Italie/Rome/VID_0504.mkv",
+  ];
+  // …and the hidden and system files computers leave in folders.
+  const system = [
+    ".DS_Store",
+    "Japon/Thumbs.db",
+    "Japon/Kyoto/desktop.ini",
+    "Japon/Kyoto/._IMG_0201.jpg",
+    "Italie/.cache/IMG_9999.jpg",
+  ];
+  const root = testInfo.outputPath("Voyage");
+  for (const path of [...photos, ...system]) {
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), Buffer.alloc(900, 7));
+  }
+
+  await page.goto(`/f/${tree.osaka.id}`);
+  await expect(page.getByText("Ce dossier est vide")).toBeVisible();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Plus d'options d'import" }).click();
+  await page.getByRole("menuitem", { name: "Un dossier entier" }).click();
+  await (await chooser).setFiles(root);
+
+  // The panel lists each file with its path; nothing is refused.
+  await expect(summary(page, "Import terminé")).toBeVisible();
+  await expect(summary(page, "20 envoyés")).toBeVisible();
+  await expect(uploadList(page).getByRole("listitem")).toHaveCount(20);
+  await expect(uploadList(page).getByText("Voyage/Japon/Kyoto/IMG_0201.jpg")).toBeVisible();
+  expect(
+    api
+      .uploads()
+      .map((upload) => upload.metadata.relativePath)
+      .sort(),
+  ).toEqual(photos.map((path) => `Voyage/${path}`).sort());
+
+  // The same tree, folder for folder and file for file.
+  const folders = new Set<string>();
+  for (const path of photos) {
+    const parts = `Voyage/${path}`.split("/").slice(0, -1);
+    parts.forEach((_, i) => folders.add(`${parts.slice(0, i + 1).join("/")}/`));
+  }
+  expect(api.treeBelow(tree.osaka.id)).toEqual(
+    [...folders, ...photos.map((path) => `Voyage/${path}`)].sort(),
+  );
+
+  // And on screen: Osaka et la baie › Voyage › Japon › Kyoto.
+  await folderCard(page, "Voyage").click();
+  await expect(page.getByRole("heading", { name: "Voyage", level: 1 })).toBeVisible();
+  const grid = page.getByRole("list", { name: "Sous-dossiers de Voyage" });
+  await expect(grid.getByRole("link")).toHaveText([/^Italie/, /^Japon/]);
+  await expect(mediaGrid(page, "Voyage").getByRole("listitem")).toHaveCount(3);
+  await folderCard(page, "Japon").click();
+  await folderCard(page, "Kyoto").click();
+  await expect(mediaGrid(page, "Kyoto").getByRole("listitem")).toHaveCount(5);
 });

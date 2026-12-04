@@ -25,7 +25,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-08 | Créer un dossier | V1 | F2 | US-07 | Fait |
 | US-09 | Renommer un dossier | V1 | F2 | US-07 | Fait |
 | US-10 | Uploader des fichiers | V1 | F3 | US-07 | Fait |
-| US-11 | Uploader un dossier entier | V1 | F3 | US-08, US-10 | À faire |
+| US-11 | Uploader un dossier entier | V1 | F3 | US-08, US-10 | Fait |
 | US-12 | Reprendre un upload interrompu | V1 | F3 | US-10 | À faire |
 | US-13 | Traiter les photos | V1 | F7 | US-10 | À faire |
 | US-14 | Traiter les vidéos | V1 | F6, F7 | US-13 | À faire |
@@ -273,15 +273,25 @@ Notes de réalisation :
 - Tests : 37 tests d'API (création, refus, propriété entre comptes, reprise par HEAD, fin d'envoi, suffixes en série, en parallèle et avec `%` ou `_`, annulation, envoi terminé non annulable, Redis absent, liste paginée), 17 tests unitaires web (gestionnaire d'envois, débit et temps restant, messages), 6 parcours Playwright joués sur desktop et mobile (import, refus client et serveur, annulation, dépôt avec voile, pagination). Vérifié aussi sur une vraie pile locale (Postgres 16, Redis, S3 simulé par moto faute de Docker) : un fichier de 120 Mo envoyé en 3 morceaux et assemblé dans `originals`, médias `pending`, jobs en file dans Redis ; captures desktop et mobile, en clair et en sombre.
 
 ### US-11 — Uploader un dossier entier
-- **Statut** : À faire · **Réf.** : F3 · **Dépend de** : US-08, US-10
+- **Statut** : Fait · **Réf.** : F3 · **Dépend de** : US-08, US-10
 
 **En tant que** propriétaire, **je veux** déposer un dossier complet depuis mon ordinateur **afin que** toute son arborescence soit recréée.
 
 Critères d'acceptation :
-- [ ] Le dépôt d'un dossier (et le choix via `webkitdirectory`) transmet le chemin relatif de chaque fichier dans les métadonnées tus.
-- [ ] L'API crée les sous-dossiers manquants de façon idempotente (deux fichiers du même sous-dossier en parallèle ne créent pas de doublon).
-- [ ] Les fichiers cachés et système (`.DS_Store`, `Thumbs.db`, `desktop.ini`) sont ignorés.
-- [ ] Test E2E : un dossier de 3 niveaux et 20 fichiers est recréé à l'identique.
+- [x] Le dépôt d'un dossier (et le choix via `webkitdirectory`) transmet le chemin relatif de chaque fichier dans les métadonnées tus.
+- [x] L'API crée les sous-dossiers manquants de façon idempotente (deux fichiers du même sous-dossier en parallèle ne créent pas de doublon).
+- [x] Les fichiers cachés et système (`.DS_Store`, `Thumbs.db`, `desktop.ini`) sont ignorés.
+- [x] Test E2E : un dossier de 3 niveaux et 20 fichiers est recréé à l'identique.
+
+Notes de réalisation :
+- Contrat (`packages/shared/src/upload.ts`) : métadonnée tus `relativePath`, chemin du fichier depuis le dossier déposé, nom compris (`Voyage/Japon/IMG_0001.jpg`, comme `webkitRelativePath`). `uploadMetadataSchema` la transforme en `directories` (`["Voyage", "Japon"]`), chaque niveau validé par les règles d'un nom de dossier, 32 niveaux au plus ; un chemin caché ou système est refusé (400).
+- API : les sous-dossiers sont trouvés ou créés dès la création de l'envoi (`ensureFolderPath` dans `src/db/folders.ts` : `INSERT … ON CONFLICT DO NOTHING` sur `(parent_id, name)` puis lecture, niveau par niveau), et `upload_sessions` pointe sur le plus profond (chemin du fichier gardé dans `relative_path`, pour la reprise de US-12) ; le média y arrive à la fin de l'envoi. Un dossier du même nom déjà présent est réutilisé (fusion) et les fichiers qui s'y croisent prennent le suffixe « (1) ». Alternative écartée : créer les dossiers à la fin de chaque fichier (ils n'apparaîtraient qu'après le premier fichier fini, mais un import annulé ne laisserait pas de dossier vide). Conséquence : un import annulé ou en échec laisse ses sous-dossiers, vides.
+- Ignorés : tout nom qui commence par un point (`.DS_Store`, `._IMG_0001.jpg`, `.git`), `Thumbs.db`, `ehthumbs.db`, `desktop.ini`, `$RECYCLE.BIN`, `System Volume Information`, `__MACOSX`, sans tenir compte de la casse (`isIgnoredUpload`, partagé). Côté web ils sont écartés sans message, et les dossiers cachés ne sont même pas parcourus ; côté API ils sont refusés.
+- Web : le dépôt lit les dossiers par l'API des entrées (`webkitGetAsEntry`, lecture par lots jusqu'au lot vide, `features/uploads/dropped-files.ts`) ; un élément illisible (lien cassé, accès refusé) donne un toast. Sur desktop et tablette, Importer devient un bouton double : Importer (des fichiers, comme avant) et une flèche « Plus d'options d'import » qui propose « Des fichiers » et « Un dossier entier » (`webkitdirectory`). Pas de choix de dossier sur mobile : iOS ne le permet pas, et la story vise l'ordinateur. Le voile de dépôt reprend le texte de la maquette (« Photos, vidéos et dossiers entiers · arborescence conservée »).
+- Panneau : chaque ligne montre le chemin (`Kyoto/IMG_4821.HEIC`, maquette D-Import) ; faute de place, ce sont les dossiers qui se raccourcissent, pas le nom du fichier. Les cartes des nouveaux sous-dossiers apparaissent dès que leur premier fichier commence à partir, et les grilles de médias ouvertes se rechargent à la fin de chaque fichier.
+- Limite : les dossiers vides ne sont pas recréés (le sélecteur de dossier ne les voit pas ; à voir si le besoin se présente).
+- Correctif en passant : Chrome annonce les MKV en `video/matroska`, qui était refusé depuis US-10 ; les alias `video/matroska`, `video/x-m4v` et `image/jpg` sont acceptés.
+- Tests : 8 tests d'API (sous-dossiers créés et chemin matérialisé, 8 envois en parallèle sur le même sous-dossier, fusion avec un dossier existant, arbre de 3 niveaux, refus des chemins cachés ou invalides sans rien créer, dossier d'un autre compte, idempotence de `ensureFolderPath`), tests unitaires partagés et web (analyse du chemin, fichiers ignorés, parcours d'un dépôt par lots, chemins transmis au moteur, annonce des sous-dossiers), parcours Playwright desktop : un dossier `Voyage` de 3 niveaux, 20 photos et vidéos et 5 fichiers système choisi par « Un dossier entier », recréé à l'identique puis parcouru à l'écran. Un vrai dossier déposé ne se simule pas dans Playwright : le dépôt est couvert par les tests unitaires sur de fausses entrées. Création en parallèle vérifiée aussi sur un vrai Postgres 16 (5 fois 30 appels simultanés : un seul dossier par niveau).
 
 ### US-12 — Reprendre un upload interrompu
 - **Statut** : À faire · **Réf.** : F3 · **Dépend de** : US-10

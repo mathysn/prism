@@ -3,10 +3,13 @@ import { and, eq } from "drizzle-orm";
 import type { Db } from "./client";
 import { type UploadSession, uploadSessions } from "./schema";
 
-/** Records a tus upload of `ownerId` into `folderId`, before its first byte. */
+/**
+ * Records a tus upload of `ownerId` into `folderId`, before its first byte;
+ * `relativePath` is the file's path in a whole folder it came with (US-11).
+ */
 export async function createUploadSession(
   db: Db,
-  input: { tusId: string; ownerId: string; folderId: string },
+  input: { tusId: string; ownerId: string; folderId: string; relativePath?: string | null },
 ): Promise<void> {
   await db.insert(uploadSessions).values(input);
 }

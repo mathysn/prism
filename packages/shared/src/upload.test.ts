@@ -3,8 +3,11 @@ import {
   ACCEPTED_FILE_TYPES,
   ACCEPTED_MIME_TYPES,
   MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_DEPTH,
   checkUpload,
   isAcceptedMime,
+  isIgnoredEntryName,
+  isIgnoredUpload,
   mediaTypeOf,
   resolveAcceptedMime,
   uploadMetadataSchema,
@@ -43,6 +46,13 @@ describe("accepted formats", () => {
 });
 
 describe("resolveAcceptedMime", () => {
+  it("knows the other names browsers give accepted formats", () => {
+    expect(resolveAcceptedMime("a.mkv", "video/matroska")).toBe("video/x-matroska");
+    expect(resolveAcceptedMime("a.m4v", "video/x-m4v")).toBe("video/mp4");
+    expect(resolveAcceptedMime("a.jpg", "image/jpg")).toBe("image/jpeg");
+    expect(resolveAcceptedMime("a.jpg", "constructor")).toBeNull();
+  });
+
   it("uses the declared type", () => {
     expect(resolveAcceptedMime("IMG_0001.JPG", "image/jpeg")).toBe("image/jpeg");
   });
@@ -112,6 +122,7 @@ describe("uploadMetadataSchema", () => {
       filename: "IMG.jpg",
       filetype: "image/jpeg",
       lastModified: 1744450200000,
+      directories: [],
     });
   });
 
@@ -123,7 +134,13 @@ describe("uploadMetadataSchema", () => {
         filetype: null,
         lastModified: null,
       }),
-    ).toEqual({ folderId, filename: "a.heic", filetype: "", lastModified: undefined });
+    ).toEqual({
+      folderId,
+      filename: "a.heic",
+      filetype: "",
+      lastModified: undefined,
+      directories: [],
+    });
   });
 
   it("refuses a missing folder or name", () => {
@@ -132,6 +149,58 @@ describe("uploadMetadataSchema", () => {
     expect(uploadMetadataSchema.safeParse({ folderId, filename: "a".repeat(256) }).success).toBe(
       false,
     );
+  });
+});
+
+describe("relativePath (whole folders)", () => {
+  const folderId = "0b9d8f0e-3c39-4a55-9a3f-0d6f1c9b8e21";
+  const parse = (relativePath: string | null) =>
+    uploadMetadataSchema.safeParse({ folderId, filename: "IMG.jpg", relativePath });
+
+  it("gives the folders to create, top down, without the file name", () => {
+    expect(parse("Japon/Kyoto/IMG.jpg").data?.directories).toEqual(["Japon", "Kyoto"]);
+    expect(parse("/Japon/IMG.jpg").data?.directories).toEqual(["Japon"]);
+    expect(parse("IMG.jpg").data?.directories).toEqual([]);
+    expect(parse(null).data?.directories).toEqual([]);
+  });
+
+  it("normalizes folder names like a folder created by hand", () => {
+    expect(parse(" Été 2025 /IMG.jpg").data?.directories).toEqual(["Été 2025"]);
+    expect(parse("Cafe\u0301/IMG.jpg").data?.directories).toEqual(["Caf\u00e9"]);
+  });
+
+  it("refuses hidden or system folders, bad names and too deep paths", () => {
+    expect(parse("Japon/.git/IMG.jpg").error?.issues[0]?.message).toBe(
+      "Les fichiers cachés et système ne sont pas importés.",
+    );
+    expect(parse("../IMG.jpg").success).toBe(false);
+    expect(parse("A/ /IMG.jpg").error?.issues[0]?.message).toBe(
+      "Dossier «   » : Le nom ne peut pas être vide.",
+    );
+    expect(parse(`${"a".repeat(256)}/IMG.jpg`).success).toBe(false);
+    const deep = Array.from({ length: MAX_UPLOAD_DEPTH }, (_, i) => `d${String(i)}`).join("/");
+    expect(parse(`${deep}/IMG.jpg`).success).toBe(true);
+    expect(parse(`${deep}/one-more/IMG.jpg`).success).toBe(false);
+  });
+
+  it("refuses a hidden file", () => {
+    expect(uploadMetadataSchema.safeParse({ folderId, filename: "._IMG.jpg" }).success).toBe(false);
+  });
+});
+
+describe("ignored files", () => {
+  it("skips hidden and system entries, without case", () => {
+    for (const name of [".DS_Store", "._IMG_0001.jpg", "Thumbs.db", "desktop.ini", "DESKTOP.INI"]) {
+      expect(isIgnoredEntryName(name)).toBe(true);
+    }
+    expect(isIgnoredEntryName("IMG_0001.jpg")).toBe(false);
+    expect(isIgnoredEntryName("Thumbs.db.jpg")).toBe(false);
+  });
+
+  it("skips a file inside a hidden or system folder", () => {
+    expect(isIgnoredUpload({ name: "a.jpg", relativePath: "Japon/__MACOSX/a.jpg" })).toBe(true);
+    expect(isIgnoredUpload({ name: "a.jpg", relativePath: "Japon/Kyoto/a.jpg" })).toBe(false);
+    expect(isIgnoredUpload({ name: ".DS_Store", relativePath: null })).toBe(true);
   });
 });
 
