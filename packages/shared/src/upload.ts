@@ -1,4 +1,6 @@
+import { z } from "zod";
 import type { MediaType } from "./media";
+import { idSchema } from "./primitives";
 
 /**
  * What can be uploaded: the only place that lists accepted formats and the
@@ -88,3 +90,55 @@ export function checkUpload(file: {
   if (file.size > MAX_UPLOAD_BYTES) return "too_large";
   return null;
 }
+
+/** What the panel and the API say about a refused file: a short status and a sentence. */
+export const uploadRejectionMessages: Record<UploadRejection, { short: string; long: string }> = {
+  unsupported_type: {
+    short: "Format refusé",
+    long: "Ce format n'est pas pris en charge. Formats acceptés : JPEG, PNG, WebP, HEIC, GIF, MP4, MOV et MKV.",
+  },
+  too_large: {
+    short: "Trop volumineux",
+    long: "Ce fichier dépasse 10 Go, la taille maximale d'un import.",
+  },
+  empty: { short: "Fichier vide", long: "Ce fichier est vide." },
+};
+
+/** Route of the tus server (`POST /uploads`, then `HEAD|PATCH|DELETE /uploads/:id`). */
+export const UPLOADS_PATH = "/uploads";
+
+/** Longest file name kept, in characters, like a folder name. */
+export const FILENAME_MAX_LENGTH = 255;
+
+/**
+ * tus `Upload-Metadata` of a file, as the web client sends it (values are
+ * strings, null when empty). `filename` and `filetype` are filled from the file by Uppy;
+ * `lastModified` (milliseconds since 1970) dates the media until its EXIF is
+ * read. US-11 adds `relativePath` for whole folders.
+ */
+export const uploadMetadataSchema = z.object({
+  folderId: idSchema,
+  filename: z
+    .string()
+    .transform((value) => value.normalize("NFC").trim())
+    .pipe(
+      z
+        .string()
+        .min(1, "Le fichier n'a pas de nom.")
+        .refine((value) => Array.from(value).length <= FILENAME_MAX_LENGTH, {
+          error: `Le nom du fichier ne peut pas dépasser ${FILENAME_MAX_LENGTH} caractères.`,
+        }),
+    ),
+  // tus reads an empty value as null (a browser that knows no type for HEIC sends "").
+  filetype: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? ""),
+  lastModified: z
+    .string()
+    .regex(/^\d{1,15}$/)
+    .nullish()
+    .transform((value) => (value ? Number(value) : undefined)),
+});
+export type UploadMetadataInput = z.input<typeof uploadMetadataSchema>;
+export type UploadMetadata = z.output<typeof uploadMetadataSchema>;

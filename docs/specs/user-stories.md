@@ -24,7 +24,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-07 | Naviguer dans les dossiers | V1 | F2 | US-06 | Fait |
 | US-08 | Créer un dossier | V1 | F2 | US-07 | Fait |
 | US-09 | Renommer un dossier | V1 | F2 | US-07 | Fait |
-| US-10 | Uploader des fichiers | V1 | F3 | US-07 | À faire |
+| US-10 | Uploader des fichiers | V1 | F3 | US-07 | Fait |
 | US-11 | Uploader un dossier entier | V1 | F3 | US-08, US-10 | À faire |
 | US-12 | Reprendre un upload interrompu | V1 | F3 | US-10 | À faire |
 | US-13 | Traiter les photos | V1 | F7 | US-10 | À faire |
@@ -247,17 +247,30 @@ Notes de réalisation :
 ## V1 : upload
 
 ### US-10 — Uploader des fichiers
-- **Statut** : À faire · **Réf.** : F3 · **Dépend de** : US-07
+- **Statut** : Fait · **Réf.** : F3 · **Dépend de** : US-07
 
 **En tant que** propriétaire, **je veux** glisser-déposer des photos et vidéos dans un dossier **afin de** les y importer.
 
 Critères d'acceptation :
-- [ ] `@tus/server` monté sur `/uploads` dans l'API, avec stockage S3 (`@tus/s3-store`) vers `originals/{owner_id}/{media_id}/{nom}` ; authentification requise.
-- [ ] Uppy + tus côté web : glisser-déposer sur toute la zone du dossier (overlay visuel) et bouton « Importer ».
-- [ ] Refus côté client et côté serveur des formats hors liste (JPEG, PNG, WebP, HEIC, GIF, MP4, MOV, MKV) et des fichiers > 10 Go, avec message clair.
-- [ ] À la fin de chaque fichier : ligne `media` en statut `en attente` et job BullMQ créés ; la vignette apparaît dans la grille avec son statut.
-- [ ] Panneau d'upload : progression globale et par fichier, débit, temps restant, annulation par fichier.
-- [ ] Conflit de nom dans un dossier : suffixe automatique « (1) », « (2) ».
+- [x] `@tus/server` monté sur `/uploads` dans l'API, avec stockage S3 (`@tus/s3-store`) vers `originals/{owner_id}/{media_id}/{nom}` ; authentification requise.
+- [x] Uppy + tus côté web : glisser-déposer sur toute la zone du dossier (overlay visuel) et bouton « Importer ».
+- [x] Refus côté client et côté serveur des formats hors liste (JPEG, PNG, WebP, HEIC, GIF, MP4, MOV, MKV) et des fichiers > 10 Go, avec message clair.
+- [x] À la fin de chaque fichier : ligne `media` en statut `en attente` et job BullMQ créés ; la vignette apparaît dans la grille avec son statut.
+- [x] Panneau d'upload : progression globale et par fichier, débit, temps restant, annulation par fichier.
+- [x] Conflit de nom dans un dossier : suffixe automatique « (1) », « (2) ».
+
+Notes de réalisation :
+- API (`apps/api/src/uploads/`) : `@tus/server` 2 (`handleWeb`) sur `/uploads`, derrière la session. L'id d'un envoi est sa clé S3 `{ownerId}/{mediaId}/{nom}` dans le bucket `originals` (`@tus/s3-store`, parts de 16 Mo, le `.info` de tus à côté), portée en base64url dans l'URL ; `Location` relative pour passer derrière le préfixe `/api`. HEAD, PATCH et DELETE vérifient que l'envoi est à l'utilisateur via `upload_sessions` (404 sinon) ; GET est refusé (les originaux se lisent par URL signée) ; un envoi terminé ne peut plus être annulé. Alternative écartée : id tus = id du média avec une table vers la clé (une requête de plus par PATCH).
+- Contrôles serveur à la création : métadonnées tus validées par `uploadMetadataSchema` (partagé : `folderId`, `filename`, `filetype`, `lastModified`), format (415 `unsupported_media_type`), taille (413 `payload_too_large`, 10 Gio), fichier vide (400), dossier de l'utilisateur (404). Les messages (`uploadRejectionMessages`) sont les mêmes côté client.
+- Fin d'un fichier : média `pending` (type, MIME, taille ; `taken_at` provisoire = date de modification envoyée par le navigateur, sinon maintenant, en attendant l'EXIF de US-13), session `completed`, job `process` dans la file BullMQ `media` (id du job = id du média, 3 tentatives, backoff exponentiel de 5 s ; contrat dans `packages/shared/src/jobs.ts`). Redis absent : le média reste `pending` et l'erreur est journalisée ; le worker devra reprendre les médias en attente sans job (US-13).
+- Schéma (migration `0002_upload`) : `media.sha256` devient nullable, le worker le calculera en relisant l'original (US-13) plutôt que l'API à la fin de chaque envoi ; contrainte unique `(folder_id, filename)`.
+- Conflits de nom : premier suffixe libre (« IMG_0001 (1).jpg ») choisi à l'insertion ; la contrainte unique départage deux fins simultanées (le perdant prend le suffixe suivant). La clé S3 garde le nom d'origine.
+- Grille : `GET /folders/:id/media?cursor=&limit=` (plus récents d'abord, curseur sur `taken_at` + id). En attendant les miniatures, chaque tuile montre l'icône photo ou vidéo, le nom et un badge (En attente, Traitement, Prêt, Échec), avec « Afficher plus ». Tri, URL signées, miniatures et virtualisation restent à US-16 ; statuts en direct à US-15 (pour l'instant la grille se recharge à la fin de chaque envoi).
+- Web (`apps/web/src/features/uploads/`) : Uppy (core + tus) chargé au premier import seulement (33 Ko gzip à part) ; l'état vit dans `UploadManager`, hors React. Morceaux de 50 Mo (sous la limite de 100 Mo par requête de Cloudflare), 3 fichiers à la fois, nouvelles tentatives tus sur coupure. Refus côté client avant tout envoi (« Format refusé », « Trop volumineux », « Fichier vide »), refus du serveur affiché sur la ligne du fichier ; le même fichier déposé deux fois dans un dossier pendant son envoi est marqué « Déjà en cours ».
+- Dépôt : voile DropZone sur toute la zone du dossier, « Déposer dans « Japon » » ; écouté sur la fenêtre, si bien qu'un dépôt hors d'un dossier est ignoré au lieu d'ouvrir le fichier dans l'onglet. Un dossier déposé est ignoré avec un toast (US-11).
+- Panneau : sur desktop et tablette, flottant en bas à droite (anneau de progression, « 17 / 40 · 4,1 Mo/s · 3 min restantes », Réduire, Fermer une fois tout envoyé), une ligne par fichier avec miniature locale, %, barre, Annuler (DELETE tus, le serveur jette les octets) ou Retirer. Sur mobile, le bouton Importer de la TabBar ouvre la Sheet M-Import (Photos, Appareil, Fichiers et la liste), et une pastille « 2 / 3 » au-dessus de la TabBar la rouvre. Le bouton Pause de la maquette mobile n'est pas fait (reprise : US-12). Importer (barre du haut, état vide) est actif sur toute page de dossier.
+- Suites : si la réponse au dernier PATCH se perd après l'écriture, tus voit l'envoi complet sans rappeler la fin et le média n'est pas créé (à couvrir avec US-12) ; bundle initial à 340 Ko gzip, déjà au-dessus des 250 Ko avant cette story (+8 Ko ici), découpage par route à prévoir.
+- Tests : 37 tests d'API (création, refus, propriété entre comptes, reprise par HEAD, fin d'envoi, suffixes en série, en parallèle et avec `%` ou `_`, annulation, envoi terminé non annulable, Redis absent, liste paginée), 17 tests unitaires web (gestionnaire d'envois, débit et temps restant, messages), 6 parcours Playwright joués sur desktop et mobile (import, refus client et serveur, annulation, dépôt avec voile, pagination). Vérifié aussi sur une vraie pile locale (Postgres 16, Redis, S3 simulé par moto faute de Docker) : un fichier de 120 Mo envoyé en 3 morceaux et assemblé dans `originals`, médias `pending`, jobs en file dans Redis ; captures desktop et mobile, en clair et en sombre.
 
 ### US-11 — Uploader un dossier entier
 - **Statut** : À faire · **Réf.** : F3 · **Dépend de** : US-08, US-10

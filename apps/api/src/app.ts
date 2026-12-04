@@ -7,6 +7,7 @@ import {
   RATE_LIMIT_REMAINING_HEADER,
   SIGN_IN_MAX_ATTEMPTS,
   SIGN_IN_WINDOW_SECONDS,
+  UPLOADS_PATH,
   authPaths,
 } from "@prism/shared";
 import { Hono } from "hono";
@@ -17,12 +18,17 @@ import type { Db } from "./db/client";
 import { folderRoutes } from "./folders/folder-routes";
 import { ApiError } from "./http/api-error";
 import type { AppEnv } from "./http/app-env";
+import { mediaRoutes } from "./media/media-routes";
+import { type UploadServerDeps, createUploadServer } from "./uploads/upload-server";
+import { uploadRoutes } from "./uploads/upload-routes";
 
 export interface AppDeps {
   db: Db;
   auth: Auth;
   getClientIp: ClientIpResolver;
   signInLimiter?: SlidingWindowLimiter;
+  /** Storage and queue of the uploads (S3 and BullMQ in the app). */
+  uploads: Omit<UploadServerDeps, "db">;
 }
 
 export type { AppEnv } from "./http/app-env";
@@ -34,6 +40,7 @@ export function createApp({
   db,
   auth,
   getClientIp,
+  uploads,
   signInLimiter = new SlidingWindowLimiter({
     max: SIGN_IN_MAX_ATTEMPTS,
     windowS: SIGN_IN_WINDOW_SECONDS,
@@ -105,6 +112,8 @@ export function createApp({
 
   app.get("/me", (c) => c.json({ user: c.var.user } satisfies MeResponse));
   app.route("/folders", folderRoutes);
+  app.route("/folders", mediaRoutes);
+  app.route(UPLOADS_PATH, uploadRoutes(createUploadServer({ db, ...uploads })));
 
   return app;
 }

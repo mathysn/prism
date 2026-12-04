@@ -1,4 +1,8 @@
-import { authPaths } from "@prism/shared";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { type MediaJob, authPaths } from "@prism/shared";
+import { FileStore } from "@tus/file-store";
 import { createApp } from "../app";
 import { createAuth } from "../auth/auth";
 import { type CreateUserInput, createUserAccount } from "../auth/create-user";
@@ -9,14 +13,32 @@ export const TEST_ORIGIN = "http://localhost:5173";
 export const TEST_IP_HEADER = "x-test-ip";
 export const TEST_PASSWORD = "correct horse battery";
 
-/** The API on an in-memory database, with helpers to sign in. */
+/**
+ * The API on an in-memory database, with helpers to sign in. Uploads go to a
+ * temporary folder (`uploadDir`, same keys as in S3) and the media jobs to
+ * `jobs` instead of Redis; `failNextEnqueue` simulates Redis being down.
+ */
 export async function createTestApp() {
   const { db, client } = await createTestDb();
+  const uploadDir = await mkdtemp(join(tmpdir(), "prism-uploads-"));
+  const jobs: MediaJob[] = [];
+  const queue = { failNext: false };
   const auth = createAuth({ db, secret: "test-secret-".padEnd(40, "x"), publicUrl: TEST_ORIGIN });
   const app = createApp({
     db,
     auth,
     getClientIp: (c) => c.req.header(TEST_IP_HEADER) ?? "203.0.113.1",
+    uploads: {
+      datastore: new FileStore({ directory: uploadDir }),
+      enqueueMediaJob: (job) => {
+        if (queue.failNext) {
+          queue.failNext = false;
+          return Promise.reject(new Error("Redis is down"));
+        }
+        jobs.push(job);
+        return Promise.resolve();
+      },
+    },
   });
 
   function signIn(email: string, password: string, ip?: string) {
@@ -39,7 +61,19 @@ export async function createTestApp() {
     return { user, cookie: sessionCookie(response) };
   }
 
-  return { db, client, auth, app, signIn, createSignedInUser };
+  return {
+    db,
+    client,
+    auth,
+    app,
+    signIn,
+    createSignedInUser,
+    uploadDir,
+    jobs,
+    failNextEnqueue: () => {
+      queue.failNext = true;
+    },
+  };
 }
 
 /** `name=value` of the session cookie set by a response. */

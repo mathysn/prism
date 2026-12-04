@@ -7,6 +7,8 @@ import {
   isAcceptedMime,
   mediaTypeOf,
   resolveAcceptedMime,
+  uploadMetadataSchema,
+  uploadRejectionMessages,
 } from "./upload";
 
 describe("accepted formats", () => {
@@ -90,5 +92,52 @@ describe("checkUpload", () => {
     expect(checkUpload({ name: "a.pdf", type: "application/pdf", size: 10 })).toBe(
       "unsupported_type",
     );
+  });
+});
+
+describe("uploadMetadataSchema", () => {
+  const folderId = "0b9d8f0e-3c39-4a55-9a3f-0d6f1c9b8e21";
+
+  it("reads what Uppy sends", () => {
+    expect(
+      uploadMetadataSchema.parse({
+        folderId,
+        filename: " IMG.jpg ",
+        filetype: "image/jpeg",
+        lastModified: "1744450200000",
+        name: "IMG.jpg",
+      }),
+    ).toEqual({
+      folderId,
+      filename: "IMG.jpg",
+      filetype: "image/jpeg",
+      lastModified: 1744450200000,
+    });
+  });
+
+  it("takes tus' null for empty values", () => {
+    expect(
+      uploadMetadataSchema.parse({
+        folderId,
+        filename: "a.heic",
+        filetype: null,
+        lastModified: null,
+      }),
+    ).toEqual({ folderId, filename: "a.heic", filetype: "", lastModified: undefined });
+  });
+
+  it("refuses a missing folder or name", () => {
+    expect(uploadMetadataSchema.safeParse({ filename: "a.jpg" }).success).toBe(false);
+    expect(uploadMetadataSchema.safeParse({ folderId, filename: "  " }).success).toBe(false);
+    expect(uploadMetadataSchema.safeParse({ folderId, filename: "a".repeat(256) }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe("rejection messages", () => {
+  it("have a short status and a sentence for each reason", () => {
+    expect(uploadRejectionMessages.unsupported_type.short).toBe("Format refusé");
+    expect(uploadRejectionMessages.too_large.short).toBe("Trop volumineux");
   });
 });

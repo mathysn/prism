@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cursorPageSchema } from "./pagination";
 import { idSchema, timestampSchema } from "./primitives";
 
 /**
@@ -55,6 +56,10 @@ export const mediaSchema = z.object({
   createdAt: timestampSchema,
 });
 export type Media = z.infer<typeof mediaSchema>;
+
+/** Response of `GET /folders/:id/media`: the newest first (`takenAt`, then id). */
+export const mediaPageSchema = cursorPageSchema(mediaSchema);
+export type MediaPage = z.infer<typeof mediaPageSchema>;
 
 /**
  * A derivative of a media, served by a short-lived signed URL.
