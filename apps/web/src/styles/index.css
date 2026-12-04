@@ -61,6 +61,13 @@
     var(--accent-grad-2) 50%,
     var(--accent-grad-3)
   );
+  /* Horizontal version, for progress bars. */
+  --accent-grad-h: linear-gradient(
+    90deg,
+    var(--accent-grad-1),
+    var(--accent-grad-2) 55%,
+    var(--accent-grad-3)
+  );
   --holo:
     radial-gradient(110% 90% at 0% 0%, var(--holo-1) 0%, transparent 60%),
     radial-gradient(90% 90% at 100% 0%, var(--holo-2) 0%, transparent 60%),
@@ -115,6 +122,10 @@
   background: var(--accent-grad);
 }
 
+@utility bg-accent-grad-h {
+  background: var(--accent-grad-h);
+}
+
 @utility bg-holo {
   background: var(--holo);
 }
@@ -136,6 +147,13 @@
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+/* Icon of the drop zone, floating gently (Verre DropZone). */
+@keyframes bob {
+  50% {
+    transform: translateY(-5px);
   }
 }
 

@@ -1,0 +1,33 @@
+import type { UploadStatus } from "@prism/shared";
+import { and, eq } from "drizzle-orm";
+import type { Db } from "./client";
+import { type UploadSession, uploadSessions } from "./schema";
+
+/** Records a tus upload of `ownerId` into `folderId`, before its first byte. */
+export async function createUploadSession(
+  db: Db,
+  input: { tusId: string; ownerId: string; folderId: string },
+): Promise<void> {
+  await db.insert(uploadSessions).values(input);
+}
+
+/** The owner's session of a tus upload; undefined for another account's. */
+export async function findUploadSession(
+  db: Db,
+  ownerId: string,
+  tusId: string,
+): Promise<UploadSession | undefined> {
+  const [session] = await db
+    .select()
+    .from(uploadSessions)
+    .where(and(eq(uploadSessions.tusId, tusId), eq(uploadSessions.ownerId, ownerId)));
+  return session;
+}
+
+export async function setUploadSessionStatus(
+  db: Db,
+  tusId: string,
+  status: UploadStatus,
+): Promise<void> {
+  await db.update(uploadSessions).set({ status }).where(eq(uploadSessions.tusId, tusId));
+}

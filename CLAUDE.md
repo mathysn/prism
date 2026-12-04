@@ -110,6 +110,12 @@ Dossiers (US-07, US-08, US-09) :
 - UI partagée : `components/ui/dialog.tsx`, `kbd.tsx`, `toaster.tsx` (Sonner, `showToast(tone, titre, raison)`) ; `useMediaQuery(DESKTOP_QUERY)` ; actions de page dans la barre du haut mobile via `TopBarActions` (`shell/top-bar-slot.tsx`).
 - Fil d'Ariane (`shell/breadcrumb.tsx`) : replie les niveaux du milieu derrière un menu « … » tant qu'il déborde (mesuré, pas de seuil fixe) ; sur mobile, affiché sous la barre du haut dès 3 niveaux.
 
+Import (US-10) :
+- API (`src/uploads/`) : tus sur `/uploads` (`createUploadServer`, `@tus/server` en `handleWeb`), monté derrière la session. Id d'envoi = clé S3 `{ownerId}/{mediaId}/{nom}` (`upload-key.ts`, base64url dans l'URL), données dans le bucket originals (`createS3UploadStore`). `upload_sessions` relie l'envoi à son dossier et à son propriétaire (404 pour un autre compte). Fin d'envoi : `createUploadedMedia` (`src/db/media.ts`, suffixe « (1) » sur la contrainte `(folder_id, filename)`) puis job BullMQ (`createMediaQueue`, contrat `packages/shared/src/jobs.ts`). En test : `FileStore` dans un dossier temporaire et jobs en mémoire (`t.uploadDir`, `t.jobs`).
+- Contrats : `uploadMetadataSchema`, `uploadRejectionMessages`, `UPLOADS_PATH` (`upload.ts`), `mediaPageSchema` (`media.ts`). `GET /folders/:id/media` (`src/media/media-routes.ts`), plus récents d'abord, curseur opaque.
+- Web (`features/uploads/`) : `uploadManager` (état hors React, `useUploads()`), moteur Uppy + tus chargé à la demande (`uppy-engine.ts`). La page de dossier se déclare cible avec `useUploadTarget` ; `useUpload()` donne `pick()` (sélecteur de fichiers) et la Sheet mobile. `FileDropZone`, `UploadPanel` (desktop), `ImportSheet` et `UploadPill` (mobile) sont posés dans `AppShell`. Grille provisoire des médias : `features/media/media-grid.tsx` (requêtes `mediaKeys.folder(id)`, rechargées à la fin des envois par `useUploadRefresh`).
+- E2E : `mockApi` simule tus (`holdUploads`, `releaseUploads()`, `uploads()`).
+
 ## Git
 
 - Une branche par story : `us/NN-slug`. Commits en Conventional Commits : `feat(us-NN): …`.

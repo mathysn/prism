@@ -40,6 +40,8 @@ export default defineConfig(
             "apps/web/e2e/*.ts",
           ],
           defaultProject: "apps/web/tsconfig.node.json",
+          // One per e2e journey plus the two configs; the default (8) is reached.
+          maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 24,
         },
         tsconfigRootDir: import.meta.dirname,
       },

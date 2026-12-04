@@ -10,6 +10,9 @@ import { Button } from "../../components/ui/button";
 import { Kbd } from "../../components/ui/kbd";
 import { ApiRequestError } from "../../lib/api-client";
 import { useHotkey } from "../../lib/use-hotkey";
+import { DESKTOP_QUERY, useMediaQuery } from "../../lib/use-media-query";
+import { MediaGrid } from "../media/media-grid";
+import { useUpload, useUploadTarget } from "../uploads/upload-context";
 import { usePageMeta } from "../../shell/page-meta";
 import { TopBarActions } from "../../shell/top-bar-slot";
 import { useCreateFolder } from "./create-folder";
@@ -102,7 +105,8 @@ function useRenameDialog(detail: FolderDetail) {
 
 /**
  * The folder: title, counts and Nouveau dossier (button, `N`, mobile actions),
- * sub-folders first (rename from their menu or F2), then its media (grid in US-16).
+ * sub-folders first (rename from their menu or F2), then its media with their
+ * status (thumbnails in US-16). It is the target of imports while on screen.
  * `queryId` is the key of this detail in the cache (`root` or the id).
  */
 function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string }) {
@@ -119,6 +123,14 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
   };
   useHotkey(NEW_FOLDER_KEY, openNewFolder);
   const rename = useRenameDialog(detail);
+  // Importer, the drop zone and the mobile sheet send files to this folder.
+  useUploadTarget({ id: folder.id, name: title });
+  const upload = useUpload();
+  const isDesktop = useMediaQuery(DESKTOP_QUERY);
+  const openImport = () => {
+    if (isDesktop) upload.pick("files");
+    else upload.setSheetOpen(true);
+  };
 
   return (
     <div className="flex flex-1 flex-col gap-6 md:gap-7">
@@ -157,7 +169,7 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
 
       {isEmpty ? (
         <div className="grid flex-1 place-items-center">
-          <FolderEmptyState isRoot={isRoot} onNewFolder={openNewFolder} />
+          <FolderEmptyState isRoot={isRoot} onImport={openImport} onNewFolder={openNewFolder} />
         </div>
       ) : null}
 
@@ -175,7 +187,11 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
       {folder.mediaCount > 0 ? (
         <section aria-labelledby={mediaId} className="flex flex-col gap-2.5 md:gap-3">
           <SectionTitle id={mediaId} label="Photos et vidéos" count={String(folder.mediaCount)} />
-          <p className="text-sm text-muted">La grille des photos arrive bientôt.</p>
+          <MediaGrid
+            folderId={folder.id}
+            count={folder.mediaCount}
+            label={`Photos et vidéos de ${title}`}
+          />
         </section>
       ) : null}
     </div>

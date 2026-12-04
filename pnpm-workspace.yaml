@@ -14,3 +14,5 @@ catalog:
 # Dependencies allowed to run install scripts.
 allowBuilds:
   esbuild: true
+  # Optional native speed-up of msgpackr (BullMQ); the JS fallback is enough.
+  msgpackr-extract: false

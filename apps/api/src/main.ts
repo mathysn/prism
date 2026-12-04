@@ -5,6 +5,8 @@ import { createAuth } from "./auth/auth";
 import { clientIpResolver } from "./auth/client-ip";
 import { createDb } from "./db/client";
 import { type ApiEnv, loadApiEnv } from "./env";
+import { createMediaQueue } from "./uploads/media-queue";
+import { createS3UploadStore } from "./uploads/s3-upload-store";
 
 function loadEnvOrExit(): ApiEnv {
   try {
@@ -21,7 +23,13 @@ function loadEnvOrExit(): ApiEnv {
 const env = loadEnvOrExit();
 const { db, close } = createDb(env.DATABASE_URL);
 const auth = createAuth({ db, secret: env.BETTER_AUTH_SECRET, publicUrl: env.PUBLIC_URL });
-const app = createApp({ db, auth, getClientIp: clientIpResolver(env.CLIENT_IP_HEADER) });
+const mediaQueue = createMediaQueue(env.REDIS_URL);
+const app = createApp({
+  db,
+  auth,
+  getClientIp: clientIpResolver(env.CLIENT_IP_HEADER),
+  uploads: { datastore: createS3UploadStore(env), enqueueMediaJob: mediaQueue.enqueue },
+});
 
 const server = serve({ fetch: app.fetch, port: env.API_PORT }, (info) => {
   console.log(`[api] listening on http://localhost:${info.port}`);
@@ -29,7 +37,7 @@ const server = serve({ fetch: app.fetch, port: env.API_PORT }, (info) => {
 
 function shutdown() {
   server.close(() => {
-    void close().finally(() => process.exit(0));
+    void Promise.allSettled([close(), mediaQueue.close()]).finally(() => process.exit(0));
   });
 }
 process.once("SIGINT", shutdown);

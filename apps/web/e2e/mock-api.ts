@@ -77,7 +77,51 @@ export interface MockApiOptions {
   createDelayMs?: number;
   /** PATCH /folders/:id waits this long before answering (to see the optimistic name). */
   renameDelayMs?: number;
+  /** tus PATCH requests wait for `releaseUploads()` (to see and cancel uploads in progress). */
+  holdUploads?: boolean;
 }
+
+/** A tus upload received by the mock: its metadata and where it stands. */
+export interface MockUpload {
+  id: string;
+  metadata: Record<string, string>;
+  size: number;
+  offset: number;
+  terminated: boolean;
+}
+
+function decodeTusMetadata(header: string | null): Record<string, string> {
+  const metadata: Record<string, string> = {};
+  for (const pair of (header ?? "").split(",")) {
+    const [key, value = ""] = pair.trim().split(" ");
+    if (key) metadata[key] = Buffer.from(value, "base64").toString("utf8");
+  }
+  return metadata;
+}
+
+/** A media of the mocked API (pending: never processed in these tests). */
+function mockMedia(folderId: string, index: number, filename: string, size = 2_400_000) {
+  const video = /\.(mov|mp4|mkv)$/i.test(filename);
+  return {
+    id: `10000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+    folderId,
+    type: video ? "video" : "photo",
+    filename,
+    sizeBytes: size,
+    mime: video ? "video/quicktime" : "image/jpeg",
+    width: null,
+    height: null,
+    durationS: null,
+    takenAt: at,
+    blurhash: null,
+    status: "pending",
+    error: null,
+    createdAt: at,
+  };
+}
+
+/** The mock refuses this file name server-side (415), to show the server's answer. */
+export const SERVER_REFUSED_NAME = "refuse-serveur.jpg";
 
 interface CreatedFolder {
   id: string;
@@ -105,6 +149,15 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const renamed = new Map<string, string>();
   const renameRequests: { id: string; name: string }[] = [];
   const nameOf = (item: { id: string; name: string }) => renamed.get(item.id) ?? item.name;
+  /** tus uploads, and the media they created, newest last. */
+  const uploads: MockUpload[] = [];
+  const uploadedMedia: ReturnType<typeof mockMedia>[] = [];
+  let releaseHeld: () => void = () => undefined;
+  let held = new Promise<void>((resolve) => {
+    releaseHeld = resolve;
+  });
+  const uploadedCount = (folderId: string) =>
+    uploadedMedia.filter((item) => item.folderId === folderId).length;
 
   await page.route("/api/me", (route) => {
     if (apiDown) return route.fulfill({ status: 503, body: "Service Unavailable" });
@@ -198,9 +251,12 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
           ...detail.folder,
           name: nameOf(detail.folder),
           childCount: detail.folder.childCount + extra.length,
+          mediaCount: detail.folder.mediaCount + uploadedCount(detail.folder.id),
         },
         breadcrumb: detail.breadcrumb.map((item) => ({ ...item, name: nameOf(item) })),
-        children: children.sort((a, b) => byName.compare(a.name, b.name)),
+        children: children
+          .map((child) => ({ ...child, mediaCount: child.mediaCount + uploadedCount(child.id) }))
+          .sort((a, b) => byName.compare(a.name, b.name)),
       },
     });
   });
@@ -235,6 +291,92 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     return route.fulfill({ status: 201, json: folder });
   });
 
+  // A folder's media: those uploaded in the test (newest first), then the demo ones.
+  await page.route(/\/api\/folders\/[^/]+\/media(\?.*)?$/, (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").at(-2) ?? "";
+    const key = folderKeys.find((other) => tree[other].id === id);
+    if (!key) {
+      return route.fulfill({
+        status: 404,
+        json: { error: "not_found", message: "Ce dossier est introuvable." },
+      });
+    }
+    const all = [
+      ...uploadedMedia.filter((item) => item.folderId === id).reverse(),
+      ...Array.from({ length: tree[key].media }, (_, i) =>
+        mockMedia(id, 500_000 + i, `IMG_${String(i + 1).padStart(4, "0")}.jpg`),
+      ),
+    ];
+    const start = Number(url.searchParams.get("cursor") ?? "0");
+    const items = all.slice(start, start + 60);
+    const next = start + 60 < all.length ? String(start + 60) : null;
+    return route.fulfill({ json: { items, nextCursor: next } });
+  });
+
+  // tus: creation (POST /uploads), then PATCH, HEAD and DELETE on /uploads/:id.
+  await page.route("/api/uploads", (route) => {
+    const request = route.request();
+    const metadata = decodeTusMetadata(request.headers()["upload-metadata"] ?? null);
+    if (metadata.filename === SERVER_REFUSED_NAME) {
+      return route.fulfill({
+        status: 415,
+        json: {
+          error: "unsupported_media_type",
+          message: "Ce format n'est pas pris en charge.",
+        },
+      });
+    }
+    const upload: MockUpload = {
+      id: String(uploads.length + 1),
+      metadata,
+      size: Number(request.headers()["upload-length"]),
+      offset: 0,
+      terminated: false,
+    };
+    uploads.push(upload);
+    return route.fulfill({
+      status: 201,
+      headers: { "Tus-Resumable": "1.0.0", Location: `uploads/${upload.id}` },
+      body: "",
+    });
+  });
+
+  await page.route(/\/api\/uploads\/[^/]+$/, async (route) => {
+    const request = route.request();
+    const upload = uploads.find((item) => request.url().endsWith(`/uploads/${item.id}`));
+    const headers = { "Tus-Resumable": "1.0.0" };
+    if (!upload) return route.fulfill({ status: 404, body: "" });
+    if (request.method() === "DELETE") {
+      upload.terminated = true;
+      return route.fulfill({ status: 204, headers });
+    }
+    if (request.method() === "HEAD") {
+      return route.fulfill({
+        status: 200,
+        headers: {
+          ...headers,
+          "Upload-Offset": String(upload.offset),
+          "Upload-Length": String(upload.size),
+        },
+      });
+    }
+    const length = request.postDataBuffer()?.byteLength ?? 0;
+    if (options.holdUploads) await held;
+    if (upload.terminated) return route.fulfill({ status: 404, body: "" }).catch(() => undefined);
+    upload.offset += length;
+    if (upload.offset >= upload.size) {
+      const folderId = upload.metadata.folderId ?? "";
+      uploadedMedia.push(
+        mockMedia(folderId, uploadedMedia.length + 1, upload.metadata.filename ?? "", upload.size),
+      );
+    }
+    // The request may have been cancelled meanwhile.
+    await route
+      .fulfill({ status: 204, headers: { ...headers, "Upload-Offset": String(upload.offset) } })
+      .catch(() => undefined);
+  });
+
   await page.route("/api/auth/sign-out", (route) => {
     signedIn = false;
     return route.fulfill({ json: { success: true } });
@@ -256,6 +398,13 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     createRequests: () => requests,
     /** Folder ids and bodies of the PATCH /folders/:id received so far. */
     renameRequests: () => renameRequests,
+    /** tus uploads created so far. */
+    uploads: () => uploads,
+    /** Lets the held tus PATCH requests answer (with `holdUploads`). */
+    releaseUploads: () => {
+      releaseHeld();
+      held = Promise.resolve();
+    },
   };
 }
 

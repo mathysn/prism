@@ -153,7 +153,8 @@ export const media = pgTable(
     filename: text("filename").notNull(),
     sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
     mime: text("mime").notNull(),
-    sha256: text("sha256").notNull(),
+    // Computed by the worker from the stored original (US-13): null until then.
+    sha256: text("sha256"),
     width: integer("width"),
     height: integer("height"),
     durationS: doublePrecision("duration_s"),
@@ -171,6 +172,8 @@ export const media = pgTable(
     // Grid of a folder, newest first, cursor on (taken_at, id).
     index("media_folder_id_taken_at_idx").on(t.folderId, t.takenAt, t.id),
     index("media_owner_id_idx").on(t.ownerId),
+    // Two files of a folder never share a name: uploads get « (1) », « (2) ».
+    unique("media_folder_id_filename_unique").on(t.folderId, t.filename),
     check("media_sha256_hex", sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),
     check("media_size_bytes_positive", sql`${t.sizeBytes} >= 0`),
   ],

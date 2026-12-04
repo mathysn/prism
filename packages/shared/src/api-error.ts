@@ -6,6 +6,8 @@ export const apiErrorCodes = [
   "unauthorized",
   "not_found",
   "conflict",
+  "payload_too_large",
+  "unsupported_media_type",
   "internal",
 ] as const;
 export const apiErrorCodeSchema = z.enum(apiErrorCodes);

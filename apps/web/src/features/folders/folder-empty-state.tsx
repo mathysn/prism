@@ -1,35 +1,15 @@
 import { FolderPlus, Upload } from "lucide-react";
-import { type ReactNode, useId } from "react";
 import { EmptyState } from "../../components/states/empty-state";
-import { Button, type ButtonProps } from "../../components/ui/button";
-
-/** Why Importer is still disabled: import comes with US-10. */
-const IMPORT_SOON = "L'import arrive bientôt";
-
-function SoonButton({
-  soon,
-  children,
-  ...props
-}: { soon: string; children: ReactNode } & Omit<ButtonProps, "disabled">) {
-  const id = useId();
-  return (
-    <span title={soon}>
-      <Button disabled aria-describedby={id} {...props}>
-        {children}
-      </Button>
-      <span id={id} className="sr-only">
-        {soon}
-      </span>
-    </span>
-  );
-}
+import { Button } from "../../components/ui/button";
 
 /** Empty folder: says so, and offers the two ways out (Importer, Nouveau dossier). */
 export function FolderEmptyState({
   isRoot,
+  onImport,
   onNewFolder,
 }: {
   isRoot: boolean;
+  onImport: () => void;
   onNewFolder: () => void;
 }) {
   return (
@@ -43,10 +23,10 @@ export function FolderEmptyState({
       }
       actions={
         <>
-          <SoonButton variant="primary" soon={IMPORT_SOON}>
+          <Button variant="primary" onClick={onImport}>
             <Upload aria-hidden="true" className="size-4" />
             Importer
-          </SoonButton>
+          </Button>
           <Button onClick={onNewFolder}>
             <FolderPlus aria-hidden="true" className="size-4" />
             Nouveau dossier

@@ -1,5 +1,10 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useLocation, useOutlet } from "react-router";
+import { FileDropZone } from "../features/uploads/file-drop-zone";
+import { ImportSheet, UploadPill } from "../features/uploads/import-sheet";
+import { UploadProvider } from "../features/uploads/upload-context";
+import { UploadPanel } from "../features/uploads/upload-panel";
+import { useUploadRefresh } from "../features/uploads/use-upload-refresh";
 import { Breadcrumb } from "./breadcrumb";
 import { PageMetaProvider, useCurrentPageMeta } from "./page-meta";
 import { Sidebar } from "./sidebar";
@@ -18,6 +23,7 @@ function ShellLayout() {
   const location = useLocation();
   const outlet = useOutlet();
   const reduceMotion = useReducedMotion();
+  useUploadRefresh();
 
   return (
     <div className="relative isolate flex min-h-dvh bg-bg text-fg">
@@ -59,19 +65,26 @@ function ShellLayout() {
       </div>
 
       <TabBar />
+      <FileDropZone />
+      <UploadPanel />
+      <UploadPill />
+      <ImportSheet />
     </div>
   );
 }
 
 /**
  * Interface shell of the signed-in app (Verre layout): sidebar or rail, glass
- * top bar, content, and the TabBar on mobile.
+ * top bar, content, and the TabBar on mobile; imports (drop zone, panel,
+ * mobile sheet) follow the user from folder to folder.
  */
 export function AppShell() {
   return (
     <PageMetaProvider>
       <TopBarSlotProvider>
-        <ShellLayout />
+        <UploadProvider>
+          <ShellLayout />
+        </UploadProvider>
       </TopBarSlotProvider>
     </PageMetaProvider>
   );
