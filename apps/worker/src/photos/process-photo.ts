@@ -31,7 +31,7 @@ export interface ProcessedPhoto {
 /** Small side of the image the blurhash is computed from: enough for 4 x 3 components. */
 const BLURHASH_SOURCE = 32;
 
-async function blurhashOf(image: Sharp): Promise<string> {
+export async function blurhashOf(image: Sharp): Promise<string> {
   let pixels: { data: Buffer; info: OutputInfo };
   try {
     pixels = await image
@@ -55,7 +55,7 @@ async function blurhashOf(image: Sharp): Promise<string> {
   return encodeBlurhash(data, width, height, x, y);
 }
 
-async function render(
+export async function render(
   image: Sharp,
   kind: VariantKind,
   size: Size,

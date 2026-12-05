@@ -43,6 +43,13 @@
       "when": 1796480693118,
       "tag": "0005_original_key_not_null",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796483642738,
+      "tag": "0006_video_original_rendition",
+      "breakpoints": true
     }
   ]
 }

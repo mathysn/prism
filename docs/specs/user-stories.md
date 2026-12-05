@@ -28,7 +28,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-11 | Uploader un dossier entier | V1 | F3 | US-08, US-10 | Fait |
 | US-12 | Reprendre un upload interrompu | V1 | F3 | US-10 | Fait |
 | US-13 | Traiter les photos | V1 | F7 | US-10 | Fait |
-| US-14 | Traiter les vidéos | V1 | F6, F7 | US-13 | À faire |
+| US-14 | Traiter les vidéos | V1 | F6, F7 | US-13 | Fait |
 | US-15 | Suivre les traitements en direct | V1 | F7 | US-13 | À faire |
 | US-16 | Parcourir la grille de miniatures | V1 | F4 | US-13 | À faire |
 | US-17 | Visionneuse plein écran | V1 | F5 | US-16 | À faire |
@@ -342,17 +342,31 @@ Notes de réalisation :
 - Tests : fixtures générées par `apps/worker/fixtures/make-fixtures.py` (JPEG 3000×2000 en orientation 6 avec GPS et décalage horaire, HEIC 1200×900 sans décalage, PNG sans EXIF). 36 tests du worker : tailles, fuseaux, dates EXIF, lecture EXIF (JPEG, HEIC, bloc abîmé), redressement vérifié au pixel, variantes sans métadonnées, blurhash, fichier illisible ou tronqué, job complet sur PGlite (lignes, clés, sha256, date gardée sans EXIF), idempotence, vidéo laissée, média supprimé, 3 tentatives puis erreur, relance après erreur, reprise des photos en attente ; test de la migration de reprise des clés. Vérifié aussi sur une vraie pile (Postgres 16, Redis, S3 simulé par moto) : 5 photos envoyées par tus (dont une Redis coupé, reprise par le balayage), toutes `ready` avec leurs 3 variantes, une photo 24 Mpx traitée, JPEG tronqué en erreur au premier essai, original supprimé en erreur après 3 essais (5 s, 10 s).
 
 ### US-14 — Traiter les vidéos
-- **Statut** : À faire · **Réf.** : F6, F7 · **Dépend de** : US-13
+- **Statut** : Fait · **Réf.** : F6, F7 · **Dépend de** : US-13
 
 **En tant que** propriétaire, **je veux** que mes vidéos soient converties en plusieurs qualités **afin de** les regarder partout, même avec une connexion faible.
 
 Critères d'acceptation :
-- [ ] ffprobe : durée, résolution, codec, date de création ; image poster + miniature WebP.
-- [ ] Transcodage HLS H.264 + AAC en segments fMP4 pour chaque palier 360p / 720p / 1080p inférieur ou égal à la source (jamais d'upscale), 720p (ou le plus haut disponible s'il est plus bas) en premier.
-- [ ] Playlist maître mise à jour à chaque palier terminé : la vidéo est lisible dès le premier palier prêt.
-- [ ] Variante « original » : la source servie telle quelle si elle est en H.264/AAC MP4, sinon remux ou transcodage à la résolution source.
-- [ ] NVENC utilisé si disponible (détection au démarrage du worker), sinon libx264 ; concurrence vidéo limitée à 1 job.
-- [ ] La progression du transcodage (%) est publiée pour l'UI.
+- [x] ffprobe : durée, résolution, codec, date de création ; image poster + miniature WebP.
+- [x] Transcodage HLS H.264 + AAC en segments fMP4 pour chaque palier 360p / 720p / 1080p inférieur ou égal à la source (jamais d'upscale), 720p (ou le plus haut disponible s'il est plus bas) en premier.
+- [x] Playlist maître mise à jour à chaque palier terminé : la vidéo est lisible dès le premier palier prêt.
+- [x] Variante « original » : la source servie telle quelle si elle est en H.264/AAC MP4, sinon remux ou transcodage à la résolution source.
+- [x] NVENC utilisé si disponible (détection au démarrage du worker), sinon libx264 ; concurrence vidéo limitée à 1 job.
+- [x] La progression du transcodage (%) est publiée pour l'UI.
+
+Notes de réalisation :
+- Files : les vidéos ont leur propre file BullMQ `video`, consommée une à la fois (concurrence 1 du worker et `setGlobalConcurrency(1)`, valable aussi avec plusieurs workers) ; les photos restent sur `media` et n'attendent jamais derrière une conversion. L'API choisit la file selon le type ; le balayage des 5 minutes reprend aussi les vidéos (dont celles laissées `pending` avant cette story). Alternative écartée : un verrou dans la file commune (une vidéo en attente y bloquerait une place de photo).
+- ffprobe : durée, taille affichée (rotation des téléphones appliquée : une vidéo portrait est plus haute que large), codecs vidéo et audio, cadence, débit, HDR, date (`com.apple.quicktime.creationdate` avec son décalage, sinon `creation_time` en UTC ; dates nulles de QuickTime ou d'Unix et dates futures ignorées), position GPS ISO 6709 (iPhone, Android), marque et modèle. Codec, cadence, débit et appareil vont dans `media.exif` pour le panneau d'infos (US-18). Poster WebP 2048 px sur le grand côté, miniature WebP comme les photos et blurhash, tirés d'une image redressée à 1 s (ou au tiers d'un clip court). Un fichier que ffprobe ne lit pas passe en erreur tout de suite (« Cette vidéo n'a pas pu être lue… »).
+- Paliers : mesurés sur le petit côté (une vidéo portrait 1080 × 1920 a son palier 1080p), faits seulement si la source est au moins aussi grande. Ordre : 720p (ou le plus haut palier atteint), puis l'original s'il est seulement copié (quelques secondes), puis les autres paliers du plus petit au plus grand, puis l'original s'il faut le transcoder. Une source sous 360p n'a que l'original. libx264 `veryfast`, qualité constante (CRF 23/22/21) plafonnée à 1 / 3,5 / 7 Mbit/s (× 1,5 au-delà de 30 i/s), cadence plafonnée à 60 i/s, image clé toutes les 2 s alignée sur tous les paliers, segments fMP4 de 4 s, AAC 96 ou 128 kbit/s stéréo, métadonnées (GPS) retirées. Les sources HDR (HLG des iPhone, PQ) sont ramenées en SDR (zscale + tonemap Hable) ; sans zscale, simple conversion 8 bits.
+- Playlist maître `{mediaId}/hls_master`, réécrite après chaque palier (720p en tête, puis l'ordre de fabrication) avec `BANDWIDTH` mesuré sur les segments, `CODECS` lu dans l'en-tête H.264 et `RESOLUTION`. Chaque rendu est sous `{mediaId}/{kind}/` (`index.m3u8`, `init.mp4`, segments), la playlist envoyée en dernier. Les URI sont relatives : servir ces fichiers par URL signées demandera de réécrire les playlists côté API (US-19).
+- Statut : la vidéo reste `processing` jusqu'au dernier palier puis passe `ready` ; elle est lisible dès que la ligne `hls_master` existe (champ `playable` de la progression). Interprétation retenue pour ne pas afficher « prête » une vidéo dont un palier peut encore échouer.
+- Original : nouveau type `hls_original` (migration `0006`), un rendu HLS de plus dans la maîtresse pour le menu qualité « Original » d'US-19. Source en H.264 8 bits 4:2:0 + AAC sans rotation : images copiées telles quelles (MP4 : identique ; MOV, MKV : remux) ; son non AAC (PCM, Opus…) : image copiée, son converti ; sinon (HEVC, 10 bits, HDR, rotation, VP9…) : transcodé à la taille de la source en CRF 19. Un original copié a des segments calés sur les images clés de la source : passer sur « Original » peut prendre jusqu'à un intervalle d'images clés de la source. Le fichier d'origine lui-même reste lisible par URL signée (US-19 pour « lecture de l'original si le navigateur le lit »).
+- NVENC : `VIDEO_ENCODER=auto` (défaut) fait au démarrage un encodage d'une image en `h264_nvenc` ; s'il réussit (carte et pilote présents), tout passe sur la carte (preset p5, VBR à qualité constante), sinon libx264. `h264_nvenc` ou `libx264` forcent le choix. Nouvelles variables `FFMPEG_PATH`, `FFPROBE_PATH`, `VIDEO_ENCODER`. Décodage et redimensionnement restent sur le CPU. Sans ffmpeg, le worker démarre quand même pour les photos.
+- Progression : `job.updateProgress({ percent, current, playable })` (contrat `mediaProgressSchema`, au plus une fois par seconde, chaque palier pesé par son coût) ; l'événement SSE `media.progress` est ajouté au contrat, son relais par l'API est US-15.
+- Reprise : un nouvel essai relit la maîtresse et ne refait pas les paliers déjà listés. À l'arrêt du worker (déploiement, `Ctrl+C`), ffmpeg est arrêté et le job remis en attente sans compter d'essai.
+- CI : installation de ffmpeg (apt) pour les tests du worker, qui fabriquent leurs vidéos à la volée (pas de fichier binaire dans le dépôt).
+- Tests : 40 nouveaux tests du worker (paliers, ffprobe, playlists, arguments ffmpeg, encodage réel, image redressée, job complet : ordre de la maîtresse, progression, reprise après échec, idempotence, vidéo illisible, messages, arrêt) et l'aiguillage vers la file `video` côté API. Vérifié aussi sur une vraie pile (Postgres 16, Redis, S3 simulé par moto) : 4 vidéos (HEVC portrait avec date et GPS, H.264 1080p copié, HEVC 1440p de 40 s) traitées par le worker lancé pour de vrai, arrêt pendant un palier puis reprise sans refaire les paliers finis, et lecture par hls.js dans Chromium de chaque maîtresse avec passage de 360p à l'original.
+- Suites : relais SSE de la progression et des statuts (US-15) ; réécriture des playlists avec URL signées et lecteur (US-19) ; ffmpeg dans l'image Docker du worker et accès GPU (US-20) ; une vidéo déjà `ready` n'est pas reconvertie si la chaîne change (il faudrait effacer ses variantes).
 
 ### US-15 — Suivre les traitements en direct
 - **Statut** : À faire · **Réf.** : F7 · **Dépend de** : US-13

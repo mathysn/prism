@@ -34,4 +34,14 @@ describe("loadWorkerEnv", () => {
       /WORKER_CONCURRENCY/,
     );
   });
+
+  it("finds ffmpeg on the PATH and picks the video encoder at start by default", () => {
+    expect(loadWorkerEnv(valid)).toMatchObject({
+      FFMPEG_PATH: "ffmpeg",
+      FFPROBE_PATH: "ffprobe",
+      VIDEO_ENCODER: "auto",
+    });
+    expect(loadWorkerEnv({ ...valid, VIDEO_ENCODER: "libx264" }).VIDEO_ENCODER).toBe("libx264");
+    expect(() => loadWorkerEnv({ ...valid, VIDEO_ENCODER: "x265" })).toThrow(/VIDEO_ENCODER/);
+  });
 });

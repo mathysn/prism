@@ -1,0 +1,1 @@
+ALTER TYPE "public"."variant_kind" ADD VALUE 'hls_original' BEFORE 'hls_master';

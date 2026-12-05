@@ -10,6 +10,10 @@ export interface MediaStorage {
   downloadOriginal(key: string, path: string): Promise<{ sha256: string }>;
   /** Writes a derivative to the derived bucket, replacing any previous one. */
   putDerived(key: string, body: Buffer, contentType: string): Promise<void>;
+  /** Same, streamed from the local file `path` (video segments). */
+  putDerivedFile(key: string, path: string, contentType: string): Promise<void>;
+  /** Reads a derivative back; null when absent. */
+  getDerived(key: string): Promise<Buffer | null>;
 }
 
 /** The media's original is not in the bucket: nothing to process. */

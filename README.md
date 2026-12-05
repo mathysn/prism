@@ -9,6 +9,7 @@ Prism (prismjpg.com) est une galerie photos et vidéos personnelle, organisée e
 - [Node.js](https://nodejs.org) 24 (voir `.nvmrc`)
 - [pnpm](https://pnpm.io) 12 (version exacte dans le champ `packageManager` de `package.json`)
 - [Docker](https://docs.docker.com/get-docker/) avec Docker Compose v2 (PostgreSQL, Redis et MinIO tournent en conteneurs)
+- [ffmpeg](https://ffmpeg.org) 6 ou plus, avec `ffprobe`, libx264 et zscale (le worker convertit les vidéos ; les tests du worker l'utilisent aussi). Sans lui, les photos sont traitées et les vidéos attendent. Avec une carte NVIDIA et un ffmpeg compilé avec NVENC, l'encodage passe sur la carte.
 
 ## Démarrage
 

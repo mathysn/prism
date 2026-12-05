@@ -145,9 +145,9 @@ export function createUploadServer({ db, datastore, enqueueMediaJob }: UploadSer
     });
     await setUploadSessionStatus(db, upload.id, "completed");
     try {
-      await enqueueMediaJob({ mediaId: created.id });
+      await enqueueMediaJob({ mediaId: created.id }, created.type);
     } catch (error) {
-      // The media stays `pending`; the worker queues pending media again (`requeuePendingPhotos`).
+      // The media stays `pending`; the worker queues pending media again (`requeuePendingMedia`).
       console.error(`[api] media ${created.id} not queued:`, error);
     }
   }

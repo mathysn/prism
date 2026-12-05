@@ -1,35 +1,58 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Db, media, mediaVariants } from "@prism/db";
-import { eq, sql } from "drizzle-orm";
+import { type Db, media } from "@prism/db";
+import type { MediaProgress } from "@prism/shared";
+import { eq } from "drizzle-orm";
 import { processPhoto } from "../photos/process-photo";
 import { type MediaStorage, derivedKey } from "../storage/media-storage";
+import type { VideoTools } from "../videos/encode";
+import { processVideo } from "./process-video";
+import { upsertVariants } from "./variants";
 
 export interface MediaJobDeps {
   db: Db;
   storage: MediaStorage;
   /** Time zone of the EXIF dates that carry no offset. */
   timeZone: string;
+  /** ffmpeg, given to the `video` queue's worker only: the others leave videos alone. */
+  video?: VideoTools | undefined;
+}
+
+/** What a job gives its media's processing besides the id. */
+export interface MediaJobContext {
+  /** Stops the run (the worker shuts down): ffmpeg is killed, nothing is marked. */
+  signal?: AbortSignal | undefined;
+  /** Progress of a video, published for the UI. */
+  onProgress?: ((progress: MediaProgress) => Promise<void>) | undefined;
 }
 
 /**
- * `ready`: derivatives written. `skipped`: not a photo (videos: US-14), left
- * `pending`. `missing`: the media was deleted before its turn.
+ * `ready`: derivatives written. `skipped`: a video reached a worker without
+ * ffmpeg, left `pending` for the `video` queue. `missing`: the media was
+ * deleted before its turn (or during it).
  */
 export type MediaJobOutcome = "ready" | "skipped" | "missing";
 
 /**
  * Processes one media: reads its original, writes its derivatives under
- * `{mediaId}/{kind}` in the derived bucket, then stores EXIF, size, blurhash
- * and variants and marks it `ready`, in one transaction. Idempotent: a second
- * run overwrites the same objects and rows. The original is only read.
+ * `{mediaId}/{kind}` in the derived bucket, then stores what it learnt and
+ * marks it `ready`. Photos here, in one transaction; videos in
+ * `processVideo`. Idempotent: a second run overwrites the same objects and
+ * rows. The original is only read.
  */
-export async function processMedia(deps: MediaJobDeps, mediaId: string): Promise<MediaJobOutcome> {
+export async function processMedia(
+  deps: MediaJobDeps,
+  mediaId: string,
+  context: MediaJobContext = {},
+): Promise<MediaJobOutcome> {
   const { db, storage } = deps;
   const [row] = await db.select().from(media).where(eq(media.id, mediaId));
   if (!row) return "missing";
-  if (row.type !== "photo") return "skipped";
+  if (row.type === "video") {
+    if (!deps.video) return "skipped";
+    return processVideo({ ...deps, video: deps.video }, row, context);
+  }
 
   await db.update(media).set({ status: "processing", error: null }).where(eq(media.id, mediaId));
 
@@ -63,29 +86,18 @@ export async function processMedia(deps: MediaJobDeps, mediaId: string): Promise
         .where(eq(media.id, mediaId))
         .returning({ id: media.id });
       if (updated.length === 0) return false;
-      await tx
-        .insert(mediaVariants)
-        .values(
-          photo.variants.map((variant) => ({
-            mediaId,
-            kind: variant.kind,
-            s3Key: derivedKey(mediaId, variant.kind),
-            mime: variant.mime,
-            width: variant.width,
-            height: variant.height,
-            sizeBytes: variant.body.length,
-          })),
-        )
-        .onConflictDoUpdate({
-          target: [mediaVariants.mediaId, mediaVariants.kind],
-          set: {
-            s3Key: sql`excluded.s3_key`,
-            mime: sql`excluded.mime`,
-            width: sql`excluded.width`,
-            height: sql`excluded.height`,
-            sizeBytes: sql`excluded.size_bytes`,
-          },
-        });
+      await upsertVariants(
+        tx,
+        photo.variants.map((variant) => ({
+          mediaId,
+          kind: variant.kind,
+          s3Key: derivedKey(mediaId, variant.kind),
+          mime: variant.mime,
+          width: variant.width,
+          height: variant.height,
+          sizeBytes: variant.body.length,
+        })),
+      );
       return true;
     });
     return found ? "ready" : "missing";

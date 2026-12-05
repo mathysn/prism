@@ -131,7 +131,7 @@ Un upload terminé crée une ligne `media` en statut « en attente » et un job 
 | users, sessions | Gérées par Better Auth | — |
 | folders | id, owner_id, parent_id, name, path, created_at, updated_at | Unique (parent_id, name) ; index sur path pour les sous-arbres |
 | media | id, owner_id, folder_id, type (photo / video), filename, size_bytes, mime, original_key, sha256, width, height, duration_s, taken_at, exif (jsonb), lat, lng, blurhash, status, error, created_at | Index (folder_id, taken_at) pour la grille |
-| media_variants | media_id, kind (thumb, preview_avif, preview_webp, poster, hls_360p, hls_720p, hls_1080p, hls_master), s3_key, mime, width, height, size_bytes | Clé primaire (media_id, kind) |
+| media_variants | media_id, kind (thumb, preview_avif, preview_webp, poster, hls_360p, hls_720p, hls_1080p, hls_original, hls_master), s3_key, mime, width, height, size_bytes | Clé primaire (media_id, kind) |
 | upload_sessions | tus_id, owner_id, folder_id, relative_path, status | Rattache chaque fichier tus à son dossier cible et recrée l'arborescence |
 
 ### Clés S3

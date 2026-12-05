@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { createWriteStream } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
+import { stat } from "node:fs/promises";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { GetObjectCommand, NoSuchKey, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
@@ -61,6 +62,31 @@ export function createS3MediaStorage(env: S3Env): MediaStorage & { close: () => 
           ContentType: contentType,
         }),
       );
+    },
+
+    async putDerivedFile(key, path, contentType) {
+      const { size } = await stat(path);
+      await client.send(
+        new PutObjectCommand({
+          Bucket: env.S3_BUCKET_DERIVED,
+          Key: key,
+          Body: createReadStream(path),
+          ContentLength: size,
+          ContentType: contentType,
+        }),
+      );
+    },
+
+    async getDerived(key) {
+      try {
+        const { Body: body } = await client.send(
+          new GetObjectCommand({ Bucket: env.S3_BUCKET_DERIVED, Key: key }),
+        );
+        return body ? Buffer.from(await body.transformToByteArray()) : null;
+      } catch (error) {
+        if (error instanceof NoSuchKey) return null;
+        throw error;
+      }
     },
 
     close: () => {

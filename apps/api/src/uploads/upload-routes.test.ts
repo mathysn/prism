@@ -247,7 +247,7 @@ describe("PATCH /uploads/:id (end of a file)", () => {
       sha256: null,
     });
     expect(row?.takenAt.getTime()).toBe(lastModified);
-    expect(t.jobs).toEqual([{ mediaId: row?.id }]);
+    expect(t.jobs).toEqual([{ mediaId: row?.id, queue: "media" }]);
     const [session] = await t.db.select().from(uploadSessions);
     expect(session?.status).toBe("completed");
   });
@@ -261,6 +261,8 @@ describe("PATCH /uploads/:id (end of a file)", () => {
   it("types videos as videos", async () => {
     const { row } = await upload({ filename: "VID.MOV", filetype: "video/quicktime" });
     expect(row).toMatchObject({ type: "video", mime: "video/quicktime" });
+    // Videos go to their own queue, run one at a time by the worker.
+    expect(t.jobs).toEqual([{ mediaId: row?.id, queue: "video" }]);
   });
 
   it("suffixes a name already taken in the folder: (1), (2)", async () => {
@@ -414,7 +416,7 @@ describe("resuming an interrupted upload (US-12)", () => {
     const rows = await t.db.select().from(media);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.id).toBe(key.split("/")[1]);
-    expect(t.jobs).toEqual([{ mediaId: rows[0]?.id }]);
+    expect(t.jobs).toEqual([{ mediaId: rows[0]?.id, queue: "media" }]);
     expect((await sessionOf(key))?.status).toBe("completed");
 
     // A second resume changes nothing.
