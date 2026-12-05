@@ -1,0 +1,1 @@
+CREATE INDEX "media_owner_id_unfinished_idx" ON "media" USING btree ("owner_id","status","created_at") WHERE "media"."status" <> 'ready';

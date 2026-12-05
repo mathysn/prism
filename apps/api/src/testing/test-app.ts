@@ -2,11 +2,18 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestDb } from "@prism/db/testing";
-import { type MediaJob, authPaths, mediaQueueName } from "@prism/shared";
+import {
+  type MediaJob,
+  type MediaProgress,
+  type MediaType,
+  authPaths,
+  mediaQueueName,
+} from "@prism/shared";
 import { FileStore } from "@tus/file-store";
 import { createApp } from "../app";
 import { createAuth } from "../auth/auth";
 import { type CreateUserInput, createUserAccount } from "../auth/create-user";
+import { EventHub } from "../events/event-hub";
 
 export const TEST_ORIGIN = "http://localhost:5173";
 /** Lets a test pick the client IP; the real app reads the socket or the proxy header. */
@@ -17,29 +24,45 @@ export const TEST_PASSWORD = "correct horse battery";
  * The API on an in-memory database, with helpers to sign in. Uploads go to a
  * temporary folder (`uploadDir`, same keys as in S3, written by `datastore`) and the media jobs to
  * `jobs` instead of Redis; `failNextEnqueue` simulates Redis being down.
+ * `progress` stands for the progress the running jobs reported; `hub` is
+ * the event hub of the `GET /events` streams (heartbeat of 50 ms).
  */
 export async function createTestApp() {
   const { db, client } = await createTestDb();
   const uploadDir = await mkdtemp(join(tmpdir(), "prism-uploads-"));
   const jobs: (MediaJob & { queue: string })[] = [];
   const queue = { failNext: false };
+  const progress = new Map<string, MediaProgress>();
+  const hub = new EventHub();
+  const enqueueMediaJob = (job: MediaJob, type: MediaType) => {
+    if (queue.failNext) {
+      queue.failNext = false;
+      return Promise.reject(new Error("Redis is down"));
+    }
+    jobs.push({ ...job, queue: mediaQueueName(type) });
+    return Promise.resolve();
+  };
   const datastore = new FileStore({ directory: uploadDir });
   const auth = createAuth({ db, secret: "test-secret-".padEnd(40, "x"), publicUrl: TEST_ORIGIN });
   const app = createApp({
     db,
     auth,
     getClientIp: (c) => c.req.header(TEST_IP_HEADER) ?? "203.0.113.1",
-    uploads: {
-      datastore,
-      enqueueMediaJob: (job, type) => {
-        if (queue.failNext) {
-          queue.failNext = false;
-          return Promise.reject(new Error("Redis is down"));
-        }
-        jobs.push({ ...job, queue: mediaQueueName(type) });
-        return Promise.resolve();
-      },
+    uploads: { datastore, enqueueMediaJob },
+    hub,
+    mediaJobs: {
+      requeue: enqueueMediaJob,
+      progressOf: (media) =>
+        Promise.resolve(
+          new Map(
+            media.flatMap(({ id }) => {
+              const found = progress.get(id);
+              return found ? [[id, found] as const] : [];
+            }),
+          ),
+        ),
     },
+    eventsHeartbeatMs: 50,
   });
 
   function signIn(email: string, password: string, ip?: string) {
@@ -72,6 +95,8 @@ export async function createTestApp() {
     uploadDir,
     datastore,
     jobs,
+    progress,
+    hub,
     failNextEnqueue: () => {
       queue.failNext = true;
     },

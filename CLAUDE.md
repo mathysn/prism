@@ -138,6 +138,11 @@ Traitement des vidéos (US-14), dans `apps/worker/src` :
 - `media/process-video.ts` : poster + miniature WebP + blurhash d'une image redressée, puis chaque rendu sous `{mediaId}/{kind}/` (`index.m3u8`, `init.mp4`, `seg_NNNNN.m4s`), puis la maîtresse `{mediaId}/hls_master` réécrite (URI relatives `hls_720p/index.m3u8`) ; `processing` jusqu'au dernier rendu, puis `ready`. Une reprise relit la maîtresse (`getDerived`) et saute les rendus déjà listés. Progression `job.updateProgress(MediaProgress)` (`packages/shared/src/jobs.ts`), à relayer en SSE `media.progress` (US-15). À l'arrêt, le job en cours est remis en attente (`moveToWait`, sans compter d'essai).
 - Tests : vidéos générées par ffmpeg à la volée (`videos/testing/make-video.ts`, cache dans le dossier temporaire) ; ffmpeg doit être installé (CI : apt).
 
+Traitements en direct (US-15) :
+- API (`src/events/`) : `EventHub` (abonnés par utilisateur), `GET /events` (`event-routes.ts`, `streamSSE`, battement 25 s qui revérifie la session), `createMediaEventRelay` (événements BullMQ → `media.status` lu en base / `media.progress`, dans l'ordre par média) branché par `startQueueEvents` (`QueueEvents` des files `media` et `video`). `GET /media/processing` et `POST /media/:id/retry` dans `src/media/processing-routes.ts` (requêtes dans `src/db/processing.ts`) ; `MediaJobs` (`requeue`, `progressOf`) dans `uploads/media-queue.ts`. Contrats : `packages/shared/src/processing.ts`. En test : `t.hub`, `t.progress`.
+- Web (`features/processing/`) : `useServerEvents` dans `AppShell` (client `ServerEvents`, reconnexion avec attente croissante, rechargement après une coupure), `applyServerEvent` (statut posé dans `mediaKeys.folder`, rechargements groupés), `progressStore` / `useMediaProgress`, `ProcessingButton` + `ProcessingPanel` (popover `components/ui/popover.tsx`, Sheet sur mobile), `useRetryMedia`. Vignettes : `features/media/media-grid.tsx` (blurhash en fondu une fois prête).
+- E2E : `mockApi` remplace `EventSource` (`emitServerEvent`, `cutServerEvents`, `serverEventStreams`), `setMediaStatus`, `retried()` ; les médias de démo sont prêts, les imports en attente (`demoMediaId(folderId, i)`).
+
 ## Git
 
 - Une branche par story : `us/NN-slug`. Commits en Conventional Commits : `feat(us-NN): …`.

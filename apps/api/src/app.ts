@@ -3,6 +3,7 @@ import {
   APP_NAME,
   AUTH_BASE_PATH,
   type AuthError,
+  EVENTS_PATH,
   type HealthResponse,
   type MeResponse,
   RATE_LIMIT_REMAINING_HEADER,
@@ -15,10 +16,14 @@ import { Hono } from "hono";
 import { type Auth, CLIENT_IP_HEADER } from "./auth/auth";
 import type { ClientIpResolver } from "./auth/client-ip";
 import { SlidingWindowLimiter } from "./auth/sign-in-limiter";
+import type { EventHub } from "./events/event-hub";
+import { eventRoutes } from "./events/event-routes";
 import { folderRoutes } from "./folders/folder-routes";
 import { ApiError } from "./http/api-error";
 import type { AppEnv } from "./http/app-env";
 import { mediaRoutes } from "./media/media-routes";
+import { processingRoutes } from "./media/processing-routes";
+import type { MediaJobs } from "./uploads/media-queue";
 import { type UploadServerDeps, createUploadServer } from "./uploads/upload-server";
 import { uploadRoutes } from "./uploads/upload-routes";
 
@@ -29,6 +34,12 @@ export interface AppDeps {
   signInLimiter?: SlidingWindowLimiter;
   /** Storage and queue of the uploads (S3 and BullMQ in the app). */
   uploads: Omit<UploadServerDeps, "db">;
+  /** Open `GET /events` streams; the queue events relay publishes into it. */
+  hub: EventHub;
+  /** Queues of the media jobs, for « Relancer » and the progress of running jobs. */
+  mediaJobs: MediaJobs;
+  /** Heartbeat of the event streams (tests shorten it). */
+  eventsHeartbeatMs?: number;
 }
 
 export type { AppEnv } from "./http/app-env";
@@ -41,6 +52,9 @@ export function createApp({
   auth,
   getClientIp,
   uploads,
+  hub,
+  mediaJobs,
+  eventsHeartbeatMs,
   signInLimiter = new SlidingWindowLimiter({
     max: SIGN_IN_MAX_ATTEMPTS,
     windowS: SIGN_IN_WINDOW_SECONDS,
@@ -114,6 +128,15 @@ export function createApp({
   app.route("/folders", folderRoutes);
   app.route("/folders", mediaRoutes);
   app.route(UPLOADS_PATH, uploadRoutes(createUploadServer({ db, ...uploads })));
+  app.route("/media", processingRoutes({ hub, jobs: mediaJobs }));
+  app.route(
+    EVENTS_PATH,
+    eventRoutes({
+      hub,
+      heartbeatMs: eventsHeartbeatMs,
+      isSessionValid: async (headers) => (await auth.api.getSession({ headers })) !== null,
+    }),
+  );
 
   return app;
 }

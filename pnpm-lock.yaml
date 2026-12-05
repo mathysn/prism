@@ -173,6 +173,9 @@ catalogs:
     '@types/node':
       specifier: ^24.19.4
       version: 24.19.4
+    blurhash:
+      specifier: ^2.0.5
+      version: 2.0.5
     bullmq:
       specifier: ^6.7.12
       version: 6.7.12
@@ -293,6 +296,9 @@ importers:
       '@uppy/tus':
         specifier: ^6.0.1
         version: 6.0.1(@uppy/core@6.3.2)
+      blurhash:
+        specifier: 'catalog:'
+        version: 2.0.5
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -373,7 +379,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared
       blurhash:
-        specifier: ^2.0.5
+        specifier: 'catalog:'
         version: 2.0.5
       bullmq:
         specifier: 'catalog:'
