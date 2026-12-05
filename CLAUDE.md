@@ -28,7 +28,7 @@ Réponds en français. Le code, les noms de fichiers, de variables et les messag
 
 ## Stack
 
-- **Monorepo** pnpm workspaces : `apps/web`, `apps/api`, `apps/worker`, `packages/shared`.
+- **Monorepo** pnpm workspaces : `apps/web`, `apps/api`, `apps/worker`, `packages/shared`, `packages/db`.
 - **Front** (`apps/web`) : React + Vite + TypeScript (SPA), Tailwind CSS + shadcn/ui, Motion, TanStack Query + TanStack Virtual, Vidstack (HLS), Uppy + tus, icônes Lucide.
 - **API** (`apps/api`) : Node + Hono, PostgreSQL + Drizzle ORM, Better Auth, `@tus/server` + `@tus/s3-store`. Fichiers servis par URL signées, jamais en transit par l'API (sauf l'upload tus).
 - **Worker** (`apps/worker`) : BullMQ + Redis, sharp (miniatures, aperçus WebP/AVIF, HEIC, EXIF), ffmpeg (HLS multi-résolution, NVENC si disponible).
@@ -39,7 +39,7 @@ Réponds en français. Le code, les noms de fichiers, de variables et les messag
 ## Conventions de code
 
 - TypeScript `strict` + `noUncheckedIndexedAccess` partout (chaque package étend `tsconfig.base.json`). TypeScript reste en 6.0 tant que typescript-eslint ne prend pas en charge la 7.
-- Les versions communes à plusieurs packages sont dans le `catalog` de `pnpm-workspace.yaml` (`"catalog:"`). `@prism/shared` est importé depuis ses sources, sans build ; imports relatifs sans extension.
+- Les versions communes à plusieurs packages sont dans le `catalog` de `pnpm-workspace.yaml` (`"catalog:"`). `@prism/shared` et `@prism/db` sont importés depuis leurs sources, sans build ; imports relatifs sans extension.
 - Pas de `any`, pas de `@ts-ignore`, pas de cast non justifié.
 - Tout contrat front/back (payloads, réponses, événements) est un schéma Zod dans `packages/shared` ; les types en sont inférés. Jamais de type dupliqué entre apps.
 - API : chaque entrée est validée par Zod ; chaque requête vérifie l'appartenance (`owner_id`) ; erreurs HTTP explicites (400, 401, 403/404, 409).
@@ -77,10 +77,10 @@ cp .env.example .env        # une fois
 docker compose up -d        # postgres, redis, minio + buckets originals/derived
 pnpm db:migrate && pnpm db:seed   # tables + données de démo
 pnpm dev                    # web (5173) + api (3000) + worker en watch
-pnpm db:generate            # après un changement de apps/api/src/db/schema.ts
+pnpm db:generate            # après un changement de packages/db/src/schema.ts
 ```
 
-Base de données (US-03) : schéma Drizzle dans `apps/api/src/db/schema.ts`, migrations générées dans `apps/api/drizzle/` (jamais éditées à la main). Les valeurs des enums viennent de `packages/shared/src/media.ts`. `folders.path` = ids des ancêtres `/{rootId}/…/{id}/` (helpers dans `folder-path.ts`, création en transaction dans `folders.ts`). Tests sur PGlite (Postgres en mémoire) via `src/db/testing/test-db.ts`, sans Docker.
+Base de données (US-03, paquet `@prism/db` depuis US-13) : schéma Drizzle dans `packages/db/src/schema.ts`, client `createDb`, migrations générées dans `packages/db/drizzle/` (jamais éditées à la main ; une migration de données passe par `drizzle-kit generate --custom`). Les requêtes métier restent dans chaque app (`apps/api/src/db/`). Les valeurs des enums viennent de `packages/shared/src/media.ts`. `folders.path` = ids des ancêtres `/{rootId}/…/{id}/` (helpers dans `folder-path.ts`, création en transaction dans `folders.ts`). Tests sur PGlite (Postgres en mémoire) via `@prism/db/testing` (`createTestDb`), sans Docker.
 
 Contrats partagés (US-04) : `packages/shared/src` — `folder.ts` (règles de nom de dossier via `folderNameSchema`), `media.ts`, `pagination.ts`, `events.ts` (SSE), `upload.ts` (MIME acceptés, `MAX_UPLOAD_BYTES`). Dates en chaînes ISO 8601 sur le fil.
 
@@ -125,6 +125,12 @@ Reprise des imports (US-12) :
 - API : `onIncomingRequest` rafraîchit la session (`touchUploadSession`) à chaque HEAD/PATCH/DELETE ; un HEAD sur un envoi complet sans média le crée (`finishIfComplete`). Le corps des PATCH passe par `endOnConnectionCut` (octets gardés si la connexion tombe). Purge : `purgeUploadSessions` (`src/uploads/purge-upload-sessions.ts`, 7 jours = `ABANDONED_UPLOAD_AFTER_MS`), planifiée par `startUploadCleanup` (BullMQ, file `maintenance`, toutes les 6 h, consommée par l'API). `t.datastore` en test.
 - Web : id Uppy = `uploadKey` (`resume-store.ts`), donc même empreinte tus d'un onglet à l'autre. `ResumeStore` (`localStorage` `prism.uploads.unfinished`) ; `uploadManager.resume(files)`, `forget(key)`, `hideInterrupted()`, `leave()` (sur `pagehide`) ; statut `stalled` (« En attente ») hors ligne ou serveur injoignable, relancé par le moteur (`isTransientFailure`). UI : `InterruptedUploads` dans `UploadPanel` et `ImportSheet`, `useUpload().resume("files" | "folder")`.
 - E2E : `mockApi({ cutUploads: true })` coupe chaque PATCH à la moitié du fichier (`setCutUploads`), `setUploadsDown` répond 503 ; `upload.patches` liste les offsets reçus.
+
+Traitement des photos (US-13), dans `apps/worker/src` :
+- `media/media-worker.ts` consomme la file `media` (`runMediaJob`) et relance toutes les 5 min les photos restées `pending`/`processing` sans job (`requeuePendingPhotos`, délai de grâce 1 min). Options des jobs partagées : `MEDIA_JOB_OPTIONS` (`packages/shared/src/jobs.ts`).
+- `media/process-media.ts` : `processMedia` lit `media.original_key` (clé de l'original, = id tus, posée par l'API), écrit les dérivés sous `{mediaId}/{kind}` dans le bucket derived, puis met à jour `media` et `media_variants` en une transaction (idempotent, upsert). Vidéos laissées `pending` (US-14).
+- `photos/process-photo.ts` (pur, testé sur `apps/worker/fixtures/`) : `thumb` WebP 400 px côté court (1200 max côté long), `preview_avif` + `preview_webp` 2048 px côté long, blurhash 4×3, jamais agrandi, sans métadonnées. EXIF lu sur le bloc extrait par sharp (`photos/exif.ts`, exifr) ; date sans décalage lue dans `PHOTO_TIMEZONE`. HEIC : sharp précompilé ne décode pas le HEVC, `photos/decode.ts` passe par heic-decode (libheif en WebAssembly).
+- Échecs : `UnreadablePhotoError` → `error` tout de suite (`UnrecoverableError`) ; sinon 3 tentatives puis `error` + message français (`MEDIA_ERROR_MESSAGES`). Stockage derrière `MediaStorage` (S3 ou mémoire en test).
 
 ## Git
 

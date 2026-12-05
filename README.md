@@ -54,7 +54,7 @@ Les données sont dans des volumes Docker nommés et survivent à `docker compos
 | `pnpm format`       | Formate le code avec Prettier                        |
 | `pnpm format:check` | Vérifie le formatage sans rien modifier              |
 
-Le schéma de base est dans `apps/api/src/db/schema.ts` et les migrations SQL générées dans `apps/api/drizzle/` : on ne les modifie pas à la main, on change le schéma puis on lance `pnpm db:generate`.
+Le schéma de base est dans `packages/db/src/schema.ts` et les migrations SQL générées dans `packages/db/drizzle/` : on ne les modifie pas à la main, on change le schéma puis on lance `pnpm db:generate`.
 
 Pour cibler un seul package : `pnpm --filter @prism/api test`. Les parcours d'interface se testent avec Playwright : `pnpm --filter @prism/web test:e2e` (API simulée, lance le serveur Vite si besoin).
 
@@ -66,12 +66,13 @@ La CI GitHub Actions lance ces vérifications à chaque push et à chaque pull r
 apps/web          Interface (SPA)
 apps/api          API HTTP
 apps/worker       Traitement des photos et des vidéos
+packages/db       Schéma Drizzle et migrations, partagés par l'API et le worker
 packages/shared   Code commun au front et au back
 docs/specs        Spécifications et user stories (US-01 à US-30)
 design/verre      Design system Verre et maquettes HTML des écrans
 ```
 
-`packages/shared` est importé directement depuis ses sources TypeScript (`@prism/shared`), sans étape de build.
+`packages/shared` et `packages/db` sont importés directement depuis leurs sources TypeScript (`@prism/shared`, `@prism/db`), sans étape de build.
 
 ## Stack prévue
 

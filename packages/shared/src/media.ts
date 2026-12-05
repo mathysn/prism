@@ -16,9 +16,15 @@ export const mediaStatuses = ["pending", "processing", "ready", "error"] as cons
 export const mediaStatusSchema = z.enum(mediaStatuses);
 export type MediaStatus = z.infer<typeof mediaStatusSchema>;
 
+/**
+ * Derivatives of a media, one row each in `media_variants`. Photos: `thumb`
+ * (WebP, 400 px on the short side), `preview_avif` and `preview_webp` (2048 px
+ * on the long side, AVIF first for the browsers that read it).
+ */
 export const variantKinds = [
   "thumb",
-  "preview",
+  "preview_avif",
+  "preview_webp",
   "poster",
   "hls_360p",
   "hls_720p",

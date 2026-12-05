@@ -1,8 +1,7 @@
+import { type Db, schema } from "@prism/db";
 import { AUTH_BASE_PATH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, authPaths } from "@prism/shared";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import type { Db } from "../db/client";
-import * as schema from "../db/schema";
 
 /**
  * Header the API sets, overwriting any client value, with the IP it resolved

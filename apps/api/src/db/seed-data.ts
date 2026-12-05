@@ -1,7 +1,6 @@
+import { type Db, folders, users } from "@prism/db";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "./client";
 import { createFolder, ensureRootFolder } from "./folders";
-import { folders, users } from "./schema";
 
 export const DEMO_USER = {
   id: "demo-user",

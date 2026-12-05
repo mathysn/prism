@@ -1,7 +1,6 @@
+import { type Db, type Folder, folders } from "@prism/db";
 import { and, eq, isNull } from "drizzle-orm";
-import type { Db } from "./client";
 import { folderPath } from "./folder-path";
-import { type Folder, folders } from "./schema";
 
 export const ROOT_FOLDER_NAME = "Dossiers";
 

@@ -1,10 +1,9 @@
+import { type Db, type User, accounts, users } from "@prism/db";
 import { emailSchema, newPasswordSchema } from "@prism/shared";
 import { hashPassword } from "better-auth/crypto";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "../db/client";
 import { ensureRootFolder } from "../db/folders";
-import { type User, accounts, users } from "../db/schema";
 
 /** Better Auth's provider id for email + password accounts. */
 const CREDENTIAL_PROVIDER = "credential";

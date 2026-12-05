@@ -1,9 +1,8 @@
+import { type Db, accounts, folders } from "@prism/db";
 import { and, eq, isNull } from "drizzle-orm";
 import { ZodError } from "zod";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Db } from "../db/client";
-import { accounts, folders } from "../db/schema";
-import { createTestDb } from "../db/testing/test-db";
+import { createTestDb } from "@prism/db/testing";
 import { UserExistsError, createUserAccount, nameFromEmail } from "./create-user";
 
 let db: Db;

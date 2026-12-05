@@ -1,14 +1,13 @@
 import type { PGlite } from "@electric-sql/pglite";
+import { type Db, folders, media, mediaVariants, uploadSessions, users } from "@prism/db";
 import { mediaStatuses, mediaTypes, variantKinds } from "@prism/shared";
 import { and, eq, like, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { Db } from "./client";
 import { descendantsPattern } from "./folder-path";
 import { FolderNotFoundError, createFolder, ensureRootFolder } from "./folders";
 import { UNIQUE_VIOLATION, pgErrorCode } from "./pg-errors";
-import { folders, media, mediaVariants, uploadSessions, users } from "./schema";
 import { DEMO_FOLDERS, DEMO_USER, seedDemo } from "./seed-data";
-import { createTestDb } from "./testing/test-db";
+import { createTestDb } from "@prism/db/testing";
 
 async function expectPgError(promise: Promise<unknown>, code: string) {
   const error = await promise.then(
@@ -54,6 +53,7 @@ async function insertMedia(ownerId: string, folderId: string, filename = "img.jp
       filename,
       sizeBytes: 1234,
       mime: "image/jpeg",
+      originalKey: "test/original.jpg",
       sha256: SHA,
     })
     .returning();
@@ -193,6 +193,7 @@ describe("media and variants", () => {
         filename: "x.jpg",
         sizeBytes: 1,
         mime: "image/jpeg",
+        originalKey: "test/original.jpg",
         sha256: SHA,
       }),
       FK_VIOLATION,
@@ -206,6 +207,7 @@ describe("media and variants", () => {
         filename: "x.jpg",
         sizeBytes: 1,
         mime: "image/jpeg",
+        originalKey: "test/original.jpg",
         sha256: "not-a-hash",
       }),
       CHECK_VIOLATION,
@@ -219,7 +221,7 @@ describe("media and variants", () => {
     await db.insert(mediaVariants).values(thumb);
     await db
       .insert(mediaVariants)
-      .values({ ...thumb, kind: "preview", s3Key: "b", mime: "image/avif" });
+      .values({ ...thumb, kind: "preview_avif", s3Key: "b", mime: "image/avif" });
     await expectPgError(db.insert(mediaVariants).values(thumb), UNIQUE_VIOLATION);
   });
 

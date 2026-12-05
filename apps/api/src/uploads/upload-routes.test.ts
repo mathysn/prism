@@ -1,11 +1,11 @@
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
+import { type Folder, folders, media, uploadSessions } from "@prism/db";
 import { MAX_UPLOAD_BYTES, apiErrorSchema, uploadRejectionMessages } from "@prism/shared";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createFolder, ensureFolderPath, ensureRootFolder } from "../db/folders";
-import { type Folder, folders, media, uploadSessions } from "../db/schema";
 import { createTestApp } from "../testing/test-app";
 import { decodeUploadId } from "./upload-key";
 
@@ -242,6 +242,7 @@ describe("PATCH /uploads/:id (end of a file)", () => {
       filename: "IMG_0001.jpg",
       sizeBytes: 10,
       mime: "image/jpeg",
+      originalKey: key,
       status: "pending",
       sha256: null,
     });

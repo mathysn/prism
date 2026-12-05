@@ -1,7 +1,6 @@
+import { type Db, type Folder, type Media, folders, media } from "@prism/db";
 import { idSchema } from "@prism/shared";
 import { and, eq } from "drizzle-orm";
-import type { Db } from "../db/client";
-import { type Folder, type Media, folders, media } from "../db/schema";
 import { ApiError } from "./api-error";
 
 /**

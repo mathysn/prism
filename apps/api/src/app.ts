@@ -1,3 +1,4 @@
+import type { Db } from "@prism/db";
 import {
   APP_NAME,
   AUTH_BASE_PATH,
@@ -14,7 +15,6 @@ import { Hono } from "hono";
 import { type Auth, CLIENT_IP_HEADER } from "./auth/auth";
 import type { ClientIpResolver } from "./auth/client-ip";
 import { SlidingWindowLimiter } from "./auth/sign-in-limiter";
-import type { Db } from "./db/client";
 import { folderRoutes } from "./folders/folder-routes";
 import { ApiError } from "./http/api-error";
 import type { AppEnv } from "./http/app-env";

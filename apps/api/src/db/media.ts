@@ -1,9 +1,8 @@
+import { type Db, type Media, media } from "@prism/db";
 import { type MediaType, type Media as MediaDto, idSchema } from "@prism/shared";
 import { and, desc, eq, like, lt, or } from "drizzle-orm";
 import { availableFilename, splitExtension } from "../uploads/available-filename";
-import type { Db } from "./client";
 import { isUniqueViolation } from "./pg-errors";
-import { type Media, media } from "./schema";
 
 /** Gives up after this many lost races for the same name (never seen in practice). */
 const MAX_NAME_ATTEMPTS = 10;
@@ -31,6 +30,8 @@ export interface UploadedMediaInput {
   filename: string;
   sizeBytes: number;
   mime: string;
+  /** Where the upload wrote the original: its tus id. */
+  originalKey: string;
   /** Date until the EXIF is read: the file's modification date, else now. */
   takenAt: Date;
 }

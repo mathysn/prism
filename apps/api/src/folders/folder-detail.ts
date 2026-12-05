@@ -1,3 +1,4 @@
+import { type Db, type Folder, folders, media } from "@prism/db";
 import {
   type BreadcrumbItem,
   type FolderDetail,
@@ -5,9 +6,7 @@ import {
   compareFolderNames,
 } from "@prism/shared";
 import { and, count, eq, inArray } from "drizzle-orm";
-import type { Db } from "../db/client";
 import { ancestorIds } from "../db/folder-path";
-import { type Folder, folders, media } from "../db/schema";
 
 /** Direct sub-folders and media of each folder, in two grouped queries. */
 async function countContents(db: Db, ownerId: string, ids: string[]) {

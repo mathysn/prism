@@ -1,9 +1,8 @@
 import { parseArgs } from "node:util";
+import { createDb, loadDbScriptEnv } from "@prism/db";
 import { PASSWORD_MIN_LENGTH } from "@prism/shared";
 import { ZodError } from "zod";
 import { UserExistsError, createUserAccount } from "../auth/create-user";
-import { createDb } from "../db/client";
-import { loadDbScriptEnv } from "../db/db-env";
 
 const USAGE = `Usage : pnpm user:create <email> [--name "Prénom Nom"]
 Le mot de passe (${PASSWORD_MIN_LENGTH} caractères minimum) est demandé sans s'afficher,

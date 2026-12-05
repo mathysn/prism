@@ -1,11 +1,11 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
+import { type Folder, uploadSessions } from "@prism/db";
 import { ABANDONED_UPLOAD_AFTER_MS } from "@prism/shared";
 import type { DataStore } from "@tus/utils";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ensureRootFolder } from "../db/folders";
-import { type Folder, uploadSessions } from "../db/schema";
 import { createTestApp } from "../testing/test-app";
 import { purgeUploadSessions } from "./purge-upload-sessions";
 import { decodeUploadId } from "./upload-key";

@@ -1,9 +1,9 @@
 import { serve } from "@hono/node-server";
+import { createDb } from "@prism/db";
 import { EnvError } from "@prism/shared";
 import { createApp } from "./app";
 import { createAuth } from "./auth/auth";
 import { clientIpResolver } from "./auth/client-ip";
-import { createDb } from "./db/client";
 import { type ApiEnv, loadApiEnv } from "./env";
 import { createMediaQueue } from "./uploads/media-queue";
 import { purgeUploadSessions } from "./uploads/purge-upload-sessions";

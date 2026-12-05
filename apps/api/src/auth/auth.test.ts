@@ -1,3 +1,4 @@
+import { sessions, users } from "@prism/db";
 import {
   RATE_LIMIT_REMAINING_HEADER,
   apiErrorSchema,
@@ -7,7 +8,6 @@ import {
 } from "@prism/shared";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { sessions, users } from "../db/schema";
 import { TEST_ORIGIN, TEST_PASSWORD, createTestApp, sessionCookie } from "../testing/test-app";
 import { createUserAccount } from "./create-user";
 

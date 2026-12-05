@@ -1,12 +1,12 @@
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createTestDb } from "@prism/db/testing";
 import { type MediaJob, authPaths } from "@prism/shared";
 import { FileStore } from "@tus/file-store";
 import { createApp } from "../app";
 import { createAuth } from "../auth/auth";
 import { type CreateUserInput, createUserAccount } from "../auth/create-user";
-import { createTestDb } from "../db/testing/test-db";
 
 export const TEST_ORIGIN = "http://localhost:5173";
 /** Lets a test pick the client IP; the real app reads the socket or the proxy header. */

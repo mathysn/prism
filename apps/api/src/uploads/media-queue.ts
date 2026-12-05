@@ -1,6 +1,5 @@
 import {
-  MEDIA_JOB_ATTEMPTS,
-  MEDIA_JOB_BACKOFF_MS,
+  MEDIA_JOB_OPTIONS,
   MEDIA_QUEUE_NAME,
   type MediaJob,
   PROCESS_MEDIA_JOB,
@@ -18,12 +17,7 @@ export type EnqueueMediaJob = (job: MediaJob) => Promise<void>;
 export function createMediaQueue(redisUrl: string) {
   const queue = new Queue<MediaJob, unknown, typeof PROCESS_MEDIA_JOB>(MEDIA_QUEUE_NAME, {
     connection: { url: redisUrl, enableOfflineQueue: false },
-    defaultJobOptions: {
-      attempts: MEDIA_JOB_ATTEMPTS,
-      backoff: { type: "exponential", delay: MEDIA_JOB_BACKOFF_MS },
-      removeOnComplete: true,
-      removeOnFail: { age: 7 * 24 * 3600 },
-    },
+    defaultJobOptions: MEDIA_JOB_OPTIONS,
   });
   // Connection errors surface on `add`; this only keeps them out of the
   // unhandled-error path while Redis restarts.

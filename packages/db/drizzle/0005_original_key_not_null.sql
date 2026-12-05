@@ -1,0 +1,1 @@
+ALTER TABLE "media" ALTER COLUMN "original_key" SET NOT NULL;
