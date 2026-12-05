@@ -1,20 +1,31 @@
-import { Plus, Upload } from "lucide-react";
+import { ChevronDown, FileUp, FolderUp, Plus, Upload } from "lucide-react";
 import { Button } from "../components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../components/ui/dropdown-menu";
+import { Tooltip } from "../components/ui/tooltip";
 import { useUpload } from "../features/uploads/upload-context";
 import { cn } from "../lib/cn";
 
 /** Why Importer is disabled: outside a folder, there is nowhere to import to. */
 const NO_TARGET = "Ouvre un dossier pour y importer des fichiers";
 
-/** Importer of the top bar (desktop and tablet): picks files for the folder on screen. */
+/**
+ * Importer of the top bar (desktop and tablet): picks files for the folder on
+ * screen; its arrow offers a whole folder too, tree kept (US-11).
+ */
 export function ImportButton({ className }: { className?: string }) {
   const { target, pick } = useUpload();
   return (
-    <span title={target ? undefined : NO_TARGET} className={cn("flex-none", className)}>
+    <span title={target ? undefined : NO_TARGET} className={cn("flex flex-none", className)}>
       <Button
         variant="primary"
         disabled={!target}
         aria-describedby={target ? undefined : "import-no-target"}
+        className="rounded-r-none"
         onClick={() => {
           pick("files");
         }}
@@ -22,6 +33,39 @@ export function ImportButton({ className }: { className?: string }) {
         <Upload aria-hidden="true" className="size-4" />
         Importer
       </Button>
+      <DropdownMenu>
+        <Tooltip label="Plus d'options d'import">
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="primary"
+              icon
+              disabled={!target}
+              aria-label="Plus d'options d'import"
+              className="w-[30px] rounded-l-none border-l border-on-accent/30"
+            >
+              <ChevronDown aria-hidden="true" className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+        </Tooltip>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            onSelect={() => {
+              pick("files");
+            }}
+          >
+            <FileUp aria-hidden="true" />
+            Des fichiers
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              pick("folder");
+            }}
+          >
+            <FolderUp aria-hidden="true" />
+            Un dossier entier
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       {target ? null : (
         <span id="import-no-target" className="sr-only">
           {NO_TARGET}

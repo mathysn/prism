@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { UploadTarget } from "./upload-manager";
+import type { ImportFile, UploadTarget } from "./upload-manager";
 import { uploadManager } from "./upload-store";
 
 /**
@@ -18,10 +18,13 @@ import { uploadManager } from "./upload-store";
  * the mobile Import sheet send files there.
  */
 
-/** Files (accepted list), the photo library, or the camera (mobile sheet). */
-export type PickKind = "files" | "library" | "camera";
+/**
+ * Files (accepted list), a whole folder (desktop), or the photo library or
+ * the camera (mobile sheet).
+ */
+export type PickKind = "files" | "folder" | "library" | "camera";
 
-const ACCEPT: Record<PickKind, string> = {
+const ACCEPT: Record<Exclude<PickKind, "folder">, string> = {
   files: ACCEPTED_FILE_TYPES.join(","),
   library: "image/*,video/*",
   camera: "image/*,video/*",
@@ -30,10 +33,10 @@ const ACCEPT: Record<PickKind, string> = {
 interface UploadContextValue {
   target: UploadTarget | null;
   setTarget: (target: UploadTarget | null) => void;
-  /** Opens the system file picker; the chosen files go to the target. */
+  /** Opens the system file (or folder) picker; the chosen files go to the target. */
   pick: (kind?: PickKind) => void;
-  /** Sends files (dropped or picked) to the target. */
-  send: (files: readonly File[]) => void;
+  /** Sends files (dropped or picked) to the target, those of a whole folder below it. */
+  send: (files: readonly (File | ImportFile)[]) => void;
   /** Mobile Import sheet (maquette M-Import). */
   sheetOpen: boolean;
   setSheetOpen: (open: boolean) => void;
@@ -45,20 +48,26 @@ export function UploadProvider({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<UploadTarget | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
   const targetRef = useRef(target);
   useEffect(() => {
     targetRef.current = target;
   }, [target]);
 
-  const send = useCallback((files: readonly File[]) => {
+  const send = useCallback((files: readonly (File | ImportFile)[]) => {
     const current = targetRef.current;
     if (!current || files.length === 0) return;
     void uploadManager.add(files, current);
   }, []);
 
   const pick = useCallback((kind: PickKind = "files") => {
+    if (!targetRef.current) return;
+    if (kind === "folder") {
+      folderInputRef.current?.click();
+      return;
+    }
     const input = inputRef.current;
-    if (!input || !targetRef.current) return;
+    if (!input) return;
     input.accept = ACCEPT[kind];
     if (kind === "camera") input.setAttribute("capture", "environment");
     else input.removeAttribute("capture");
@@ -82,6 +91,22 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         onChange={(event) => {
           const files = Array.from(event.currentTarget.files ?? []);
           // Lets the same file be picked again.
+          event.currentTarget.value = "";
+          send(files);
+        }}
+      />
+      {/* Whole folder: each file comes with its `webkitRelativePath` (Japon/Kyoto/IMG.jpg). */}
+      <input
+        ref={(input) => {
+          if (input) input.webkitdirectory = true;
+          folderInputRef.current = input;
+        }}
+        type="file"
+        multiple
+        hidden
+        data-testid="upload-folder-input"
+        onChange={(event) => {
+          const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = "";
           send(files);
         }}

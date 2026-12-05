@@ -116,6 +116,11 @@ Import (US-10) :
 - Web (`features/uploads/`) : `uploadManager` (état hors React, `useUploads()`), moteur Uppy + tus chargé à la demande (`uppy-engine.ts`). La page de dossier se déclare cible avec `useUploadTarget` ; `useUpload()` donne `pick()` (sélecteur de fichiers) et la Sheet mobile. `FileDropZone`, `UploadPanel` (desktop), `ImportSheet` et `UploadPill` (mobile) sont posés dans `AppShell`. Grille provisoire des médias : `features/media/media-grid.tsx` (requêtes `mediaKeys.folder(id)`, rechargées à la fin des envois par `useUploadRefresh`).
 - E2E : `mockApi` simule tus (`holdUploads`, `releaseUploads()`, `uploads()`).
 
+Import de dossiers (US-11) :
+- Métadonnée tus `relativePath` (`Voyage/Japon/IMG.jpg`, nom compris), lue par `uploadMetadataSchema` en `directories`. L'API crée les sous-dossiers à la création de l'envoi (`ensureFolderPath`, idempotent : `ON CONFLICT DO NOTHING` puis lecture) et la session pointe sur le plus profond.
+- Fichiers cachés et système : `isIgnoredUpload` / `isIgnoredEntryName` (`upload.ts`), écartés côté web, refusés côté API.
+- Web : `readDroppedFiles` (`features/uploads/dropped-files.ts`) parcourt un dépôt ; `pick("folder")` ouvre le sélecteur `webkitdirectory` (flèche du bouton Importer) ; `uploadManager.add` prend des `File` ou des `ImportFile` `{ file, relativePath }`, `onFoldersCreated` prévient quand des sous-dossiers existent. E2E : `mockApi` recrée l'arbre (`treeBelow(folderId)`), `setFiles(<dossier>)` sur le sélecteur.
+
 ## Git
 
 - Une branche par story : `us/NN-slug`. Commits en Conventional Commits : `feat(us-NN): …`.

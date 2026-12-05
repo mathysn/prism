@@ -85,6 +85,8 @@ export interface MockApiOptions {
 export interface MockUpload {
   id: string;
   metadata: Record<string, string>;
+  /** Where the media goes: the target folder, or the sub-folder of its `relativePath`. */
+  folderId: string;
   size: number;
   offset: number;
   terminated: boolean;
@@ -159,6 +161,74 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const uploadedCount = (folderId: string) =>
     uploadedMedia.filter((item) => item.folderId === folderId).length;
 
+  /** A created folder with its counts. */
+  const withCounts = (folder: CreatedFolder): CreatedFolder => ({
+    ...folder,
+    childCount: created.filter((other) => other.parentId === folder.id).length,
+    mediaCount: uploadedCount(folder.id),
+  });
+
+  /** Body of GET /folders/:id for a folder created in the test. */
+  const createdDetail = (folder: CreatedFolder) => {
+    const chain: { id: string; name: string }[] = [];
+    let parentId: string | null = folder.id;
+    let base: FolderKey | undefined;
+    while (parentId) {
+      const id: string = parentId;
+      const made = created.find((other) => other.id === id);
+      if (!made) {
+        base = folderKeys.find((other) => tree[other].id === id);
+        break;
+      }
+      chain.unshift({ id: made.id, name: made.name });
+      parentId = made.parentId;
+    }
+    return {
+      folder: withCounts(folder),
+      breadcrumb: [...(base ? folderDetail(base).breadcrumb : []), ...chain],
+      children: created
+        .filter((other) => other.parentId === folder.id)
+        .map(withCounts)
+        .sort((a, b) => byName.compare(a.name, b.name)),
+    };
+  };
+
+  /**
+   * Like the API (US-11): finds or creates the folders of a file's
+   * `relativePath` below `folderId`, and returns the deepest.
+   */
+  const ensureFolderPath = (folderId: string, relativePath: string | undefined): string => {
+    let current = folderId;
+    for (const name of (relativePath ?? "").split("/").filter(Boolean).slice(0, -1)) {
+      const parentKey = folderKeys.find((other) => tree[other].id === current);
+      const existing =
+        folderKeys.find(
+          (other) => parentKey && tree[other].parent === parentKey && tree[other].name === name,
+        ) ?? undefined;
+      if (existing) {
+        current = tree[existing].id;
+        continue;
+      }
+      const made = created.find((folder) => folder.parentId === current && folder.name === name);
+      if (made) {
+        current = made.id;
+        continue;
+      }
+      const folder: CreatedFolder = {
+        id: `00000000-0000-4000-8000-${String(900000000000 + created.length)}`,
+        parentId: current,
+        name,
+        createdAt: at,
+        updatedAt: at,
+        childCount: 0,
+        mediaCount: 0,
+      };
+      created.push(folder);
+      current = folder.id;
+    }
+    return current;
+  };
+
   await page.route("/api/me", (route) => {
     if (apiDown) return route.fulfill({ status: 503, body: "Service Unavailable" });
     return signedIn
@@ -200,6 +270,8 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     }
     const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/").pop() ?? "");
     const key = id === "root" ? "root" : folderKeys.find((other) => tree[other].id === id);
+    const madeHere = created.find((folder) => folder.id === id);
+    if (!key && madeHere) return route.fulfill({ json: createdDetail(madeHere) });
     if (!key) {
       return route.fulfill({
         status: 404,
@@ -208,10 +280,13 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     }
     const detail = folderDetail(key);
     const extra = created.filter((folder) => folder.parentId === detail.folder.id);
-    const children = [...detail.children, ...extra].map((child) => ({
-      ...child,
-      name: nameOf(child),
-    }));
+    const children = [
+      ...detail.children.map((child) => ({
+        ...child,
+        mediaCount: child.mediaCount + uploadedCount(child.id),
+      })),
+      ...extra.map(withCounts),
+    ].map((child) => ({ ...child, name: nameOf(child) }));
 
     if (route.request().method() === "PATCH") {
       const body = route.request().postDataJSON() as { name: string };
@@ -254,9 +329,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
           mediaCount: detail.folder.mediaCount + uploadedCount(detail.folder.id),
         },
         breadcrumb: detail.breadcrumb.map((item) => ({ ...item, name: nameOf(item) })),
-        children: children
-          .map((child) => ({ ...child, mediaCount: child.mediaCount + uploadedCount(child.id) }))
-          .sort((a, b) => byName.compare(a.name, b.name)),
+        children: children.sort((a, b) => byName.compare(a.name, b.name)),
       },
     });
   });
@@ -296,6 +369,10 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     const url = new URL(route.request().url());
     const id = url.pathname.split("/").at(-2) ?? "";
     const key = folderKeys.find((other) => tree[other].id === id);
+    if (!key && created.some((folder) => folder.id === id)) {
+      const items = uploadedMedia.filter((item) => item.folderId === id).reverse();
+      return route.fulfill({ json: { items, nextCursor: null } });
+    }
     if (!key) {
       return route.fulfill({
         status: 404,
@@ -330,6 +407,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     const upload: MockUpload = {
       id: String(uploads.length + 1),
       metadata,
+      folderId: ensureFolderPath(metadata.folderId ?? "", metadata.relativePath),
       size: Number(request.headers()["upload-length"]),
       offset: 0,
       terminated: false,
@@ -366,9 +444,13 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     if (upload.terminated) return route.fulfill({ status: 404, body: "" }).catch(() => undefined);
     upload.offset += length;
     if (upload.offset >= upload.size) {
-      const folderId = upload.metadata.folderId ?? "";
       uploadedMedia.push(
-        mockMedia(folderId, uploadedMedia.length + 1, upload.metadata.filename ?? "", upload.size),
+        mockMedia(
+          upload.folderId,
+          uploadedMedia.length + 1,
+          upload.metadata.filename ?? "",
+          upload.size,
+        ),
       );
     }
     // The request may have been cancelled meanwhile.
@@ -400,6 +482,24 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     renameRequests: () => renameRequests,
     /** tus uploads created so far. */
     uploads: () => uploads,
+    /**
+     * The tree below a folder as sorted lines (`Voyage/`, `Voyage/a.jpg`):
+     * folders created and files uploaded in the test.
+     */
+    treeBelow: (folderId: string): string[] => {
+      const lines: string[] = [];
+      const walk = (id: string, prefix: string) => {
+        for (const item of uploadedMedia.filter((media) => media.folderId === id)) {
+          lines.push(`${prefix}${item.filename}`);
+        }
+        for (const folder of created.filter((other) => other.parentId === id)) {
+          lines.push(`${prefix}${folder.name}/`);
+          walk(folder.id, `${prefix}${folder.name}/`);
+        }
+      };
+      walk(folderId, "");
+      return lines.sort();
+    },
     /** Lets the held tus PATCH requests answer (with `holdUploads`). */
     releaseUploads: () => {
       releaseHeld();

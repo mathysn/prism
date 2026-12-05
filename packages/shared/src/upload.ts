@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { folderNameSchema } from "./folder";
 import type { MediaType } from "./media";
 import { idSchema } from "./primitives";
 
@@ -61,6 +62,16 @@ function extensionOf(filename: string): string {
 }
 
 /**
+ * Other names browsers give accepted formats: Chrome says `video/matroska`
+ * for MKV (the registered type), Safari `video/x-m4v` for M4V.
+ */
+const MIME_ALIASES: Readonly<Record<string, AcceptedMime>> = {
+  "video/matroska": "video/x-matroska",
+  "video/x-m4v": "video/mp4",
+  "image/jpg": "image/jpeg",
+};
+
+/**
  * Resolves the accepted MIME type of a file from its declared type, or from
  * its extension when the browser sent none (or `application/octet-stream`).
  * Returns null when the file is not accepted.
@@ -68,6 +79,7 @@ function extensionOf(filename: string): string {
 export function resolveAcceptedMime(filename: string, declaredMime = ""): AcceptedMime | null {
   const mime = declaredMime.split(";")[0]?.trim().toLowerCase() ?? "";
   if (isAcceptedMime(mime)) return mime;
+  if (Object.hasOwn(MIME_ALIASES, mime)) return MIME_ALIASES[mime] ?? null;
   if (mime !== "" && mime !== "application/octet-stream") return null;
   return mimeByExtension.get(extensionOf(filename)) ?? null;
 }
@@ -111,34 +123,116 @@ export const UPLOADS_PATH = "/uploads";
 export const FILENAME_MAX_LENGTH = 255;
 
 /**
+ * System entries never imported, compared without case: Windows thumbnails
+ * and folder settings, recycle bins, and the `__MACOSX` folder of zips.
+ * Anything whose name starts with a dot (`.DS_Store`, `._IMG_0001.jpg`,
+ * `.Spotlight-V100`) is hidden and skipped as well.
+ */
+const SYSTEM_ENTRY_NAMES = new Set([
+  "thumbs.db",
+  "ehthumbs.db",
+  "desktop.ini",
+  "$recycle.bin",
+  "system volume information",
+  "__macosx",
+]);
+
+/** Whether a file or folder of an import is hidden or system, and so skipped. */
+export function isIgnoredEntryName(name: string): boolean {
+  return name.startsWith(".") || SYSTEM_ENTRY_NAMES.has(name.toLowerCase());
+}
+
+/** The names of a relative path (`Japon/Kyoto/IMG_0001.jpg`), empty segments dropped. */
+export function splitRelativePath(relativePath: string): string[] {
+  return relativePath.split("/").filter((segment) => segment !== "");
+}
+
+/**
+ * Whether a file of an import is skipped: its name or one of the folders of
+ * its relative path is hidden or system.
+ */
+export function isIgnoredUpload(file: { name: string; relativePath?: string | null }): boolean {
+  if (isIgnoredEntryName(file.name)) return true;
+  return splitRelativePath(file.relativePath ?? "").some(isIgnoredEntryName);
+}
+
+/** Deepest folder an import can create below its target. */
+export const MAX_UPLOAD_DEPTH = 32;
+
+export const IGNORED_UPLOAD_MESSAGE = "Les fichiers cachés et système ne sont pas importés.";
+
+/**
+ * `relativePath` of a file of a whole folder (`Japon/Kyoto/IMG_0001.jpg`,
+ * file name last, as `webkitRelativePath` gives it), parsed into the folders
+ * to find or create below the target, from the top down (`["Japon", "Kyoto"]`).
+ * Empty for a lone file. Each folder follows the rules of a folder name.
+ */
+const relativePathSchema = z
+  .string()
+  .nullish()
+  .transform((value, ctx): string[] => {
+    const segments = splitRelativePath(value ?? "");
+    if (segments.some(isIgnoredEntryName)) {
+      ctx.addIssue({ code: "custom", message: IGNORED_UPLOAD_MESSAGE });
+      return z.NEVER;
+    }
+    const directories = segments.slice(0, -1);
+    if (directories.length > MAX_UPLOAD_DEPTH) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Un import ne peut pas recréer plus de ${String(MAX_UPLOAD_DEPTH)} niveaux de dossiers.`,
+      });
+      return z.NEVER;
+    }
+    const names: string[] = [];
+    for (const directory of directories) {
+      const name = folderNameSchema.safeParse(directory);
+      if (!name.success) {
+        ctx.addIssue({
+          code: "custom",
+          message: `Dossier « ${directory} » : ${name.error.issues[0]?.message ?? "nom invalide."}`,
+        });
+        return z.NEVER;
+      }
+      names.push(name.data);
+    }
+    return names;
+  });
+
+/**
  * tus `Upload-Metadata` of a file, as the web client sends it (values are
  * strings, null when empty). `filename` and `filetype` are filled from the file by Uppy;
  * `lastModified` (milliseconds since 1970) dates the media until its EXIF is
- * read. US-11 adds `relativePath` for whole folders.
+ * read; `relativePath` places a file of a whole folder (US-11) and comes out
+ * as `directories`, the folders to find or create below `folderId`.
  */
-export const uploadMetadataSchema = z.object({
-  folderId: idSchema,
-  filename: z
-    .string()
-    .transform((value) => value.normalize("NFC").trim())
-    .pipe(
-      z
-        .string()
-        .min(1, "Le fichier n'a pas de nom.")
-        .refine((value) => Array.from(value).length <= FILENAME_MAX_LENGTH, {
-          error: `Le nom du fichier ne peut pas dépasser ${FILENAME_MAX_LENGTH} caractères.`,
-        }),
-    ),
-  // tus reads an empty value as null (a browser that knows no type for HEIC sends "").
-  filetype: z
-    .string()
-    .nullish()
-    .transform((value) => value ?? ""),
-  lastModified: z
-    .string()
-    .regex(/^\d{1,15}$/)
-    .nullish()
-    .transform((value) => (value ? Number(value) : undefined)),
-});
+export const uploadMetadataSchema = z
+  .object({
+    folderId: idSchema,
+    filename: z
+      .string()
+      .transform((value) => value.normalize("NFC").trim())
+      .pipe(
+        z
+          .string()
+          .min(1, "Le fichier n'a pas de nom.")
+          .refine((value) => Array.from(value).length <= FILENAME_MAX_LENGTH, {
+            error: `Le nom du fichier ne peut pas dépasser ${FILENAME_MAX_LENGTH} caractères.`,
+          })
+          .refine((value) => !isIgnoredEntryName(value), { error: IGNORED_UPLOAD_MESSAGE }),
+      ),
+    // tus reads an empty value as null (a browser that knows no type for HEIC sends "").
+    filetype: z
+      .string()
+      .nullish()
+      .transform((value) => value ?? ""),
+    lastModified: z
+      .string()
+      .regex(/^\d{1,15}$/)
+      .nullish()
+      .transform((value) => (value ? Number(value) : undefined)),
+    relativePath: relativePathSchema,
+  })
+  .transform(({ relativePath, ...metadata }) => ({ ...metadata, directories: relativePath }));
 export type UploadMetadataInput = z.input<typeof uploadMetadataSchema>;
 export type UploadMetadata = z.output<typeof uploadMetadataSchema>;

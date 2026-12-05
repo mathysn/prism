@@ -1,10 +1,10 @@
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { MAX_UPLOAD_BYTES, apiErrorSchema, uploadRejectionMessages } from "@prism/shared";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { createFolder, ensureRootFolder } from "../db/folders";
-import { type Folder, media, uploadSessions } from "../db/schema";
+import { createFolder, ensureFolderPath, ensureRootFolder } from "../db/folders";
+import { type Folder, folders, media, uploadSessions } from "../db/schema";
 import { createTestApp } from "../testing/test-app";
 import { decodeUploadId } from "./upload-key";
 
@@ -34,6 +34,7 @@ interface CreateInput {
   filetype?: string;
   size?: number;
   lastModified?: number;
+  relativePath?: string;
   cookie?: string | null;
 }
 
@@ -43,10 +44,12 @@ async function create({
   filetype = "image/jpeg",
   size = 11,
   lastModified,
+  relativePath,
   cookie = alice.cookie,
 }: CreateInput = {}) {
   const metadata: Record<string, string> = { folderId, filename, filetype };
   if (lastModified !== undefined) metadata.lastModified = String(lastModified);
+  if (relativePath !== undefined) metadata.relativePath = relativePath;
   return await t.app.request("/uploads", {
     method: "POST",
     headers: {
@@ -353,5 +356,160 @@ describe("names with LIKE wildcards", () => {
     await upload({ filename: "100%_vrai.jpg" });
     await upload({ filename: "100x_vrai.jpg" });
     expect((await upload({ filename: "100%_vrai.jpg" })).row?.filename).toBe("100%_vrai (1).jpg");
+  });
+});
+
+/** The tree below `parent` as sorted lines: `Japon/`, `Japon/Kyoto/IMG.jpg`… */
+async function treeOf(parent: Folder): Promise<string[]> {
+  const lines: string[] = [];
+  async function walk(folder: Folder, prefix: string) {
+    const files = await t.db.select().from(media).where(eq(media.folderId, folder.id));
+    for (const file of files) lines.push(`${prefix}${file.filename}`);
+    const subFolders = await t.db.select().from(folders).where(eq(folders.parentId, folder.id));
+    for (const sub of subFolders) {
+      lines.push(`${prefix}${sub.name}/`);
+      await walk(sub, `${prefix}${sub.name}/`);
+    }
+  }
+  await walk(parent, "");
+  return lines.sort();
+}
+
+async function sessionFolderOf(response: Response): Promise<string | undefined> {
+  const id = decodeUploadId(uploadPath(response).split("/").at(-1) ?? "");
+  const [session] = await t.db
+    .select()
+    .from(uploadSessions)
+    .where(eq(uploadSessions.tusId, id ?? ""));
+  return session?.folderId;
+}
+
+describe("a file of a whole folder (relativePath)", () => {
+  it("creates its sub-folders when its upload is created, and lands in the deepest", async () => {
+    const created = await create({ filename: "a.jpg", relativePath: "Japon/Kyoto/a.jpg" });
+    expect(created.status).toBe(201);
+    expect(await treeOf(alice.root)).toEqual(["Japon/", "Japon/Kyoto/"]);
+    const [kyoto] = await t.db.select().from(folders).where(eq(folders.name, "Kyoto"));
+    expect(await sessionFolderOf(created)).toBe(kyoto?.id);
+    const [session] = await t.db
+      .select()
+      .from(uploadSessions)
+      .where(eq(uploadSessions.folderId, kyoto?.id ?? ""));
+    expect(session?.relativePath).toBe("Japon/Kyoto/a.jpg");
+    // Materialized path made of ids, like a folder created by hand.
+    const [japon] = await t.db.select().from(folders).where(eq(folders.name, "Japon"));
+    expect(kyoto?.path).toBe(`/${alice.root.id}/${japon?.id ?? ""}/${kyoto?.id ?? ""}/`);
+
+    const { row } = await upload({ filename: "b.jpg", relativePath: "Japon/Kyoto/b.jpg" });
+    expect(row?.folderId).toBe(kyoto?.id);
+    expect(await treeOf(alice.root)).toEqual(["Japon/", "Japon/Kyoto/", "Japon/Kyoto/b.jpg"]);
+  });
+
+  it("never creates the same sub-folder twice, even for files sent in parallel", async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        create({
+          filename: `IMG_${String(i)}.jpg`,
+          relativePath: `Japon/Kyoto/IMG_${String(i)}.jpg`,
+        }),
+      ),
+    );
+    expect(responses.map((response) => response.status)).toEqual(Array(8).fill(201));
+    expect(await treeOf(alice.root)).toEqual(["Japon/", "Japon/Kyoto/"]);
+    const targets = new Set(await Promise.all(responses.map(sessionFolderOf)));
+    expect(targets.size).toBe(1);
+  });
+
+  it("reuses a folder that already has the name, and its files get suffixes", async () => {
+    const japon = await mkdir(alice.root, "Japon");
+    await upload({ folderId: japon.id, filename: "a.jpg" });
+    const { row } = await upload({ filename: "a.jpg", relativePath: "Japon/a.jpg" });
+    expect(row?.folderId).toBe(japon.id);
+    expect(await treeOf(alice.root)).toEqual(["Japon/", "Japon/a (1).jpg", "Japon/a.jpg"]);
+  });
+
+  it("recreates a tree of 3 levels below the target folder", async () => {
+    const target = await mkdir(alice.root, "Import");
+    const paths = [
+      "Voyage/a.jpg",
+      "Voyage/Japon/b.jpg",
+      "Voyage/Japon/Kyoto/c.mov",
+      "Voyage/Japon/Kyoto/d.jpg",
+      "Voyage/Italie/e.png",
+    ];
+    for (const path of paths) {
+      await upload({
+        folderId: target.id,
+        filename: path.split("/").at(-1) ?? "",
+        filetype: "",
+        relativePath: path,
+      });
+    }
+    expect(await treeOf(target)).toEqual(
+      ["Voyage/", "Voyage/Italie/", "Voyage/Japon/", "Voyage/Japon/Kyoto/", ...paths].sort(),
+    );
+  });
+
+  it("refuses hidden or system entries and bad folder names, and creates nothing", async () => {
+    for (const [filename, relativePath] of [
+      ["a.jpg", "Japon/.cache/a.jpg"],
+      ["._a.jpg", "Japon/._a.jpg"],
+      ["a.jpg", "Japon/__MACOSX/a.jpg"],
+      ["a.jpg", `Japon/${"x".repeat(256)}/a.jpg`],
+    ] as const) {
+      const response = await create({ filename, relativePath });
+      expect(response.status).toBe(400);
+    }
+    const refused = await create({ filename: "a.jpg", relativePath: "Japon/.git/a.jpg" });
+    expect((await errorOf(refused)).message).toBe(
+      "Les fichiers cachés et système ne sont pas importés.",
+    );
+    expect(await treeOf(alice.root)).toEqual([]);
+  });
+
+  it("creates nothing in another account's folder", async () => {
+    const bob = await t.createSignedInUser({ email: "bob@exemple.fr" });
+    const bobRoot = await ensureRootFolder(t.db, bob.user.id);
+    const response = await create({
+      folderId: bobRoot.id,
+      filename: "a.jpg",
+      relativePath: "Japon/a.jpg",
+    });
+    expect(response.status).toBe(404);
+    expect(await treeOf(bobRoot)).toEqual([]);
+  });
+});
+
+describe("ensureFolderPath", () => {
+  it("is idempotent and returns the parent for an empty path", async () => {
+    const first = await ensureFolderPath(t.db, {
+      ownerId: alice.id,
+      parentId: alice.root.id,
+      names: ["A", "B", "C"],
+    });
+    const again = await ensureFolderPath(t.db, {
+      ownerId: alice.id,
+      parentId: alice.root.id,
+      names: ["A", "B", "C"],
+    });
+    expect(again.id).toBe(first.id);
+    const same = await ensureFolderPath(t.db, {
+      ownerId: alice.id,
+      parentId: first.id,
+      names: [],
+    });
+    expect(same.id).toBe(first.id);
+    const count = await t.db
+      .select()
+      .from(folders)
+      .where(and(eq(folders.ownerId, alice.id), eq(folders.name, "B")));
+    expect(count).toHaveLength(1);
+  });
+
+  it("refuses a parent of another account", async () => {
+    const bob = await t.createSignedInUser({ email: "bob@exemple.fr" });
+    await expect(
+      ensureFolderPath(t.db, { ownerId: bob.user.id, parentId: alice.root.id, names: ["A"] }),
+    ).rejects.toThrow("not found");
   });
 });

@@ -1,4 +1,4 @@
-import { checkUpload, uploadRejectionMessages } from "@prism/shared";
+import { checkUpload, isIgnoredUpload, uploadRejectionMessages } from "@prism/shared";
 
 /**
  * State of the uploads of the session, outside React: the files sent and
@@ -9,9 +9,26 @@ import { checkUpload, uploadRejectionMessages } from "@prism/shared";
 
 export type UploadItemStatus = "queued" | "uploading" | "done" | "error" | "rejected";
 
+/**
+ * A file to import. `relativePath` places a file of a whole folder below the
+ * target (`Japon/Kyoto/IMG_0001.jpg`, file name last); null for a lone file.
+ */
+export interface ImportFile {
+  file: File;
+  relativePath: string | null;
+}
+
+/** A picked or dropped file, with the path the folder picker gave it (`webkitRelativePath`). */
+function toImportFile(entry: File | ImportFile): ImportFile {
+  if (!(entry instanceof File)) return entry;
+  return { file: entry, relativePath: entry.webkitRelativePath || null };
+}
+
 export interface UploadItem {
   id: string;
   name: string;
+  /** Path below the target for a file of a whole folder, null for a lone file. */
+  relativePath: string | null;
   size: number;
   folderId: string;
   status: UploadItemStatus;
@@ -64,8 +81,11 @@ export interface UploadEngineEvents {
 }
 
 export interface UploadEngine {
-  /** Starts sending `file` into `folderId`; returns its id. Throws for a file already being sent there. */
-  add: (file: File, folderId: string) => string;
+  /**
+   * Starts sending `file` into `folderId` (below it at `relativePath` for a
+   * file of a whole folder); returns its id. Throws for a file already being sent there.
+   */
+  add: (file: File, folderId: string, relativePath: string | null) => string;
   /** Stops a transfer and drops what the server received. */
   cancel: (engineId: string) => void;
 }
@@ -116,7 +136,10 @@ export class UploadManager {
   #items: UploadItem[] = [];
   #snapshot: UploadSnapshot = { items: [], summary: EMPTY_SUMMARY };
   #listeners = new Set<() => void>();
-  #uploadedListeners = new Set<(folderId: string) => void>();
+  #uploadedListeners = new Set<(folderId: string, nested: boolean) => void>();
+  #folderListeners = new Set<(folderId: string) => void>();
+  /** Sub-folders already announced, as `folderId/relative/dir`. */
+  #announcedFolders = new Set<string>();
   #engine: Promise<UploadEngine> | null = null;
   #engineIds = new Map<string, string>();
   #nextId = 0;
@@ -139,8 +162,11 @@ export class UploadManager {
 
   getSnapshot = (): UploadSnapshot => this.#snapshot;
 
-  /** Called with the target folder each time a file is fully sent. */
-  onUploaded(listener: (folderId: string) => void): () => void {
+  /**
+   * Called with the target folder each time a file is fully sent; `nested`
+   * when the file went to a sub-folder of it (file of a whole folder).
+   */
+  onUploaded(listener: (folderId: string, nested: boolean) => void): () => void {
     this.#uploadedListeners.add(listener);
     return () => {
       this.#uploadedListeners.delete(listener);
@@ -148,16 +174,31 @@ export class UploadManager {
   }
 
   /**
-   * Imports `files` into `target`. Refused files (format, size, empty) show
-   * in the panel with the reason and are never sent.
+   * Called with the target folder when a file of a whole folder starts
+   * being sent: the server has created its sub-folders by then.
    */
-  async add(files: readonly File[], target: UploadTarget): Promise<void> {
+  onFoldersCreated(listener: (folderId: string) => void): () => void {
+    this.#folderListeners.add(listener);
+    return () => {
+      this.#folderListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Imports `files` into `target`, the files of a whole folder below it at
+   * their relative path. Hidden and system files (`.DS_Store`, `Thumbs.db`…)
+   * are skipped without a word; refused files (format, size, empty) show in
+   * the panel with the reason and are never sent.
+   */
+  async add(files: readonly (File | ImportFile)[], target: UploadTarget): Promise<void> {
     const accepted: { item: UploadItem; file: File }[] = [];
-    for (const file of files) {
+    for (const { file, relativePath } of files.map(toImportFile)) {
+      if (isIgnoredUpload({ name: file.name, relativePath })) continue;
       const refused = checkUpload(file);
       const item: UploadItem = {
         id: `u${String(this.#nextId++)}`,
         name: file.name,
+        relativePath,
         size: file.size,
         folderId: target.id,
         status: refused ? "rejected" : "queued",
@@ -183,7 +224,7 @@ export class UploadManager {
     for (const { item, file } of accepted) {
       if (!this.#find(item.id)) continue; // cancelled while the engine loaded
       try {
-        this.#engineIds.set(engine.add(file, target.id), item.id);
+        this.#engineIds.set(engine.add(file, target.id, item.relativePath), item.id);
       } catch {
         this.#fail(item.id, DUPLICATE);
       }
@@ -216,6 +257,7 @@ export class UploadManager {
     for (const item of this.#items) revoke(item);
     this.#items = [];
     this.#engineIds.clear();
+    this.#announcedFolders.clear();
     this.#samples = [];
     this.#emit();
   }
@@ -227,6 +269,8 @@ export class UploadManager {
         if (!item || item.status === "done") return;
         const delta = Math.max(0, Math.min(bytesUploaded, item.size) - item.bytesUploaded);
         this.#sent += delta;
+        // Bytes flow once tus has created the upload, and the server its sub-folders.
+        if (item.bytesUploaded === 0 && delta > 0) this.#announceFolders(item);
         this.#update(item.id, {
           status: "uploading",
           bytesUploaded: item.bytesUploaded + delta,
@@ -240,7 +284,8 @@ export class UploadManager {
         this.#update(item.id, { status: "done", bytesUploaded: item.size });
         this.#engineIds.delete(engineId);
         this.#emit();
-        for (const listener of this.#uploadedListeners) listener(item.folderId);
+        const nested = item.relativePath?.includes("/") ?? false;
+        for (const listener of this.#uploadedListeners) listener(item.folderId, nested);
       },
       onError: (engineId, failure) => {
         const item = this.#byEngineId(engineId);
@@ -255,6 +300,16 @@ export class UploadManager {
       this.#engine = null;
     });
     return this.#engine;
+  }
+
+  /** Tells once per sub-folder that a file of a whole folder made it exist. */
+  #announceFolders(item: UploadItem) {
+    const slash = item.relativePath?.lastIndexOf("/") ?? -1;
+    if (slash <= 0 || !item.relativePath) return;
+    const key = `${item.folderId}/${item.relativePath.slice(0, slash)}`;
+    if (this.#announcedFolders.has(key)) return;
+    this.#announcedFolders.add(key);
+    for (const listener of this.#folderListeners) listener(item.folderId);
   }
 
   #find(id: string): UploadItem | undefined {

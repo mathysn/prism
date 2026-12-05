@@ -12,13 +12,16 @@ import type { UploadEngine, UploadEngineEvents, UploadFailure } from "./upload-m
 
 /**
  * Upload engine on Uppy + tus (loaded on the first import). Each file goes
- * to `POST /api/uploads` with its target folder and modification date in
- * the tus metadata, then in PATCH chunks; tus retries a cut connection.
+ * to `POST /api/uploads` with its target folder, modification date and, for
+ * a file of a whole folder, relative path in the tus metadata (the server
+ * creates the sub-folders), then in PATCH chunks; tus retries a cut connection.
  */
 
 interface UploadMeta extends Meta {
   folderId: string;
   lastModified: string;
+  /** Only for a file of a whole folder: `Japon/Kyoto/IMG_0001.jpg`. */
+  relativePath?: string;
 }
 
 /**
@@ -53,7 +56,7 @@ export function createUppyEngine(events: UploadEngineEvents): UploadEngine {
     autoProceed: true,
     allowMultipleUploadBatches: true,
     restrictions: { maxFileSize: MAX_UPLOAD_BYTES, allowedFileTypes: [...ACCEPTED_FILE_TYPES] },
-    // Uppy's id names the file (name, type, size, date); adding the folder
+    // Uppy's id names the file (name, type, size, date, relative path); adding the folder
     // lets the same file go to two folders, and keeps the tus fingerprint
     // (resume, US-12) per folder. The same file twice in a folder while it
     // is being sent is refused.
@@ -70,7 +73,7 @@ export function createUppyEngine(events: UploadEngineEvents): UploadEngine {
     retryDelays: [0, 1000, 3000, 5000, 10000],
     // Another upload of the same file must not resume this finished one.
     removeFingerprintOnSuccess: true,
-    allowedMetaFields: ["name", "type", "folderId", "lastModified"],
+    allowedMetaFields: ["name", "type", "folderId", "lastModified", "relativePath"],
   });
 
   uppy.on("upload-progress", (file, progress) => {
@@ -96,14 +99,10 @@ export function createUppyEngine(events: UploadEngineEvents): UploadEngine {
   });
 
   return {
-    add(file, folderId) {
-      return uppy.addFile({
-        name: file.name,
-        type: file.type,
-        data: file,
-        source: "local",
-        meta: { folderId, lastModified: String(file.lastModified) },
-      });
+    add(file, folderId, relativePath) {
+      const meta: UploadMeta = { folderId, lastModified: String(file.lastModified) };
+      if (relativePath) meta.relativePath = relativePath;
+      return uppy.addFile({ name: file.name, type: file.type, data: file, source: "local", meta });
     },
     cancel(engineId) {
       // Aborts the transfer and sends DELETE: the server drops the bytes.

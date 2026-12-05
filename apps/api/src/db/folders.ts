@@ -112,3 +112,55 @@ export async function renameFolder(
     return renamed;
   });
 }
+
+/**
+ * Finds or creates, below the owner's folder `parentId`, the chain of
+ * sub-folders `names` (top down), and returns the last one (the parent
+ * itself when `names` is empty). Idempotent and safe in parallel: each
+ * level is an insert that does nothing when the name is taken
+ * (`folders_parent_id_name_unique`), then a read of the row that holds it,
+ * so two files of the same new sub-folder never create it twice. An
+ * existing folder of the same name is reused (names are case-sensitive).
+ * Raises `FolderNotFoundError` when `parentId` is not the owner's.
+ */
+export async function ensureFolderPath(
+  db: Db,
+  input: { ownerId: string; parentId: string; names: readonly string[] },
+): Promise<Folder> {
+  const [parent] = await db
+    .select()
+    .from(folders)
+    .where(and(eq(folders.id, input.parentId), eq(folders.ownerId, input.ownerId)));
+  if (!parent) {
+    throw new FolderNotFoundError(input.parentId);
+  }
+  let current = parent;
+  for (const name of input.names) {
+    const id = crypto.randomUUID();
+    await db
+      .insert(folders)
+      .values({
+        id,
+        ownerId: input.ownerId,
+        parentId: current.id,
+        name,
+        path: folderPath(current.path, id),
+      })
+      .onConflictDoNothing({ target: [folders.parentId, folders.name] });
+    const [child] = await db
+      .select()
+      .from(folders)
+      .where(
+        and(
+          eq(folders.parentId, current.id),
+          eq(folders.name, name),
+          eq(folders.ownerId, input.ownerId),
+        ),
+      );
+    if (!child) {
+      throw new Error(`Folder ${name} under ${current.id} neither created nor found`);
+    }
+    current = child;
+  }
+  return current;
+}
