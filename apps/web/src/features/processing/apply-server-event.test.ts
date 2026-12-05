@@ -1,6 +1,6 @@
 import type { Media, MediaPage } from "@prism/shared";
 import { type InfiniteData, QueryClient } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type MockInstance, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mediaKeys } from "../media/media-api";
 import { REFRESH_DELAY_MS, applyServerEvent, createRefreshScheduler } from "./apply-server-event";
 import { processingKeys } from "./processing-api";
@@ -34,6 +34,7 @@ const b = "9d4c2e3f-5a6b-4c7d-8e8f-1a2b3c4d5e6f";
 
 let queryClient: QueryClient;
 let refresh: ReturnType<typeof createRefreshScheduler>;
+let invalidate: MockInstance<QueryClient["invalidateQueries"]>;
 
 function pages(): InfiniteData<MediaPage, string | null> | undefined {
   return queryClient.getQueryData(mediaKeys.folder(folderId));
@@ -50,7 +51,7 @@ beforeEach(() => {
     pageParams: [null, "next"],
   });
   refresh = createRefreshScheduler(queryClient);
-  vi.spyOn(queryClient, "invalidateQueries");
+  invalidate = vi.spyOn(queryClient, "invalidateQueries");
   progressStore.clear();
 });
 
@@ -60,7 +61,7 @@ afterEach(() => {
 });
 
 function invalidated() {
-  return vi.mocked(queryClient.invalidateQueries).mock.calls.map(([filters]) => filters?.queryKey);
+  return invalidate.mock.calls.map(([filters]) => filters?.queryKey);
 }
 
 describe("applyServerEvent", () => {
