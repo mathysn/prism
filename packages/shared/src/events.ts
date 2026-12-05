@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mediaProgressSchema } from "./jobs";
 import { mediaStatusSchema } from "./media";
 import { idSchema } from "./primitives";
 
@@ -18,7 +19,18 @@ export const mediaStatusEventSchema = z.object({
 });
 export type MediaStatusEvent = z.infer<typeof mediaStatusEventSchema>;
 
+/** A video is being transcoded (`processing`): progress of its job. */
+export const mediaProgressEventSchema = mediaProgressSchema.extend({
+  type: z.literal("media.progress"),
+  mediaId: idSchema,
+  folderId: idSchema,
+});
+export type MediaProgressEvent = z.infer<typeof mediaProgressEventSchema>;
+
 /** Every event the front can receive; new kinds join this union. */
-export const serverEventSchema = z.discriminatedUnion("type", [mediaStatusEventSchema]);
+export const serverEventSchema = z.discriminatedUnion("type", [
+  mediaStatusEventSchema,
+  mediaProgressEventSchema,
+]);
 export type ServerEvent = z.infer<typeof serverEventSchema>;
 export type ServerEventType = ServerEvent["type"];

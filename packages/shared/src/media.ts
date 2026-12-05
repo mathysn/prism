@@ -19,7 +19,11 @@ export type MediaStatus = z.infer<typeof mediaStatusSchema>;
 /**
  * Derivatives of a media, one row each in `media_variants`. Photos: `thumb`
  * (WebP, 400 px on the short side), `preview_avif` and `preview_webp` (2048 px
- * on the long side, AVIF first for the browsers that read it).
+ * on the long side, AVIF first for the browsers that read it). Videos: `thumb`,
+ * `poster` (WebP, 2048 px on the long side), one HLS rendition per quality
+ * (`hls_360p` to `hls_1080p`, never above the source, and `hls_original` at the
+ * source's size), each a media playlist with its fMP4 segments, and
+ * `hls_master`, the playlist that lists the renditions ready so far.
  */
 export const variantKinds = [
   "thumb",
@@ -29,6 +33,7 @@ export const variantKinds = [
   "hls_360p",
   "hls_720p",
   "hls_1080p",
+  "hls_original",
   "hls_master",
 ] as const;
 export const variantKindSchema = z.enum(variantKinds);

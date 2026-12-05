@@ -2,7 +2,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createTestDb } from "@prism/db/testing";
-import { type MediaJob, authPaths } from "@prism/shared";
+import { type MediaJob, authPaths, mediaQueueName } from "@prism/shared";
 import { FileStore } from "@tus/file-store";
 import { createApp } from "../app";
 import { createAuth } from "../auth/auth";
@@ -21,7 +21,7 @@ export const TEST_PASSWORD = "correct horse battery";
 export async function createTestApp() {
   const { db, client } = await createTestDb();
   const uploadDir = await mkdtemp(join(tmpdir(), "prism-uploads-"));
-  const jobs: MediaJob[] = [];
+  const jobs: (MediaJob & { queue: string })[] = [];
   const queue = { failNext: false };
   const datastore = new FileStore({ directory: uploadDir });
   const auth = createAuth({ db, secret: "test-secret-".padEnd(40, "x"), publicUrl: TEST_ORIGIN });
@@ -31,12 +31,12 @@ export async function createTestApp() {
     getClientIp: (c) => c.req.header(TEST_IP_HEADER) ?? "203.0.113.1",
     uploads: {
       datastore,
-      enqueueMediaJob: (job) => {
+      enqueueMediaJob: (job, type) => {
         if (queue.failNext) {
           queue.failNext = false;
           return Promise.reject(new Error("Redis is down"));
         }
-        jobs.push(job);
+        jobs.push({ ...job, queue: mediaQueueName(type) });
         return Promise.resolve();
       },
     },

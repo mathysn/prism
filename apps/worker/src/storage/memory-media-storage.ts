@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { type MediaStorage, OriginalMissingError } from "./media-storage";
 
 /** In-memory storage for tests: put originals in `originals`, read derivatives from `derived`. */
@@ -16,6 +16,12 @@ export function createMemoryMediaStorage() {
     putDerived(key, body, contentType) {
       derived.set(key, { body, contentType });
       return Promise.resolve();
+    },
+    async putDerivedFile(key, path, contentType) {
+      derived.set(key, { body: await readFile(path), contentType });
+    },
+    getDerived(key) {
+      return Promise.resolve(derived.get(key)?.body ?? null);
     },
   };
   return { storage, originals, derived };

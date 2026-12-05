@@ -115,6 +115,19 @@ describe("serverEventSchema", () => {
     expect(serverEventSchema.parse(event)).toEqual(event);
   });
 
+  it("parses a video progress event", () => {
+    const event = {
+      type: "media.progress",
+      mediaId,
+      folderId,
+      percent: 42,
+      current: "hls_1080p",
+      playable: true,
+    };
+    expect(serverEventSchema.parse(event)).toEqual(event);
+    expect(() => serverEventSchema.parse({ ...event, percent: 101 })).toThrow();
+  });
+
   it("rejects an unknown event type", () => {
     expect(serverEventSchema.safeParse({ type: "media.deleted", mediaId, folderId }).success).toBe(
       false,
