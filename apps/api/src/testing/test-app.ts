@@ -15,7 +15,7 @@ export const TEST_PASSWORD = "correct horse battery";
 
 /**
  * The API on an in-memory database, with helpers to sign in. Uploads go to a
- * temporary folder (`uploadDir`, same keys as in S3) and the media jobs to
+ * temporary folder (`uploadDir`, same keys as in S3, written by `datastore`) and the media jobs to
  * `jobs` instead of Redis; `failNextEnqueue` simulates Redis being down.
  */
 export async function createTestApp() {
@@ -23,13 +23,14 @@ export async function createTestApp() {
   const uploadDir = await mkdtemp(join(tmpdir(), "prism-uploads-"));
   const jobs: MediaJob[] = [];
   const queue = { failNext: false };
+  const datastore = new FileStore({ directory: uploadDir });
   const auth = createAuth({ db, secret: "test-secret-".padEnd(40, "x"), publicUrl: TEST_ORIGIN });
   const app = createApp({
     db,
     auth,
     getClientIp: (c) => c.req.header(TEST_IP_HEADER) ?? "203.0.113.1",
     uploads: {
-      datastore: new FileStore({ directory: uploadDir }),
+      datastore,
       enqueueMediaJob: (job) => {
         if (queue.failNext) {
           queue.failNext = false;
@@ -69,6 +70,7 @@ export async function createTestApp() {
     signIn,
     createSignedInUser,
     uploadDir,
+    datastore,
     jobs,
     failNextEnqueue: () => {
       queue.failNext = true;

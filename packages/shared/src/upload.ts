@@ -236,3 +236,10 @@ export const uploadMetadataSchema = z
   .transform(({ relativePath, ...metadata }) => ({ ...metadata, directories: relativePath }));
 export type UploadMetadataInput = z.input<typeof uploadMetadataSchema>;
 export type UploadMetadata = z.output<typeof uploadMetadataSchema>;
+
+/**
+ * An unfinished upload untouched for this long is abandoned (US-12): the
+ * server drops its bytes and its session, and the web app stops offering
+ * to resume it.
+ */
+export const ABANDONED_UPLOAD_AFTER_MS = 7 * 24 * 3600 * 1000;

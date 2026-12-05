@@ -4,11 +4,11 @@ import { Button } from "../../components/ui/button";
 import { Tooltip } from "../../components/ui/tooltip";
 import { cn } from "../../lib/cn";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/use-media-query";
+import { FileLabel, VIDEO_NAME } from "./file-label";
+import { InterruptedUploads } from "./interrupted-uploads";
 import { formatPercent, formatRemaining, formatSpeed } from "./upload-format";
 import type { UploadItem, UploadSnapshot, UploadSummary } from "./upload-manager";
 import { uploadManager, useUploads } from "./upload-store";
-
-const VIDEO_NAME = /\.(mp4|m4v|mov|mkv)$/i;
 
 /** Verre Progress ring (40 px): the global progress, with its value in mono. */
 export function UploadRing({ fraction, label }: { fraction: number; label: string }) {
@@ -49,6 +49,12 @@ export function summaryText(summary: UploadSummary, refused: number) {
       figures: plural(refused, "fichier refusé", "fichiers refusés"),
     };
   }
+  if (summary.pending > 0 && summary.stalled === summary.pending) {
+    return {
+      title: "Connexion perdue",
+      figures: `${String(summary.done)} / ${String(summary.total)} · reprise au retour du réseau`,
+    };
+  }
   if (summary.pending > 0) {
     const parts = [`${String(summary.done)} / ${String(summary.total)}`];
     if (summary.speed !== null) parts.push(formatSpeed(summary.speed));
@@ -71,6 +77,8 @@ function statusText(item: UploadItem): string {
       return "En file";
     case "uploading":
       return formatPercent(item.size > 0 ? item.bytesUploaded / item.size : 0);
+    case "stalled":
+      return "En attente";
     case "done":
       return "Envoyé";
     default:
@@ -104,25 +112,11 @@ function FileThumb({ item }: { item: UploadItem }) {
   );
 }
 
-/**
- * The file's name, after its folders for a file of a whole folder
- * (Kyoto/IMG_4821.HEIC): when space runs out the folders shorten first.
- */
-function FileLabel({ item }: { item: UploadItem }) {
-  const slash = item.relativePath?.lastIndexOf("/") ?? -1;
-  if (!item.relativePath || slash < 0) {
-    return <span className="truncate font-semibold">{item.name}</span>;
-  }
-  return (
-    <span className="flex min-w-0 font-semibold">
-      <span className="min-w-0 truncate">{item.relativePath.slice(0, slash + 1)}</span>
-      <span className="max-w-full flex-none truncate">{item.relativePath.slice(slash + 1)}</span>
-    </span>
-  );
-}
+const STALLED_DETAIL = "Connexion perdue : l'envoi reprendra tout seul au retour du réseau.";
 
 function UploadFileRow({ item }: { item: UploadItem }) {
-  const active = item.status === "queued" || item.status === "uploading";
+  const stalled = item.status === "stalled";
+  const active = item.status === "queued" || item.status === "uploading" || stalled;
   const failed = item.status === "error" || item.status === "rejected";
   const fraction = item.size > 0 ? item.bytesUploaded / item.size : 0;
   // A file of a whole folder shows where it goes: Kyoto/IMG_4821.HEIC.
@@ -130,7 +124,7 @@ function UploadFileRow({ item }: { item: UploadItem }) {
   return (
     <li
       className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-sm px-2 py-[7px] hover:bg-tint-1"
-      title={item.errorDetail ?? undefined}
+      title={item.errorDetail ?? (stalled ? STALLED_DETAIL : undefined)}
     >
       <FileThumb item={item} />
       <div className="flex min-w-0 flex-col gap-[5px]">
@@ -149,12 +143,16 @@ function UploadFileRow({ item }: { item: UploadItem }) {
         {active ? (
           <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-tint-2">
             <span
-              className="block h-full rounded-full bg-accent-grad-h transition-[width] duration-300 ease-verre"
+              className={cn(
+                "block h-full rounded-full bg-accent-grad-h transition-[width,opacity] duration-300 ease-verre",
+                stalled && "opacity-40",
+              )}
               style={{ width: `${String(fraction * 100)}%` }}
             />
           </span>
         ) : null}
         {item.errorDetail ? <span className="sr-only">{item.errorDetail}</span> : null}
+        {stalled ? <span className="sr-only">{STALLED_DETAIL}</span> : null}
       </div>
       {active || failed ? (
         <Tooltip label={active ? "Annuler cet envoi" : "Retirer"}>
@@ -238,10 +236,29 @@ function DoneAnnouncer({ snapshot }: { snapshot: UploadSnapshot }) {
   );
 }
 
+/** Closes the interrupted uploads until the next visit. */
+export function LaterButton() {
+  return (
+    <Tooltip label="Plus tard">
+      <Button
+        variant="ghost"
+        size="sm"
+        icon
+        aria-label="Reprendre plus tard"
+        onClick={() => {
+          uploadManager.hideInterrupted();
+        }}
+      >
+        <X aria-hidden="true" className="size-4" />
+      </Button>
+    </Tooltip>
+  );
+}
+
 /**
  * Verre UploadPanel, desktop and tablet: floats bottom right while there are
- * files in the list; collapses to its header; closes once nothing is left
- * to send.
+ * files in the list, or files a closed tab left unfinished (US-12); collapses
+ * to its header; closes once nothing is left to send.
  */
 export function UploadPanel() {
   const snapshot = useUploads();
@@ -249,60 +266,72 @@ export function UploadPanel() {
   const [collapsed, setCollapsed] = useState(false);
   const listId = useId();
   const busy = snapshot.summary.pending > 0;
-  if (snapshot.items.length === 0 || !isDesktop) return null;
+  const hasItems = snapshot.items.length > 0;
+  const showInterrupted = snapshot.interrupted.length > 0 && !snapshot.interruptedHidden;
+  if ((!hasItems && !showInterrupted) || !isDesktop) return null;
 
   return (
-    <section
-      aria-label="Import en cours"
-      className="fixed right-6 bottom-6 z-40 flex w-[min(380px,calc(100vw-48px))] flex-col overflow-hidden rounded-xl bg-glass-fill shadow-[inset_0_0_0_1px_var(--glass-line),var(--shadow-lg)] backdrop-blur-lg backdrop-saturate-150"
-    >
-      <DoneAnnouncer snapshot={snapshot} />
-      <UploadHeader snapshot={snapshot}>
-        <Tooltip label={collapsed ? "Afficher les fichiers" : "Réduire"}>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon
-            aria-label={collapsed ? "Afficher les fichiers" : "Réduire"}
-            aria-expanded={!collapsed}
-            aria-controls={listId}
-            onClick={() => {
-              setCollapsed(!collapsed);
-            }}
+    <div className="fixed right-6 bottom-6 z-40 flex max-h-[calc(100vh-96px)] w-[min(380px,calc(100vw-48px))] flex-col overflow-hidden rounded-xl bg-glass-fill shadow-[inset_0_0_0_1px_var(--glass-line),var(--shadow-lg)] backdrop-blur-lg backdrop-saturate-150">
+      {hasItems ? (
+        <section aria-label="Import en cours" className="flex min-h-0 flex-col">
+          <DoneAnnouncer snapshot={snapshot} />
+          <UploadHeader snapshot={snapshot}>
+            <Tooltip label={collapsed ? "Afficher les fichiers" : "Réduire"}>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon
+                aria-label={collapsed ? "Afficher les fichiers" : "Réduire"}
+                aria-expanded={!collapsed}
+                aria-controls={listId}
+                onClick={() => {
+                  setCollapsed(!collapsed);
+                }}
+              >
+                <ChevronDown
+                  aria-hidden="true"
+                  className={cn(
+                    "size-4 transition-transform duration-200 ease-verre",
+                    collapsed && "rotate-180",
+                  )}
+                />
+              </Button>
+            </Tooltip>
+            {busy ? null : (
+              <Tooltip label="Fermer">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon
+                  aria-label="Fermer le panneau d'import"
+                  onClick={() => {
+                    uploadManager.clear();
+                    setCollapsed(false);
+                  }}
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </Button>
+              </Tooltip>
+            )}
+          </UploadHeader>
+          <div
+            id={listId}
+            hidden={collapsed}
+            className="max-h-60 overflow-auto px-1.5 pt-1 pb-2 shadow-[inset_0_1px_0_var(--glass-line)]"
           >
-            <ChevronDown
-              aria-hidden="true"
-              className={cn(
-                "size-4 transition-transform duration-200 ease-verre",
-                collapsed && "rotate-180",
-              )}
-            />
-          </Button>
-        </Tooltip>
-        {busy ? null : (
-          <Tooltip label="Fermer">
-            <Button
-              variant="ghost"
-              size="sm"
-              icon
-              aria-label="Fermer le panneau d'import"
-              onClick={() => {
-                uploadManager.clear();
-                setCollapsed(false);
-              }}
-            >
-              <X aria-hidden="true" className="size-4" />
-            </Button>
-          </Tooltip>
-        )}
-      </UploadHeader>
-      <div
-        id={listId}
-        hidden={collapsed}
-        className="max-h-60 overflow-auto px-1.5 pt-1 pb-2 shadow-[inset_0_1px_0_var(--glass-line)]"
-      >
-        <UploadList items={snapshot.items} />
-      </div>
-    </section>
+            <UploadList items={snapshot.items} />
+          </div>
+        </section>
+      ) : null}
+      {showInterrupted ? (
+        <InterruptedUploads
+          uploads={snapshot.interrupted}
+          allowFolder
+          className={hasItems ? "shadow-[inset_0_1px_0_var(--glass-line)]" : undefined}
+        >
+          <LaterButton />
+        </InterruptedUploads>
+      ) : null}
+    </div>
   );
 }

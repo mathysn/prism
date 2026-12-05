@@ -26,7 +26,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-09 | Renommer un dossier | V1 | F2 | US-07 | Fait |
 | US-10 | Uploader des fichiers | V1 | F3 | US-07 | Fait |
 | US-11 | Uploader un dossier entier | V1 | F3 | US-08, US-10 | Fait |
-| US-12 | Reprendre un upload interrompu | V1 | F3 | US-10 | À faire |
+| US-12 | Reprendre un upload interrompu | V1 | F3 | US-10 | Fait |
 | US-13 | Traiter les photos | V1 | F7 | US-10 | À faire |
 | US-14 | Traiter les vidéos | V1 | F6, F7 | US-13 | À faire |
 | US-15 | Suivre les traitements en direct | V1 | F7 | US-13 | À faire |
@@ -294,14 +294,23 @@ Notes de réalisation :
 - Tests : 8 tests d'API (sous-dossiers créés et chemin matérialisé, 8 envois en parallèle sur le même sous-dossier, fusion avec un dossier existant, arbre de 3 niveaux, refus des chemins cachés ou invalides sans rien créer, dossier d'un autre compte, idempotence de `ensureFolderPath`), tests unitaires partagés et web (analyse du chemin, fichiers ignorés, parcours d'un dépôt par lots, chemins transmis au moteur, annonce des sous-dossiers), parcours Playwright desktop : un dossier `Voyage` de 3 niveaux, 20 photos et vidéos et 5 fichiers système choisi par « Un dossier entier », recréé à l'identique puis parcouru à l'écran. Un vrai dossier déposé ne se simule pas dans Playwright : le dépôt est couvert par les tests unitaires sur de fausses entrées. Création en parallèle vérifiée aussi sur un vrai Postgres 16 (5 fois 30 appels simultanés : un seul dossier par niveau).
 
 ### US-12 — Reprendre un upload interrompu
-- **Statut** : À faire · **Réf.** : F3 · **Dépend de** : US-10
+- **Statut** : Fait · **Réf.** : F3 · **Dépend de** : US-10
 
 **En tant que** propriétaire, **je veux** que mes imports reprennent après une coupure **afin de** ne pas tout renvoyer.
 
 Critères d'acceptation :
-- [ ] Coupure réseau pendant un envoi : reprise automatique au retour du réseau, sans renvoyer les octets déjà reçus.
-- [ ] Onglet fermé puis rouvert : la liste des envois inachevés est proposée et reprend quand l'utilisateur resélectionne les fichiers (empreinte tus stockée côté client).
-- [ ] `upload_sessions` garde l'association fichier tus → dossier cible ; les sessions abandonnées depuis plus de 7 jours sont nettoyées (job planifié).
+- [x] Coupure réseau pendant un envoi : reprise automatique au retour du réseau, sans renvoyer les octets déjà reçus.
+- [x] Onglet fermé puis rouvert : la liste des envois inachevés est proposée et reprend quand l'utilisateur resélectionne les fichiers (empreinte tus stockée côté client).
+- [x] `upload_sessions` garde l'association fichier tus → dossier cible ; les sessions abandonnées depuis plus de 7 jours sont nettoyées (job planifié).
+
+Notes de réalisation :
+- Coupure : hors ligne, les fichiers passent « En attente » et l'en-tête dit « Connexion perdue · reprise au retour du réseau » ; la file tus repart à l'événement `online`. Si tus abandonne (serveur ou tunnel injoignable, 502/503/504, ~20 s de tentatives), le moteur reprend le fichier lui-même (2 s, 5 s, 15 s, 30 s puis chaque minute, et tout de suite au retour du réseau) ; une erreur 500 ou un refus 4xx reste une erreur. Chaque reprise demande au serveur où il en est (HEAD) et n'envoie que la suite. Correctif : un HEAD répondu en 5xx faisait créer à tus un nouvel envoi depuis zéro ; il est maintenant traité comme une coupure.
+- Côté serveur, un PATCH coupé garde les octets arrivés (y compris la part S3 en cours, gardée comme part incomplète) : le corps de la requête se termine proprement au lieu d'échouer (`endOnConnectionCut`). Vérifié sur une vraie pile (Postgres 16, Redis, S3 simulé par moto) : PATCH coupé à 25 Mio d'un fichier de 40 Mio, HEAD à 25 Mio, seuls les 15 Mio restants renvoyés, fichier identique dans `originals`.
+- Dette de US-10 réglée : un HEAD sur un envoi complet dont le média n'existe pas (réponse au dernier PATCH perdue, ou fin d'envoi en échec) crée le média et son job (`createUploadedMedia` étant idempotent).
+- Onglet fermé : l'id Uppy de chaque fichier est une clé stable (dossier, chemin ou nom, taille, date de modification), donc l'empreinte tus (URL d'envoi dans `localStorage`) est la même d'un onglet à l'autre. `prism.uploads.unfinished` garde à côté le nom du dossier cible et le fichier ; à la fermeture (`pagehide`) l'onglet les rend, et un onglet tué sans `pagehide` les rend au bout de 30 s sans nouvelles (pouls toutes les 10 s), pour ne pas proposer les fichiers qu'un autre onglet ouvert est en train d'envoyer. Au retour, le panneau (Sheet et pastille « Reprendre N » sur mobile) liste « N envois interrompus » avec Reprendre (sélecteur de fichiers ; « Choisir le dossier » en plus sur desktop pour un dossier entier), Oublier par fichier (le serveur jette les octets) et Plus tard. Les fichiers choisis sont rapprochés par nom, taille et date de modification et repartent dans leur dossier d'origine, au même chemin ; ceux qui ne correspondent à rien ne sont pas envoyés (toast). Le navigateur ne peut pas rouvrir un fichier sans que l'utilisateur le choisisse : c'est pour ça qu'il faut le resélectionner.
+- Nettoyage : chaque requête sur un envoi rafraîchit `upload_sessions.updated_at`. Un job BullMQ planifié (`maintenance` / `purge-upload-sessions`, toutes les 6 h, consommé par l'API qui détient le stockage tus) supprime les envois `uploading` sans requête depuis 7 jours (part S3 multipart annulée, `.info` et `.part` effacés, puis la session) ; les sessions terminées ou annulées partent après le même délai (le média, lui, reste). Une erreur de stockage garde la session pour le passage suivant. Le web cesse de proposer un envoi après 7 jours (`ABANDONED_UPLOAD_AFTER_MS`, partagé). Alternative écartée : un minuteur dans l'API (plus simple mais sans file ni reprise après redémarrage), ou le job dans le worker (il n'a pas encore accès à la base ni au stockage tus). Vérifié avec Redis et S3 simulé : planificateur créé, envoi abandonné purgé (multipart annulé).
+- Pas fait : le bouton Pause de la maquette mobile (non demandé par les critères) ; les sous-dossiers créés par un import de dossier abandonné restent, vides (comme en US-11).
+- Tests : 11 tests d'API (octets gardés après une coupure puis reprise à l'offset, 409 sur un mauvais offset, média créé à la reprise après une réponse perdue, session rafraîchie et pas par un autre compte, purge : abandonné, récent gardé, terminés et annulés, octets déjà partis, panne du stockage), tests unitaires web (clé d'envoi, mémoire des envois, coupure et retour du réseau, onglet suivant, autre onglet vivant, reprise par resélection, Oublier, annulation d'un fichier en attente, erreurs passagères), 4 parcours Playwright (desktop et mobile) : coupure puis retour du réseau sans octet renvoyé, serveur injoignable plus longtemps que les tentatives de tus, onglet rouvert et fichiers resélectionnés (dont un sans rapport), Oublier. Vérifié aussi dans un vrai navigateur sur la vraie pile : fichier de 300 Mo, page rechargée en plein envoi, reprise à 64 Mo après resélection ; captures desktop et mobile, en clair et en sombre.
 
 ---
 

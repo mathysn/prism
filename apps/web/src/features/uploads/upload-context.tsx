@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { showToast } from "../../components/ui/toaster";
 import type { ImportFile, UploadTarget } from "./upload-manager";
 import { uploadManager } from "./upload-store";
 
@@ -37,6 +38,11 @@ interface UploadContextValue {
   pick: (kind?: PickKind) => void;
   /** Sends files (dropped or picked) to the target, those of a whole folder below it. */
   send: (files: readonly (File | ImportFile)[]) => void;
+  /**
+   * Opens the file (or folder) picker to resume interrupted uploads: the
+   * chosen files go back to the folder they were being sent to (US-12).
+   */
+  resume: (kind: "files" | "folder") => void;
   /** Mobile Import sheet (maquette M-Import). */
   sheetOpen: boolean;
   setSheetOpen: (open: boolean) => void;
@@ -44,11 +50,27 @@ interface UploadContextValue {
 
 const UploadContext = createContext<UploadContextValue | null>(null);
 
+function plural(count: number, one: string, many: string) {
+  return `${String(count)} ${count > 1 ? many : one}`;
+}
+
+/** Picked again to resume: says what could not be matched. */
+async function resumeFiles(files: readonly File[]) {
+  if (files.length === 0) return;
+  const { resumed, unmatched } = await uploadManager.resume(files);
+  if (unmatched === 0) return;
+  const reason = `${plural(unmatched, "fichier ne correspond", "fichiers ne correspondent")} à aucun envoi interrompu : rien n'a été envoyé pour ${unmatched > 1 ? "eux" : "lui"}.`;
+  if (resumed === 0) showToast("error", "Aucun envoi repris", reason);
+  else showToast("success", plural(resumed, "envoi repris", "envois repris"), reason);
+}
+
 export function UploadProvider({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<UploadTarget | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
+  /** What the next pick is for: a new import, or resuming interrupted uploads. */
+  const modeRef = useRef<"send" | "resume">("send");
   const targetRef = useRef(target);
   useEffect(() => {
     targetRef.current = target;
@@ -62,6 +84,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
 
   const pick = useCallback((kind: PickKind = "files") => {
     if (!targetRef.current) return;
+    modeRef.current = "send";
     if (kind === "folder") {
       folderInputRef.current?.click();
       return;
@@ -74,9 +97,30 @@ export function UploadProvider({ children }: { children: ReactNode }) {
     input.click();
   }, []);
 
+  const resume = useCallback((kind: "files" | "folder") => {
+    modeRef.current = "resume";
+    if (kind === "folder") {
+      folderInputRef.current?.click();
+      return;
+    }
+    const input = inputRef.current;
+    if (!input) return;
+    input.accept = ACCEPT.files;
+    input.removeAttribute("capture");
+    input.click();
+  }, []);
+
+  const received = useCallback(
+    (files: File[]) => {
+      if (modeRef.current === "resume") void resumeFiles(files);
+      else send(files);
+    },
+    [send],
+  );
+
   const value = useMemo(
-    () => ({ target, setTarget, pick, send, sheetOpen, setSheetOpen }),
-    [target, pick, send, sheetOpen],
+    () => ({ target, setTarget, pick, send, resume, sheetOpen, setSheetOpen }),
+    [target, pick, send, resume, sheetOpen],
   );
 
   return (
@@ -92,7 +136,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
           const files = Array.from(event.currentTarget.files ?? []);
           // Lets the same file be picked again.
           event.currentTarget.value = "";
-          send(files);
+          received(files);
         }}
       />
       {/* Whole folder: each file comes with its `webkitRelativePath` (Japon/Kyoto/IMG.jpg). */}
@@ -108,7 +152,7 @@ export function UploadProvider({ children }: { children: ReactNode }) {
         onChange={(event) => {
           const files = Array.from(event.currentTarget.files ?? []);
           event.currentTarget.value = "";
-          send(files);
+          received(files);
         }}
       />
     </UploadContext>
