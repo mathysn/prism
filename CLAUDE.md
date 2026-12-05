@@ -121,6 +121,11 @@ Import de dossiers (US-11) :
 - Fichiers cachés et système : `isIgnoredUpload` / `isIgnoredEntryName` (`upload.ts`), écartés côté web, refusés côté API.
 - Web : `readDroppedFiles` (`features/uploads/dropped-files.ts`) parcourt un dépôt ; `pick("folder")` ouvre le sélecteur `webkitdirectory` (flèche du bouton Importer) ; `uploadManager.add` prend des `File` ou des `ImportFile` `{ file, relativePath }`, `onFoldersCreated` prévient quand des sous-dossiers existent. E2E : `mockApi` recrée l'arbre (`treeBelow(folderId)`), `setFiles(<dossier>)` sur le sélecteur.
 
+Reprise des imports (US-12) :
+- API : `onIncomingRequest` rafraîchit la session (`touchUploadSession`) à chaque HEAD/PATCH/DELETE ; un HEAD sur un envoi complet sans média le crée (`finishIfComplete`). Le corps des PATCH passe par `endOnConnectionCut` (octets gardés si la connexion tombe). Purge : `purgeUploadSessions` (`src/uploads/purge-upload-sessions.ts`, 7 jours = `ABANDONED_UPLOAD_AFTER_MS`), planifiée par `startUploadCleanup` (BullMQ, file `maintenance`, toutes les 6 h, consommée par l'API). `t.datastore` en test.
+- Web : id Uppy = `uploadKey` (`resume-store.ts`), donc même empreinte tus d'un onglet à l'autre. `ResumeStore` (`localStorage` `prism.uploads.unfinished`) ; `uploadManager.resume(files)`, `forget(key)`, `hideInterrupted()`, `leave()` (sur `pagehide`) ; statut `stalled` (« En attente ») hors ligne ou serveur injoignable, relancé par le moteur (`isTransientFailure`). UI : `InterruptedUploads` dans `UploadPanel` et `ImportSheet`, `useUpload().resume("files" | "folder")`.
+- E2E : `mockApi({ cutUploads: true })` coupe chaque PATCH à la moitié du fichier (`setCutUploads`), `setUploadsDown` répond 503 ; `upload.patches` liste les offsets reçus.
+
 ## Git
 
 - Une branche par story : `us/NN-slug`. Commits en Conventional Commits : `feat(us-NN): …`.

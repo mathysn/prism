@@ -17,6 +17,7 @@ import {
   createUploadSession,
   findUploadSession,
   setUploadSessionStatus,
+  touchUploadSession,
 } from "../db/upload-sessions";
 import { ApiError } from "../http/api-error";
 import { requireOwnedFolder } from "../http/owned";
@@ -64,6 +65,29 @@ async function asTusHook<T>(run: () => Promise<T>): Promise<T> {
     if (error instanceof ApiError) throw toTusError(error);
     throw error;
   }
+}
+
+/**
+ * The body of a PATCH, ended cleanly if its stream fails (connection cut):
+ * tus then stores every byte that arrived (with S3, the part in progress as
+ * an incomplete part) instead of dropping them, and the client resumes from
+ * there (US-12). Node's server already ends the body on a client abort; this
+ * covers a body that errors instead.
+ */
+export function endOnConnectionCut(body: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) controller.close();
+        else controller.enqueue(value);
+      } catch {
+        controller.close();
+      }
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
 }
 
 /** The media's date until the worker reads the EXIF: the file's modification date, if plausible. */
@@ -127,6 +151,23 @@ export function createUploadServer({ db, datastore, enqueueMediaJob }: UploadSer
     }
   }
 
+  /**
+   * A resume (HEAD) of an upload whose bytes all arrived but whose last
+   * answer was lost, or whose end failed: tus answers "complete" and never
+   * calls `onUploadFinish` again, so the media is created here.
+   */
+  async function finishIfComplete(req: Request, id: string): Promise<void> {
+    let upload: Upload;
+    try {
+      upload = await datastore.getUpload(id);
+    } catch {
+      return; // No bytes (any more): tus answers 404 itself.
+    }
+    if (upload.size !== undefined && upload.offset === upload.size) {
+      await finishUpload(req, upload);
+    }
+  }
+
   const server = new Server({
     path: UPLOADS_PATH,
     datastore,
@@ -148,8 +189,11 @@ export function createUploadServer({ db, datastore, enqueueMediaJob }: UploadSer
       asTusHook(async () => {
         const ownerId = ownerOf(req);
         if (req.method === "POST") return;
-        if (!(await findUploadSession(db, ownerId, id))) {
-          throw ApiError.notFound(UPLOAD_NOT_FOUND);
+        // Any request on an upload keeps it from being purged as abandoned.
+        const session = await touchUploadSession(db, ownerId, id);
+        if (!session) throw ApiError.notFound(UPLOAD_NOT_FOUND);
+        if (req.method === "HEAD" && session.status === "uploading") {
+          await finishIfComplete(req, id);
         }
       }),
 
@@ -217,8 +261,18 @@ export function createUploadServer({ db, datastore, enqueueMediaJob }: UploadSer
   return {
     /** Serves a tus request of the signed-in `ownerId`. */
     handle(req: Request, ownerId: string): Promise<Response> {
-      owners.set(req, ownerId);
-      return server.handleWeb(req);
+      const request =
+        req.method === "PATCH" && req.body
+          ? new Request(req.url, {
+              method: req.method,
+              headers: req.headers,
+              body: endOnConnectionCut(req.body),
+              duplex: "half",
+              signal: req.signal,
+            })
+          : req;
+      owners.set(request, ownerId);
+      return server.handleWeb(request);
     },
   };
 }

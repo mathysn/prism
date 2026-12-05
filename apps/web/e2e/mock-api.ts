@@ -79,6 +79,11 @@ export interface MockApiOptions {
   renameDelayMs?: number;
   /** tus PATCH requests wait for `releaseUploads()` (to see and cancel uploads in progress). */
   holdUploads?: boolean;
+  /**
+   * The connection of tus PATCH requests is cut once half of each file has
+   * arrived (the server keeps that half), until `setCutUploads(false)`.
+   */
+  cutUploads?: boolean;
 }
 
 /** A tus upload received by the mock: its metadata and where it stands. */
@@ -90,6 +95,8 @@ export interface MockUpload {
   size: number;
   offset: number;
   terminated: boolean;
+  /** Each PATCH: where it started (`Upload-Offset`), and the bytes kept from it. */
+  patches: { offset: number; kept: number }[];
 }
 
 function decodeTusMetadata(header: string | null): Record<string, string> {
@@ -154,6 +161,8 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   /** tus uploads, and the media they created, newest last. */
   const uploads: MockUpload[] = [];
   const uploadedMedia: ReturnType<typeof mockMedia>[] = [];
+  let cutUploads = options.cutUploads ?? false;
+  let uploadsDown = false;
   let releaseHeld: () => void = () => undefined;
   let held = new Promise<void>((resolve) => {
     releaseHeld = resolve;
@@ -411,6 +420,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
       size: Number(request.headers()["upload-length"]),
       offset: 0,
       terminated: false,
+      patches: [],
     };
     uploads.push(upload);
     return route.fulfill({
@@ -425,6 +435,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     const upload = uploads.find((item) => request.url().endsWith(`/uploads/${item.id}`));
     const headers = { "Tus-Resumable": "1.0.0" };
     if (!upload) return route.fulfill({ status: 404, body: "" });
+    if (uploadsDown) return route.fulfill({ status: 503, body: "Service Unavailable" });
     if (request.method() === "DELETE") {
       upload.terminated = true;
       return route.fulfill({ status: 204, headers });
@@ -440,9 +451,21 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
       });
     }
     const length = request.postDataBuffer()?.byteLength ?? 0;
+    const from = Number(request.headers()["upload-offset"]);
+    if (from !== upload.offset) {
+      return route.fulfill({ status: 409, headers, body: "" }).catch(() => undefined);
+    }
+    if (cutUploads) {
+      // The server stores what arrived before the cut: half of the file at most.
+      const kept = Math.max(0, Math.min(length, Math.floor(upload.size / 2) - upload.offset));
+      upload.offset += kept;
+      upload.patches.push({ offset: from, kept });
+      return route.abort("connectionreset");
+    }
     if (options.holdUploads) await held;
     if (upload.terminated) return route.fulfill({ status: 404, body: "" }).catch(() => undefined);
     upload.offset += length;
+    upload.patches.push({ offset: from, kept: length });
     if (upload.offset >= upload.size) {
       uploadedMedia.push(
         mockMedia(
@@ -499,6 +522,14 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
       };
       walk(folderId, "");
       return lines.sort();
+    },
+    /** tus HEAD, PATCH and DELETE answer 503, as when the tunnel or the API is down. */
+    setUploadsDown: (down: boolean) => {
+      uploadsDown = down;
+    },
+    /** Stops (or starts again) cutting the connection of tus PATCH requests. */
+    setCutUploads: (cut: boolean) => {
+      cutUploads = cut;
     },
     /** Lets the held tus PATCH requests answer (with `holdUploads`). */
     releaseUploads: () => {

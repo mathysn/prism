@@ -1,5 +1,6 @@
 import { readFile, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import { MAX_UPLOAD_BYTES, apiErrorSchema, uploadRejectionMessages } from "@prism/shared";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -339,6 +340,106 @@ describe("DELETE /uploads/:id (cancel)", () => {
       .poll(async () => (await t.db.select().from(uploadSessions))[0]?.status)
       .toBe("failed");
     expect(await t.db.select().from(media)).toHaveLength(0);
+  });
+});
+
+/** A PATCH body whose connection is cut after `at` bytes. */
+function cutBody(bytes: Uint8Array, at: number): ReadableStream<Uint8Array> {
+  let sent = false;
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (sent) {
+        controller.error(new Error("socket hang up"));
+        return;
+      }
+      sent = true;
+      controller.enqueue(bytes.slice(0, at));
+    },
+  });
+}
+
+async function sessionOf(key: string) {
+  const [session] = await t.db.select().from(uploadSessions).where(eq(uploadSessions.tusId, key));
+  return session;
+}
+
+describe("resuming an interrupted upload (US-12)", () => {
+  it("keeps the bytes that arrived before a cut, and resumes from there", async () => {
+    const content = new TextEncoder().encode("0123456789abcdefghij");
+    const path = uploadPath(await create({ size: content.byteLength }));
+    const cut = new Request(new URL(path, "http://localhost"), {
+      method: "PATCH",
+      headers: {
+        ...TUS,
+        "Content-Type": "application/offset+octet-stream",
+        "Upload-Offset": "0",
+        Cookie: alice.cookie,
+      },
+      body: cutBody(content, 7),
+      duplex: "half",
+    });
+    await t.app.request(cut);
+
+    const head = await request(path, "HEAD");
+    expect(head.headers.get("Upload-Offset")).toBe("7");
+    expect(await t.db.select().from(media)).toHaveLength(0);
+
+    // Only the missing bytes are sent again.
+    const rest = await send(path, content.slice(7), 7);
+    expect(rest.status).toBe(204);
+    const key = decodeUploadId(path.split("/").at(-1) ?? "") ?? "";
+    expect(await readFile(join(t.uploadDir, key), "utf8")).toBe("0123456789abcdefghij");
+    expect(await t.db.select().from(media)).toHaveLength(1);
+  });
+
+  it("refuses a resume at the wrong offset (409), so no byte is written twice", async () => {
+    const path = uploadPath(await create({ size: 10 }));
+    await send(path, new TextEncoder().encode("01234"));
+    const again = await send(path, new TextEncoder().encode("0123456789"), 0);
+    expect(again.status).toBe(409);
+  });
+
+  it("creates the media on resume when the answer to the last bytes was lost", async () => {
+    const content = new TextEncoder().encode("hello world");
+    const path = uploadPath(await create({ size: content.byteLength }));
+    const key = decodeUploadId(path.split("/").at(-1) ?? "") ?? "";
+    // Every byte reaches the store, but the end of the upload never runs.
+    await t.datastore.write(Readable.from([Buffer.from(content)]), key, 0);
+    expect(await t.db.select().from(media)).toHaveLength(0);
+
+    const head = await request(path, "HEAD");
+    expect(head.status).toBe(200);
+    expect(head.headers.get("Upload-Offset")).toBe(String(content.byteLength));
+    const rows = await t.db.select().from(media);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.id).toBe(key.split("/")[1]);
+    expect(t.jobs).toEqual([{ mediaId: rows[0]?.id }]);
+    expect((await sessionOf(key))?.status).toBe("completed");
+
+    // A second resume changes nothing.
+    await request(path, "HEAD");
+    expect(await t.db.select().from(media)).toHaveLength(1);
+  });
+
+  it("marks the session active on every request, so that it is not purged", async () => {
+    const path = uploadPath(await create({ size: 10 }));
+    const key = decodeUploadId(path.split("/").at(-1) ?? "") ?? "";
+    const old = new Date(Date.now() - 6 * 24 * 3600 * 1000);
+    await t.db.update(uploadSessions).set({ updatedAt: old }).where(eq(uploadSessions.tusId, key));
+
+    await request(path, "HEAD");
+    const touched = (await sessionOf(key))?.updatedAt.getTime() ?? 0;
+    expect(touched).toBeGreaterThan(Date.now() - 60_000);
+  });
+
+  it("does not let another account touch a session", async () => {
+    const path = uploadPath(await create({ size: 10 }));
+    const key = decodeUploadId(path.split("/").at(-1) ?? "") ?? "";
+    const old = new Date(Date.now() - 6 * 24 * 3600 * 1000);
+    await t.db.update(uploadSessions).set({ updatedAt: old }).where(eq(uploadSessions.tusId, key));
+    const bob = await t.createSignedInUser({ email: "bob@exemple.fr" });
+    expect((await request(path, "HEAD", bob.cookie)).status).toBe(404);
+    expect((await sessionOf(key))?.updatedAt.getTime()).toBe(old.getTime());
   });
 });
 
