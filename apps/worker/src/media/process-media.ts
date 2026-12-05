@@ -34,6 +34,9 @@ export interface MediaJobContext {
  */
 export type MediaJobOutcome = "ready" | "skipped" | "missing";
 
+/** Progress a photo reports: started, original downloaded, derivatives encoded. */
+export const PHOTO_STEPS = { start: 0, downloaded: 20, encoded: 85 } as const;
+
 /**
  * Processes one media: reads its original, writes its derivatives under
  * `{mediaId}/{kind}` in the derived bucket, then stores what it learnt and
@@ -55,12 +58,18 @@ export async function processMedia(
   }
 
   await db.update(media).set({ status: "processing", error: null }).where(eq(media.id, mediaId));
+  // A photo takes seconds (a large HEIC up to ten): a few steps for the UI.
+  const step = (percent: number) =>
+    context.onProgress?.({ percent, current: null, playable: false }) ?? Promise.resolve();
 
   const dir = await mkdtemp(join(tmpdir(), "prism-media-"));
   try {
     const originalPath = join(dir, "original");
+    await step(PHOTO_STEPS.start);
     const { sha256 } = await storage.downloadOriginal(row.originalKey, originalPath);
+    await step(PHOTO_STEPS.downloaded);
     const photo = await processPhoto(originalPath, { timeZone: deps.timeZone });
+    await step(PHOTO_STEPS.encoded);
     await Promise.all(
       photo.variants.map((variant) =>
         storage.putDerived(derivedKey(mediaId, variant.kind), variant.body, variant.mime),

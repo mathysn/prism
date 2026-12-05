@@ -108,11 +108,25 @@ function decodeTusMetadata(header: string | null): Record<string, string> {
   return metadata;
 }
 
-/** A media of the mocked API (pending: never processed in these tests). */
-function mockMedia(folderId: string, index: number, filename: string, size = 2_400_000) {
+/** Unique media id: the folder's last 3 hex digits, then the index. */
+function mediaId(folderId: string, index: number): string {
+  return `10000000-0000-4000-8${folderId.slice(-3)}-${String(index).padStart(12, "0")}`;
+}
+
+/**
+ * A media of the mocked API: uploads are `pending` (the mock never processes
+ * them), the demo media of the tree are `ready`, until `setMediaStatus`.
+ */
+function mockMedia(
+  folderId: string,
+  index: number,
+  filename: string,
+  size = 2_400_000,
+  ready = false,
+) {
   const video = /\.(mov|mp4|mkv)$/i.test(filename);
   return {
-    id: `10000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+    id: mediaId(folderId, index),
     folderId,
     type: video ? "video" : "photo",
     filename,
@@ -122,9 +136,9 @@ function mockMedia(folderId: string, index: number, filename: string, size = 2_4
     height: null,
     durationS: null,
     takenAt: at,
-    blurhash: null,
-    status: "pending",
-    error: null,
+    blurhash: ready ? READY_BLURHASH : null,
+    status: (ready ? "ready" : "pending") as MockMediaStatus,
+    error: null as string | null,
     createdAt: at,
   };
 }
@@ -143,6 +157,133 @@ interface CreatedFolder {
 }
 
 const byName = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });
+
+/** Id of the demo media `index` (0-based, newest first) of a folder of the tree. */
+export function demoMediaId(folderId: string, index: number): string {
+  return mediaId(folderId, 500_000 + index);
+}
+
+type MockMediaStatus = "pending" | "processing" | "ready" | "error";
+/** A server event as `GET /events` sends it (see `serverEventSchema`). */
+export type MockServerEvent =
+  | {
+      type: "media.status";
+      mediaId: string;
+      folderId: string;
+      status: MockMediaStatus;
+      error: string | null;
+    }
+  | {
+      type: "media.progress";
+      mediaId: string;
+      folderId: string;
+      percent: number;
+      current: string | null;
+      playable: boolean;
+    };
+
+/** Blurhash of the media the mock marks ready. */
+const READY_BLURHASH = "LEHV6nWB2yk8pyo0adR*.7kCMdnj";
+
+/**
+ * Stand-in for the browser's EventSource, installed before the app loads:
+ * Playwright cannot hold a streamed response open, so the tests push the
+ * server events with `emitServerEvent` and cut the stream with
+ * `cutServerEvents`. The real stream is tested on the API side.
+ */
+function installFakeEventSource() {
+  interface FakeSource {
+    url: string;
+    readyState: number;
+    onopen: (() => void) | null;
+    onerror: (() => void) | null;
+    listeners: Map<string, ((message: { data: string }) => void)[]>;
+  }
+  const sources: FakeSource[] = [];
+  class FakeEventSource {
+    static readonly CONNECTING = 0;
+    static readonly OPEN = 1;
+    static readonly CLOSED = 2;
+    readonly source: FakeSource;
+    constructor(url: string) {
+      this.source = { url, readyState: 0, onopen: null, onerror: null, listeners: new Map() };
+      sources.push(this.source);
+      setTimeout(() => {
+        if (this.source.readyState !== 0) return;
+        this.source.readyState = 1;
+        this.source.onopen?.();
+      }, 10);
+    }
+    get readyState() {
+      return this.source.readyState;
+    }
+    set onopen(listener: (() => void) | null) {
+      this.source.onopen = listener;
+    }
+    set onerror(listener: (() => void) | null) {
+      this.source.onerror = listener;
+    }
+    addEventListener(type: string, listener: (message: { data: string }) => void) {
+      this.source.listeners.set(type, [...(this.source.listeners.get(type) ?? []), listener]);
+    }
+    close() {
+      this.source.readyState = 2;
+    }
+  }
+  Object.assign(window, {
+    EventSource: FakeEventSource,
+    __serverEvents: {
+      opened: () => sources.length,
+      open: () => sources.filter((source) => source.readyState === 1).length,
+      emit: (type: string, data: string) => {
+        for (const source of sources) {
+          if (source.readyState !== 1) continue;
+          for (const listener of source.listeners.get(type) ?? []) listener({ data });
+        }
+      },
+      /** The server went away with an error status: the browser closes the stream. */
+      cut: () => {
+        for (const source of sources) {
+          if (source.readyState === 2) continue;
+          source.readyState = 2;
+          source.onerror?.();
+        }
+      },
+    },
+  });
+}
+
+interface ServerEventsHandle {
+  opened: () => number;
+  open: () => number;
+  emit: (type: string, data: string) => void;
+  cut: () => void;
+}
+
+/** Pushes a server event to the page's open streams. */
+export async function emitServerEvent(page: Page, event: MockServerEvent) {
+  await page.evaluate(
+    ([type, data]) => {
+      (window as unknown as { __serverEvents: ServerEventsHandle }).__serverEvents.emit(type, data);
+    },
+    [event.type, JSON.stringify(event)] as const,
+  );
+}
+
+/** Streams opened so far, and those open now. */
+export async function serverEventStreams(page: Page) {
+  return page.evaluate(() => {
+    const handle = (window as unknown as { __serverEvents: ServerEventsHandle }).__serverEvents;
+    return { opened: handle.opened(), open: handle.open() };
+  });
+}
+
+/** Cuts the page's streams as an API restart would (error status: the browser gives up). */
+export async function cutServerEvents(page: Page) {
+  await page.evaluate(() => {
+    (window as unknown as { __serverEvents: ServerEventsHandle }).__serverEvents.cut();
+  });
+}
 
 /** Mocked API: one account, the remaining-attempts header, and the session. */
 export async function mockApi(page: Page, options: MockApiOptions = {}) {
@@ -169,6 +310,36 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   });
   const uploadedCount = (folderId: string) =>
     uploadedMedia.filter((item) => item.folderId === folderId).length;
+  /** Processing state set by the test, by media id (the others stay pending). */
+  const statuses = new Map<string, { status: MockMediaStatus; error: string | null }>();
+  const retried: string[] = [];
+  const requestCounts = { media: 0, processing: 0 };
+  /** A media with the status the test gave it. */
+  const withStatus = (item: ReturnType<typeof mockMedia>) => {
+    const state = statuses.get(item.id);
+    if (!state) return item;
+    return { ...item, ...state, blurhash: state.status === "ready" ? READY_BLURHASH : null };
+  };
+  /** Every media of a folder of the tree, uploaded ones first. */
+  const folderMedia = (id: string) => {
+    const key = folderKeys.find((other) => tree[other].id === id);
+    return [
+      ...uploadedMedia.filter((item) => item.folderId === id).reverse(),
+      ...(key
+        ? Array.from({ length: tree[key].media }, (_, i) =>
+            mockMedia(
+              id,
+              500_000 + i,
+              `IMG_${String(i + 1).padStart(4, "0")}.jpg`,
+              2_400_000,
+              true,
+            ),
+          )
+        : []),
+    ].map(withStatus);
+  };
+
+  await page.addInitScript(installFakeEventSource);
 
   /** A created folder with its counts. */
   const withCounts = (folder: CreatedFolder): CreatedFolder => ({
@@ -375,12 +546,12 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
 
   // A folder's media: those uploaded in the test (newest first), then the demo ones.
   await page.route(/\/api\/folders\/[^/]+\/media(\?.*)?$/, (route) => {
+    requestCounts.media += 1;
     const url = new URL(route.request().url());
     const id = url.pathname.split("/").at(-2) ?? "";
     const key = folderKeys.find((other) => tree[other].id === id);
     if (!key && created.some((folder) => folder.id === id)) {
-      const items = uploadedMedia.filter((item) => item.folderId === id).reverse();
-      return route.fulfill({ json: { items, nextCursor: null } });
+      return route.fulfill({ json: { items: folderMedia(id), nextCursor: null } });
     }
     if (!key) {
       return route.fulfill({
@@ -388,12 +559,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
         json: { error: "not_found", message: "Ce dossier est introuvable." },
       });
     }
-    const all = [
-      ...uploadedMedia.filter((item) => item.folderId === id).reverse(),
-      ...Array.from({ length: tree[key].media }, (_, i) =>
-        mockMedia(id, 500_000 + i, `IMG_${String(i + 1).padStart(4, "0")}.jpg`),
-      ),
-    ];
+    const all = folderMedia(id);
     const start = Number(url.searchParams.get("cursor") ?? "0");
     const items = all.slice(start, start + 60);
     const next = start + 60 < all.length ? String(start + 60) : null;
@@ -482,12 +648,69 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
       .catch(() => undefined);
   });
 
+  // « Traitements » panel: the media of the tree and the uploads, by status.
+  await page.route("/api/media/processing", (route) => {
+    requestCounts.processing += 1;
+    const folderNames = new Map<string, string | null>([
+      ...folderKeys.map((key) => [tree[key].id, key === "root" ? null : tree[key].name] as const),
+      ...created.map((folder) => [folder.id, folder.name] as const),
+    ]);
+    const all = [...folderNames.keys()].flatMap(folderMedia).map((item) => ({
+      id: item.id,
+      folderId: item.folderId,
+      folderName: folderNames.get(item.folderId) ?? null,
+      type: item.type,
+      filename: item.filename,
+      status: item.status,
+      error: item.error,
+      progress: null,
+      createdAt: item.createdAt,
+    }));
+    const count = (status: MockMediaStatus) => all.filter((item) => item.status === status).length;
+    return route.fulfill({
+      json: {
+        pendingCount: count("pending"),
+        processingCount: count("processing"),
+        errorCount: count("error"),
+        active: [
+          ...all.filter((item) => item.status === "processing"),
+          ...all.filter((item) => item.status === "pending"),
+        ].slice(0, 20),
+        errors: all.filter((item) => item.status === "error").slice(0, 50),
+      },
+    });
+  });
+
+  await page.route(/\/api\/media\/[^/]+\/retry$/, (route) => {
+    const id = new URL(route.request().url()).pathname.split("/").at(-2) ?? "";
+    const item = [...folderKeys.map((key) => tree[key].id), ...created.map((folder) => folder.id)]
+      .flatMap(folderMedia)
+      .find((candidate) => candidate.id === id);
+    if (item?.status !== "error") {
+      return route.fulfill({
+        status: 409,
+        json: { error: "conflict", message: "Ce média n'est pas en échec : rien à relancer." },
+      });
+    }
+    retried.push(id);
+    statuses.set(id, { status: "pending", error: null });
+    return route.fulfill({ json: { ...item, status: "pending", error: null } });
+  });
+
   await page.route("/api/auth/sign-out", (route) => {
     signedIn = false;
     return route.fulfill({ json: { success: true } });
   });
 
   return {
+    /** Sets a media's processing status as the API would read it (tile, panel). */
+    setMediaStatus: (id: string, status: MockMediaStatus, error: string | null = null) => {
+      statuses.set(id, { status, error });
+    },
+    /** Ids of the media relaunched with POST /media/:id/retry. */
+    retried: () => retried,
+    /** GET /folders/:id/media and GET /media/processing received so far. */
+    requestCounts: () => ({ ...requestCounts }),
     setApiDown: (down: boolean) => {
       apiDown = down;
     },

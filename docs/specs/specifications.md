@@ -151,7 +151,9 @@ Un upload terminé crée une ligne `media` en statut « en attente » et un job 
 | GET | /folders/:id/media?cursor= | Médias paginés par curseur |
 | GET | /media/:id | Détail, EXIF, variantes avec URL signées |
 | POST | /uploads (tus) | Upload reprenable, métadonnées : dossier cible + chemin relatif |
-| GET | /events (SSE) | Statuts de traitement en temps réel |
+| GET | /events (SSE) | Statuts et progression des traitements en temps réel, pour l'utilisateur connecté |
+| GET | /media/processing | Panneau « Traitements » : compteurs, médias en cours et en file, échecs |
+| POST | /media/:id/retry | Relancer un média en erreur |
 
 ## Hypothèses retenues
 

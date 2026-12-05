@@ -3,6 +3,7 @@ import { media, mediaVariants } from "@prism/db";
 import { UnrecoverableError } from "bullmq";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { PHOTO_STEPS } from "./process-media";
 import { type MediaJobLike, MEDIA_ERROR_MESSAGES, runMediaJob } from "./run-media-job";
 import { createMediaTestEnv } from "./testing/media-fixtures";
 
@@ -36,6 +37,24 @@ async function variantsOf(id: string) {
 }
 
 describe("runMediaJob", () => {
+  it("reports a photo's progress in steps", async () => {
+    const uploaded = await t.addUploaded("rotated.jpg");
+    const steps: unknown[] = [];
+    await runMediaJob(t.deps, job(uploaded.id), {
+      onProgress: (progress) => {
+        steps.push(progress);
+        return Promise.resolve();
+      },
+    });
+    expect(steps).toEqual(
+      [PHOTO_STEPS.start, PHOTO_STEPS.downloaded, PHOTO_STEPS.encoded].map((percent) => ({
+        percent,
+        current: null,
+        playable: false,
+      })),
+    );
+  });
+
   it("stores EXIF, size, blurhash and three variants, then marks the photo ready", async () => {
     const uploaded = await t.addUploaded("rotated.jpg");
     await expect(runMediaJob(t.deps, job(uploaded.id))).resolves.toBe("ready");

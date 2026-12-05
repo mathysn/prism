@@ -29,7 +29,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-12 | Reprendre un upload interrompu | V1 | F3 | US-10 | Fait |
 | US-13 | Traiter les photos | V1 | F7 | US-10 | Fait |
 | US-14 | Traiter les vidéos | V1 | F6, F7 | US-13 | Fait |
-| US-15 | Suivre les traitements en direct | V1 | F7 | US-13 | À faire |
+| US-15 | Suivre les traitements en direct | V1 | F7 | US-13 | Fait |
 | US-16 | Parcourir la grille de miniatures | V1 | F4 | US-13 | À faire |
 | US-17 | Visionneuse plein écran | V1 | F5 | US-16 | À faire |
 | US-18 | Zoom, infos et téléchargement | V1 | F5 | US-17 | À faire |
@@ -369,14 +369,26 @@ Notes de réalisation :
 - Suites : relais SSE de la progression et des statuts (US-15) ; réécriture des playlists avec URL signées et lecteur (US-19) ; ffmpeg dans l'image Docker du worker et accès GPU (US-20) ; une vidéo déjà `ready` n'est pas reconvertie si la chaîne change (il faudrait effacer ses variantes).
 
 ### US-15 — Suivre les traitements en direct
-- **Statut** : À faire · **Réf.** : F7 · **Dépend de** : US-13
+- **Statut** : Fait · **Réf.** : F7 · **Dépend de** : US-13
 
 **En tant que** propriétaire, **je veux** voir où en est chaque média **afin de** savoir quand il est prêt ou s'il a échoué.
 
 Critères d'acceptation :
-- [ ] `GET /events` (SSE) relaie les événements du worker (en attente, en cours avec %, prêt, erreur) pour l'utilisateur connecté uniquement ; reconnexion automatique côté client.
-- [ ] Badge de statut sur chaque vignette, mis à jour sans recharger ; la vignette se révèle en fondu quand elle est prête.
-- [ ] Panneau global « Traitements » : nombre en cours, liste des erreurs avec bouton « Relancer » (`POST /media/:id/retry`).
+- [x] `GET /events` (SSE) relaie les événements du worker (en attente, en cours avec %, prêt, erreur) pour l'utilisateur connecté uniquement ; reconnexion automatique côté client.
+- [x] Badge de statut sur chaque vignette, mis à jour sans recharger ; la vignette se révèle en fondu quand elle est prête.
+- [x] Panneau global « Traitements » : nombre en cours, liste des erreurs avec bouton « Relancer » (`POST /media/:id/retry`).
+
+Notes de réalisation :
+- Relais : l'API écoute les événements BullMQ des files `media` et `video` (`QueueEvents` : en file, démarré, progression, terminé, échoué) et relit le statut en base pour chacun, puis le publie au seul propriétaire du média (`EventHub` en mémoire, un par processus API). Le statut envoyé est donc toujours celui de la base : un essai raté qui sera retenté reste « en cours », le dernier passe « erreur » avec son message. Les événements d'un même média sont traités dans l'ordre. Le worker n'a pas changé de rôle (hypothèse de la spec « SSE relayant les événements BullMQ ») ; alternative écartée : un canal Redis pub/sub alimenté par le worker, qui aurait dupliqué ce que BullMQ publie déjà.
+- Flux `GET /events` : derrière la session, `retry: 3000`, un commentaire toutes les 25 s (Cloudflare coupe à 100 s sans données) qui revérifie aussi la session (le flux se ferme après une déconnexion), en-tête `X-Accel-Buffering: no`. Pas de rejeu : à la reconnexion, le front recharge ce qu'il affiche. À l'arrêt de l'API, les flux se ferment pour ne pas bloquer l'arrêt.
+- Reconnexion : l'`EventSource` du navigateur relance seul après une coupure réseau ; quand il abandonne (réponse en erreur, API qui redémarre derrière le proxy), le client le rouvre après 1 s, 2 s, 4 s… jusqu'à 30 s, et tout de suite au retour du réseau (`features/processing/server-events.ts`).
+- Front : un statut est appliqué tout de suite dans la grille de son dossier ; un média prêt fait recharger sa grille (blurhash, taille, date lue par le worker) ; une grille qui ne connaît pas le média (import depuis un autre onglet) est rechargée ; les rechargements d'une rafale sont groupés (500 ms). La progression est gardée à part (`progressStore`) pour ne redessiner que la vignette et la ligne du panneau concernées.
+- Vignettes : en attente, en cours (avec le %), échec (message en infobulle et pour les lecteurs d'écran, bouton « Relancer ») ; prête, la vignette montre son blurhash en fondu de 300 ms avec son nom, en attendant les miniatures d'US-16. Le badge « Prêt » n'est plus affiché sur chaque vignette prête, comme dans les maquettes.
+- Progression des photos : le worker en publie aussi (0, 20, 85 %) pour qu'une grosse photo HEIC ne reste pas sans chiffre ; les vidéos gardent leur progression par palier (US-14).
+- Panneau « Traitements » : bouton de la barre du haut (point accent tant que des médias attendent ou tournent, point rouge s'il ne reste que des échecs, nom accessible « Traitements : 3 en cours, 1 échec »), popover en verre sur desktop et tablette, Sheet sur mobile. `GET /media/processing` donne les compteurs, les 20 premiers médias en cours puis en file (avec la progression lue sur le job, pour une page ouverte en cours de route) et les 50 derniers échecs, avec le nom du dossier (lien vers lui). Index partiel `media_owner_id_unfinished_idx` (migration `0007`) pour que cette lecture ne parcoure que les médias non prêts. « Tout est prêt » quand il n'y a rien.
+- Relancer : `POST /media/:id/retry` repasse un média en erreur à « en attente » (409 s'il ne l'est pas, 404 pour un autre compte), retire le job échoué gardé 7 jours puis remet le média en file avec 3 nouveaux essais. Sans Redis, le média reste en attente et le balayage du worker le reprend sous 5 minutes. Optimiste côté front : la ligne passe en file et la vignette « En attente » tout de suite, toast si le serveur refuse.
+- Tests : 20 tests d'API (flux SSE réel lu par morceaux, isolement entre comptes, battement et fin de session, relais en base, ordre des événements, panneau, relance), 1 test worker, 18 tests web (client SSE et reprise, application des événements, libellés), 6 parcours Playwright desktop et mobile (l'`EventSource` y est simulé, Playwright ne pouvant garder une réponse ouverte). Vérifié aussi sur une vraie pile (API, Postgres 16, Redis, flux SSE réel dans Chromium via le proxy Vite) avec un worker simulé sans S3 (MinIO non téléchargeable ici) : vignettes et panneau mis à jour en direct, échec puis « Relancer » jusqu'à « prête », desktop et mobile, clair et sombre.
+- Suites : miniatures et durée sur les vignettes (US-16) ; plusieurs instances d'API reçoivent chacune tous les événements des files, ce qui convient au déploiement prévu (US-20).
 
 ---
 

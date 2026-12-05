@@ -175,6 +175,10 @@ export const media = pgTable(
     // Grid of a folder, newest first, cursor on (taken_at, id).
     index("media_folder_id_taken_at_idx").on(t.folderId, t.takenAt, t.id),
     index("media_owner_id_idx").on(t.ownerId),
+    // « Traitements » panel (US-15): the few media not ready yet, per owner.
+    index("media_owner_id_unfinished_idx")
+      .on(t.ownerId, t.status, t.createdAt)
+      .where(sql`${t.status} <> 'ready'`),
     // Two files of a folder never share a name: uploads get « (1) », « (2) ».
     unique("media_folder_id_filename_unique").on(t.folderId, t.filename),
     check("media_sha256_hex", sql`${t.sha256} ~ '^[0-9a-f]{64}$'`),

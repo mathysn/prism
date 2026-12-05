@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useLocation, useOutlet } from "react-router";
+import { useServerEvents } from "../features/processing/use-server-events";
 import { FileDropZone } from "../features/uploads/file-drop-zone";
 import { ImportSheet, UploadPill } from "../features/uploads/import-sheet";
 import { UploadProvider } from "../features/uploads/upload-context";
@@ -24,6 +25,7 @@ function ShellLayout() {
   const outlet = useOutlet();
   const reduceMotion = useReducedMotion();
   useUploadRefresh();
+  useServerEvents();
 
   return (
     <div className="relative isolate flex min-h-dvh bg-bg text-fg">

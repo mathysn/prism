@@ -157,6 +157,16 @@
   }
 }
 
+/* Verre Progress, indeterminate: a segment sliding across the track. */
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+
 @keyframes shimmer {
   to {
     background-position: -200% 0;
