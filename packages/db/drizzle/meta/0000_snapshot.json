@@ -108,12 +108,8 @@
           "name": "folders_owner_id_users_id_fk",
           "tableFrom": "folders",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -121,12 +117,8 @@
           "name": "folders_parent_id_folders_id_fk",
           "tableFrom": "folders",
           "tableTo": "folders",
-          "columnsFrom": [
-            "parent_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["parent_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -136,10 +128,7 @@
         "folders_parent_id_name_unique": {
           "name": "folders_parent_id_name_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "parent_id",
-            "name"
-          ]
+          "columns": ["parent_id", "name"]
         }
       },
       "policies": {},
@@ -329,12 +318,8 @@
           "name": "media_owner_id_users_id_fk",
           "tableFrom": "media",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -342,12 +327,8 @@
           "name": "media_folder_id_folders_id_fk",
           "tableFrom": "media",
           "tableTo": "folders",
-          "columnsFrom": [
-            "folder_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["folder_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -421,12 +402,8 @@
           "name": "media_variants_media_id_media_id_fk",
           "tableFrom": "media_variants",
           "tableTo": "media",
-          "columnsFrom": [
-            "media_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["media_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -434,10 +411,7 @@
       "compositePrimaryKeys": {
         "media_variants_media_id_kind_pk": {
           "name": "media_variants_media_id_kind_pk",
-          "columns": [
-            "media_id",
-            "kind"
-          ]
+          "columns": ["media_id", "kind"]
         }
       },
       "uniqueConstraints": {},
@@ -518,12 +492,8 @@
           "name": "upload_sessions_owner_id_users_id_fk",
           "tableFrom": "upload_sessions",
           "tableTo": "users",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -531,12 +501,8 @@
           "name": "upload_sessions_folder_id_folders_id_fk",
           "tableFrom": "upload_sessions",
           "tableTo": "folders",
-          "columnsFrom": [
-            "folder_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["folder_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -604,9 +570,7 @@
         "users_email_unique": {
           "name": "users_email_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "email"
-          ]
+          "columns": ["email"]
         }
       },
       "policies": {},
@@ -618,42 +582,22 @@
     "public.media_status": {
       "name": "media_status",
       "schema": "public",
-      "values": [
-        "pending",
-        "processing",
-        "ready",
-        "error"
-      ]
+      "values": ["pending", "processing", "ready", "error"]
     },
     "public.media_type": {
       "name": "media_type",
       "schema": "public",
-      "values": [
-        "photo",
-        "video"
-      ]
+      "values": ["photo", "video"]
     },
     "public.upload_status": {
       "name": "upload_status",
       "schema": "public",
-      "values": [
-        "uploading",
-        "completed",
-        "failed"
-      ]
+      "values": ["uploading", "completed", "failed"]
     },
     "public.variant_kind": {
       "name": "variant_kind",
       "schema": "public",
-      "values": [
-        "thumb",
-        "preview",
-        "poster",
-        "hls_360p",
-        "hls_720p",
-        "hls_1080p",
-        "hls_master"
-      ]
+      "values": ["thumb", "preview", "poster", "hls_360p", "hls_720p", "hls_1080p", "hls_master"]
     }
   },
   "schemas": {},

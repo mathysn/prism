@@ -1,3 +1,4 @@
+import { type Folder, folders, media, mediaVariants } from "@prism/db";
 import {
   type ApiErrorBody,
   type FolderDetail,
@@ -8,7 +9,6 @@ import {
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createFolder, ensureRootFolder } from "../db/folders";
-import { type Folder, folders, media, mediaVariants } from "../db/schema";
 import { createTestApp } from "../testing/test-app";
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -45,6 +45,7 @@ async function addMedia(folder: Folder, count: number) {
       filename: `IMG_${i}.jpg`,
       sizeBytes: 1024,
       mime: "image/jpeg",
+      originalKey: "test/original.jpg",
       sha256: "b".repeat(64),
     });
   }
@@ -366,8 +367,8 @@ describe("PATCH /folders/:id", () => {
         },
         {
           mediaId: item.id,
-          kind: "preview" as const,
-          s3Key: `derived/${item.id}/preview/2048.webp`,
+          kind: "preview_webp" as const,
+          s3Key: `derived/${item.id}/preview_webp`,
           mime: "image/webp",
         },
       ]),

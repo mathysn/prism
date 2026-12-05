@@ -1,7 +1,7 @@
+import { type Folder, type Media, media } from "@prism/db";
 import { apiErrorSchema } from "@prism/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ensureRootFolder } from "../db/folders";
-import { type Folder, type Media, media } from "../db/schema";
 import { createTestApp } from "../testing/test-app";
 import { requireOwnedFolder, requireOwnedMedia } from "./owned";
 
@@ -28,6 +28,7 @@ async function insertMedia(t: TestApp, ownerId: string, folderId: string): Promi
       filename: "IMG_0001.jpg",
       sizeBytes: 1024,
       mime: "image/jpeg",
+      originalKey: "test/original.jpg",
       sha256: "a".repeat(64),
     })
     .returning();

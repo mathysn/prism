@@ -1,6 +1,6 @@
+import type { Db } from "@prism/db";
 import { ABANDONED_UPLOAD_AFTER_MS } from "@prism/shared";
 import { type DataStore, ERRORS } from "@tus/utils";
-import type { Db } from "../db/client";
 import { deleteUploadSessions, listStaleUploadSessions } from "../db/upload-sessions";
 
 /** Sessions handled per query, so that a big backlog never loads at once. */

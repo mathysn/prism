@@ -9,10 +9,19 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "catalog:",
+    "@prism/db": "workspace:*",
     "@prism/shared": "workspace:*",
+    "blurhash": "^2.0.5",
+    "bullmq": "catalog:",
+    "drizzle-orm": "catalog:",
+    "exifr": "^7.1.3",
+    "heic-decode": "^2.1.0",
+    "sharp": "^0.35.6",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "catalog:",
     "@types/node": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",

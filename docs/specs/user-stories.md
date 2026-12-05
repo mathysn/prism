@@ -27,7 +27,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-10 | Uploader des fichiers | V1 | F3 | US-07 | Fait |
 | US-11 | Uploader un dossier entier | V1 | F3 | US-08, US-10 | Fait |
 | US-12 | Reprendre un upload interrompu | V1 | F3 | US-10 | Fait |
-| US-13 | Traiter les photos | V1 | F7 | US-10 | À faire |
+| US-13 | Traiter les photos | V1 | F7 | US-10 | Fait |
 | US-14 | Traiter les vidéos | V1 | F6, F7 | US-13 | À faire |
 | US-15 | Suivre les traitements en direct | V1 | F7 | US-13 | À faire |
 | US-16 | Parcourir la grille de miniatures | V1 | F4 | US-13 | À faire |
@@ -317,17 +317,29 @@ Notes de réalisation :
 ## V1 : traitements
 
 ### US-13 — Traiter les photos
-- **Statut** : À faire · **Réf.** : F7 · **Dépend de** : US-10
+- **Statut** : Fait · **Réf.** : F7 · **Dépend de** : US-10
 
 **En tant que** propriétaire, **je veux** que mes photos soient préparées automatiquement **afin que** la galerie soit rapide à parcourir.
 
 Critères d'acceptation :
-- [ ] Worker BullMQ : lecture EXIF (date de prise de vue, GPS, appareil, orientation), stockées dans `media`.
-- [ ] Dérivés sharp avec orientation corrigée : miniature 400 px WebP, aperçu 2048 px AVIF + WebP, enregistrés dans `media_variants` sous `derived/{media_id}/{kind}`.
-- [ ] Blurhash calculé et stocké ; HEIC converti (vérifier le support libheif de sharp et documenter).
-- [ ] `taken_at` = EXIF, sinon date de modification envoyée par le client, sinon date d'upload.
-- [ ] Jobs idempotents, 3 tentatives avec backoff exponentiel, statut `erreur` + message en cas d'échec définitif.
-- [ ] Tests sur un jeu de fixtures (JPEG avec rotation, HEIC, PNG sans EXIF).
+- [x] Worker BullMQ : lecture EXIF (date de prise de vue, GPS, appareil, orientation), stockées dans `media`.
+- [x] Dérivés sharp avec orientation corrigée : miniature 400 px WebP, aperçu 2048 px AVIF + WebP, enregistrés dans `media_variants` sous `derived/{media_id}/{kind}`.
+- [x] Blurhash calculé et stocké ; HEIC converti (vérifier le support libheif de sharp et documenter).
+- [x] `taken_at` = EXIF, sinon date de modification envoyée par le client, sinon date d'upload.
+- [x] Jobs idempotents, 3 tentatives avec backoff exponentiel, statut `erreur` + message en cas d'échec définitif.
+- [x] Tests sur un jeu de fixtures (JPEG avec rotation, HEIC, PNG sans EXIF).
+
+Notes de réalisation :
+- Le worker lit la base : le schéma Drizzle, le client et les migrations passent de `apps/api` au paquet `packages/db` (`@prism/db`, prévu en US-03) ; les requêtes métier restent dans chaque app. Alternative : importer le schéma depuis l'API, plus court mais qui lierait le worker à toute l'API.
+- Nouvelle colonne `media.original_key` (clé de l'original, = id tus), posée par l'API : le nom de la clé est celui envoyé, alors que `filename` peut avoir reçu un suffixe « (1) ». Les médias déjà importés sont repris par une migration de données (`drizzle-kit generate --custom`) depuis leur session d'envoi, sinon depuis le nom du fichier ; trois migrations en tout (colonne, données, NOT NULL).
+- Point ouvert de US-03 tranché : deux variantes `preview_avif` et `preview_webp` (la valeur `preview` de l'enum disparaît), la clé primaire `(media_id, kind)` reste. Clés S3 : `{media_id}/{kind}` dans le bucket `derived` (`thumb`, `preview_avif`, `preview_webp`).
+- Tailles : miniature WebP à 400 px sur le côté court (les tuiles sont carrées), plafonnée à 1200 px sur le côté long pour un panorama ; aperçus à 2048 px sur le côté long ; jamais agrandis. Les dérivés ne gardent aucune métadonnée (ni EXIF ni GPS, utile pour les partages) et sont convertis en sRGB. Blurhash 4×3 (3×4 en portrait), calculé sur l'image redressée.
+- EXIF : lu par exifr sur le bloc EXIF que sharp extrait, le même pour JPEG, PNG, WebP et HEIC (exifr seul échouait sur nos HEIC). `media.exif` garde une sélection (appareil, objectif, ouverture, vitesse, ISO, focale, flash, date, orientation) ; GPS ignoré en 0,0. Date : `DateTimeOriginal`, sinon `CreateDate`, avec les fractions de seconde ; avec son décalage (`OffsetTimeOriginal`) elle est exacte, sans, elle est lue dans le fuseau `PHOTO_TIMEZONE` (Europe/Paris par défaut, nouvelle variable). Date absente, impossible ou dans le futur : `taken_at` garde ce que l'upload a posé (date de modification envoyée par le client, sinon date d'upload).
+- HEIC : les binaires précompilés de sharp 0.35 lisent le HEIF en AV1 (AVIF) mais pas en HEVC (libde265 absent, pour des raisons de brevets) : « Support for this compression format has not been built in: HEVC ». Le worker décode donc le HEIC avec heic-decode (libheif 1.23 compilé en WebAssembly, LGPL-3.0), qui applique lui-même la rotation HEIF ; ~0,5 s pour 1 Mpx, calcul synchrone (bloque l'événement le temps du décodage). Si sharp tourne un jour sur une libvips système compilée avec libde265, elle est utilisée d'office (`SHARP_DECODES_HEIC`). Alternative : image Docker du worker avec libvips + libde265.
+- Échecs : 3 tentatives (5 s puis 10 s), le média reste `processing` entre deux ; au dernier essai, `error` avec un message en français (« Cette photo n'a pas pu être lue… », « Le fichier d'origine est introuvable… », « Le traitement de cette photo a échoué après plusieurs essais. »). Un fichier illisible (pas une image, JPEG tronqué) passe en erreur dès le premier essai (`UnrecoverableError`) : réessayer relirait les mêmes octets. L'original n'est jamais modifié.
+- Reprise : au démarrage puis toutes les 5 minutes, le worker remet en file les photos `pending` ou `processing` de plus d'une minute (Redis absent à la fin d'un envoi, job perdu) ; l'id de job étant l'id du média, une photo déjà en file n'est pas ajoutée deux fois. Les vidéos restent `pending` jusqu'à US-14.
+- Pas fait ici : l'affichage des miniatures et du blurhash dans la grille (US-16), les statuts en direct et le bouton « Relancer » (US-15 : un job échoué reste 7 jours dans Redis avec le même id, il faudra le retirer avant de relancer), `GET /media/:id` (US-17/18).
+- Tests : fixtures générées par `apps/worker/fixtures/make-fixtures.py` (JPEG 3000×2000 en orientation 6 avec GPS et décalage horaire, HEIC 1200×900 sans décalage, PNG sans EXIF). 36 tests du worker : tailles, fuseaux, dates EXIF, lecture EXIF (JPEG, HEIC, bloc abîmé), redressement vérifié au pixel, variantes sans métadonnées, blurhash, fichier illisible ou tronqué, job complet sur PGlite (lignes, clés, sha256, date gardée sans EXIF), idempotence, vidéo laissée, média supprimé, 3 tentatives puis erreur, relance après erreur, reprise des photos en attente ; test de la migration de reprise des clés. Vérifié aussi sur une vraie pile (Postgres 16, Redis, S3 simulé par moto) : 5 photos envoyées par tus (dont une Redis coupé, reprise par le balayage), toutes `ready` avec leurs 3 variantes, une photo 24 Mpx traitée, JPEG tronqué en erreur au premier essai, original supprimé en erreur après 3 essais (5 s, 10 s).
 
 ### US-14 — Traiter les vidéos
 - **Statut** : À faire · **Réf.** : F6, F7 · **Dépend de** : US-13

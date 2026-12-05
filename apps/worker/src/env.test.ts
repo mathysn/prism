@@ -21,6 +21,14 @@ describe("loadWorkerEnv", () => {
     expect(() => loadWorkerEnv(withoutRedis)).toThrow("REDIS_URL: missing");
   });
 
+  it("reads EXIF dates in Paris time unless told otherwise", () => {
+    expect(loadWorkerEnv(valid).PHOTO_TIMEZONE).toBe("Europe/Paris");
+    expect(loadWorkerEnv({ ...valid, PHOTO_TIMEZONE: "America/Montreal" }).PHOTO_TIMEZONE).toBe(
+      "America/Montreal",
+    );
+    expect(() => loadWorkerEnv({ ...valid, PHOTO_TIMEZONE: "Paris" })).toThrow(/PHOTO_TIMEZONE/);
+  });
+
   it("rejects a concurrency of zero", () => {
     expect(() => loadWorkerEnv({ ...valid, WORKER_CONCURRENCY: "0" })).toThrow(
       /WORKER_CONCURRENCY/,

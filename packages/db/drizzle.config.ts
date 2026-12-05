@@ -1,10 +1,10 @@
 import { defineConfig } from "drizzle-kit";
 
 // `generate` only reads the schema; `migrate` and `seed` run through
-// src/db/migrate.ts and src/db/seed.ts, which validate DATABASE_URL.
+// src/migrate.ts (this package) and apps/api/src/db/seed.ts, which validate DATABASE_URL.
 export default defineConfig({
   dialect: "postgresql",
-  schema: "./src/db/schema.ts",
+  schema: "./src/schema.ts",
   out: "./drizzle",
   strict: true,
   verbose: true,

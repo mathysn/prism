@@ -1,7 +1,6 @@
+import { type Db, type UploadSession, uploadSessions } from "@prism/db";
 import type { UploadStatus } from "@prism/shared";
 import { and, eq, inArray, lt } from "drizzle-orm";
-import type { Db } from "./client";
-import { type UploadSession, uploadSessions } from "./schema";
 
 /**
  * Records a tus upload of `ownerId` into `folderId`, before its first byte;

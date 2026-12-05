@@ -1,3 +1,4 @@
+import type { Db } from "@prism/db";
 import {
   MAX_UPLOAD_BYTES,
   UPLOADS_PATH,
@@ -10,7 +11,6 @@ import {
 } from "@prism/shared";
 import { EVENTS, Server } from "@tus/server";
 import type { DataStore, Upload } from "@tus/utils";
-import type { Db } from "../db/client";
 import { ensureFolderPath } from "../db/folders";
 import { createUploadedMedia } from "../db/media";
 import {
@@ -140,13 +140,14 @@ export function createUploadServer({ db, datastore, enqueueMediaJob }: UploadSer
       filename,
       sizeBytes: upload.size,
       mime,
+      originalKey: upload.id,
       takenAt: provisionalTakenAt(lastModified),
     });
     await setUploadSessionStatus(db, upload.id, "completed");
     try {
       await enqueueMediaJob({ mediaId: created.id });
     } catch (error) {
-      // The media stays `pending`; the worker picks up pending media without a job (US-13).
+      // The media stays `pending`; the worker queues pending media again (`requeuePendingPhotos`).
       console.error(`[api] media ${created.id} not queued:`, error);
     }
   }

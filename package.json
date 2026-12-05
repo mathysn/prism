@@ -9,8 +9,8 @@
   },
   "scripts": {
     "dev": "pnpm --parallel -r run dev",
-    "db:generate": "pnpm --filter @prism/api db:generate",
-    "db:migrate": "pnpm --filter @prism/api db:migrate",
+    "db:generate": "pnpm --filter @prism/db db:generate",
+    "db:migrate": "pnpm --filter @prism/db db:migrate",
     "db:seed": "pnpm --filter @prism/api db:seed",
     "user:create": "pnpm --filter @prism/api user:create",
     "lint": "eslint . --max-warnings 0",

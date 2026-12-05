@@ -1,5 +1,4 @@
-import { createDb } from "./client";
-import { loadDbScriptEnv } from "./db-env";
+import { createDb, loadDbScriptEnv } from "@prism/db";
 import { DEMO_USER, seedDemo } from "./seed-data";
 
 const env = loadDbScriptEnv("db:seed");

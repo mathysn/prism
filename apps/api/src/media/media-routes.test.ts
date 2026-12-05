@@ -1,8 +1,8 @@
+import { type Folder, media } from "@prism/db";
 import { mediaPageSchema } from "@prism/shared";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ensureRootFolder } from "../db/folders";
 import { encodeMediaCursor } from "../db/media";
-import { type Folder, media } from "../db/schema";
 import { createTestApp } from "../testing/test-app";
 
 type TestApp = Awaited<ReturnType<typeof createTestApp>>;
@@ -32,6 +32,7 @@ async function addMedia(folder: Folder, count: number) {
         filename: `IMG_${i}.jpg`,
         sizeBytes: 1024,
         mime: "image/jpeg",
+        originalKey: "test/original.jpg",
         takenAt: new Date(Date.UTC(2025, 0, 1 + i)),
       })),
     )
@@ -84,6 +85,7 @@ describe("GET /folders/:id/media", () => {
           filename,
           sizeBytes: 1,
           mime: "image/jpeg",
+          originalKey: "test/original.jpg",
           takenAt: new Date(Date.UTC(2025, 0, 1)),
         })),
       )

@@ -153,6 +153,9 @@ export const media = pgTable(
     filename: text("filename").notNull(),
     sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
     mime: text("mime").notNull(),
+    // Key of the original in the originals bucket, `{ownerId}/{mediaId}/{name}`:
+    // the name is the uploaded one, before any « (1) » suffix of `filename`.
+    originalKey: text("original_key").notNull(),
     // Computed by the worker from the stored original (US-13): null until then.
     sha256: text("sha256"),
     width: integer("width"),
