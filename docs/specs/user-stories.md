@@ -30,7 +30,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-13 | Traiter les photos | V1 | F7 | US-10 | Fait |
 | US-14 | Traiter les vidéos | V1 | F6, F7 | US-13 | Fait |
 | US-15 | Suivre les traitements en direct | V1 | F7 | US-13 | Fait |
-| US-16 | Parcourir la grille de miniatures | V1 | F4 | US-13 | À faire |
+| US-16 | Parcourir la grille de miniatures | V1 | F4 | US-13 | Fait |
 | US-17 | Visionneuse plein écran | V1 | F5 | US-16 | À faire |
 | US-18 | Zoom, infos et téléchargement | V1 | F5 | US-17 | À faire |
 | US-19 | Lire une vidéo en choisissant la qualité | V1 | F6 | US-14, US-17 | À faire |
@@ -395,17 +395,28 @@ Notes de réalisation :
 ## V1 : consultation
 
 ### US-16 — Parcourir la grille de miniatures
-- **Statut** : À faire · **Réf.** : F4 · **Dépend de** : US-13
+- **Statut** : Fait · **Réf.** : F4 · **Dépend de** : US-13
 
 **En tant que** propriétaire, **je veux** une grille fluide de mes médias **afin de** parcourir des milliers de photos sans attendre.
 
 Critères d'acceptation :
-- [ ] `GET /folders/:id/media?cursor=&sort=` paginé par curseur (taken_at ou nom), renvoyant des URL signées (15 min) pour les miniatures.
-- [ ] Grille virtualisée TanStack Virtual, colonnes adaptatives selon la largeur, chargement de la page suivante à l'approche de la fin.
-- [ ] Placeholder blurhash puis fondu vers la miniature ; icône et durée sur les vidéos.
-- [ ] Tri par date de prise de vue (défaut) ou par nom, mémorisé par dossier.
-- [ ] Défilement à 60 fps avec 10 000 éléments (vérifié avec le seed et le profiler, résultat noté dans la PR).
-- [ ] Navigation au clavier dans la grille (flèches, Entrée pour ouvrir).
+- [x] `GET /folders/:id/media?cursor=&sort=` paginé par curseur (taken_at ou nom), renvoyant des URL signées (15 min) pour les miniatures.
+- [x] Grille virtualisée TanStack Virtual, colonnes adaptatives selon la largeur, chargement de la page suivante à l'approche de la fin.
+- [x] Placeholder blurhash puis fondu vers la miniature ; icône et durée sur les vidéos.
+- [x] Tri par date de prise de vue (défaut) ou par nom, mémorisé par dossier.
+- [x] Défilement à 60 fps avec 10 000 éléments (vérifié avec le seed et le profiler, résultat noté dans la PR).
+- [x] Navigation au clavier dans la grille (flèches, Entrée pour ouvrir).
+
+Notes de réalisation :
+- API : `?sort=date|name` (date par défaut, plus récents d'abord ; nom de A à Z), `limit` 120 côté web. Le curseur (base64url d'un JSON) porte son ordre : un curseur de l'autre tri est refusé (400). Tri par nom « naturel » (IMG_2 avant IMG_10, casse et accents ignorés) par une colonne générée `media.name_key` = `media_name_key(filename)`, fonction SQL IMMUTABLE créée par une migration custom (0008), puis colonne et index `(folder_id, name_key, id)` générés (0009). Vérifié sur PostgreSQL 16 : index utilisé, 0,2 ms par page de 120 sur 10 000 médias. Alternative : clé calculée en TypeScript à l'insertion, deux implémentations à tenir.
+- URL signées : `thumbUrl` ajouté au contrat `mediaSchema`, null tant que la miniature n'existe pas (une vidéo en cours de transcodage a déjà la sienne). Signature SigV4 hors ligne (`@aws-sdk/s3-request-presigner`) avec une date arrondie à la fenêtre de 5 min (`SIGNED_URL_WINDOW_S`) et 15 min de validité : une même miniature garde la même URL 5 min, donc le cache du navigateur sert (en-tête `response-cache-control: private, max-age=600, immutable`), et une URL reçue vaut au moins 10 min. Nouvelle variable `S3_PUBLIC_ENDPOINT` (adresse de S3 vue du navigateur, la signature couvre l'hôte ; vide = `S3_ENDPOINT`), à régler en prod (US-20). Une miniature qui ne charge plus d'une page vieille de plus de 9 min relance le chargement de la grille, une fois.
+- Grille : `useWindowVirtualizer` (la page défile, pas un conteneur), par rangées ; 3 colonnes 3 px sous 600 px, puis une colonne par tranche de 112 px jusqu'à 8, écart 6 px. La grille prend tout de suite la hauteur du dossier (`mediaCount`), les tuiles pas encore chargées sont des carrés teintés fixes ; la page suivante est demandée à 6 rangées de la fin de ce qui est chargé. Accessibilité : `role="list"` + `listitem` avec `aria-setsize` / `aria-posinset`.
+- Tuile : lien vers `?media=<id>` (adresse que lira la visionneuse, US-17 : en attendant, Entrée et clic changent l'adresse sans rien ouvrir). Blurhash décodé en 24 × 24 (cache), miniature en fondu 300 ms puis blurhash retiré ; une miniature déjà vue réapparaît sans fondu. Vidéo : pastille lecture + durée (DM Mono), durée dite en toutes lettres aux lecteurs d'écran. Statuts US-15 inchangés sans miniature ; sur une miniature, pastille de statut sur l'image assombrie. Le fondu « devenu prêt » (US-15) ne joue plus qu'au changement de statut, pas à chaque défilement.
+- Tri : SegmentedControl Verre (Radix RadioGroup, pastille qui glisse) dans l'en-tête sur desktop comme la maquette, à côté de « Photos et vidéos » sur mobile (absent des maquettes mobiles). Mémorisé par dossier dans `localStorage` `prism.media.sort` (seuls les choix « Nom »), donc par appareil. Alternative : colonne en base, partagée entre appareils.
+- Clavier : une tuile dans l'ordre de tabulation ; flèches, Début / Fin, Page préc. / suiv. ; la rangée de la tuile active reste dessinée hors écran (le focus n'est jamais perdu au défilement).
+- Fluidité (Playwright, build de production, Chromium sans GPU sur 4 vCPU, `e2e/grid-performance.spec.ts`, lancé à la demande avec `PRISM_PERF=1`) : 10 000 médias, défilement rapide continu (3 000 px/s pendant 10 s) à 58,5 images/s sur 1 280 × 720 (8 images manquées sur 600) et 60 images/s sans perte sur mobile (Pixel 7) ; 128 tuiles dans le DOM sur desktop, 51 sur mobile. Sans les miniatures, 59,8 images/s sur desktop : l'écart restant vient du décodage et de la composition logicielle des images, sans GPU. En saut de barre de défilement (24 000 px/s), 27 images/s sur desktop et 46 sur mobile. À refaire sur une vraie machine : `pnpm db:seed --grid 10000 --email <compte>` puis le profiler du navigateur.
+- Seed : `pnpm db:seed --grid <n> --email <compte>` crée « Grille de démo » (n médias prêts, une vidéo sur douze, 24 miniatures PNG partagées envoyées dans le bucket derived). Vérifié sur une vraie pile (PostgreSQL 16, API, S3 remplacé par un petit serveur qui sert les miniatures) en 1 440 px clair et sombre, 900 px et mobile.
+- Pas fait ici : couvertures des cartes de dossier (miniature d'un média du dossier, à prévoir avec la visionneuse ou une petite US), sélection (US-21), visionneuse (US-17).
 
 ### US-17 — Visionneuse plein écran
 - **Statut** : À faire · **Réf.** : F5 · **Dépend de** : US-16

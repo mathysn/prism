@@ -22,6 +22,7 @@ import { folderRoutes } from "./folders/folder-routes";
 import { ApiError } from "./http/api-error";
 import type { AppEnv } from "./http/app-env";
 import { mediaRoutes } from "./media/media-routes";
+import type { MediaUrlSigner } from "./media/media-urls";
 import { processingRoutes } from "./media/processing-routes";
 import type { MediaJobs } from "./uploads/media-queue";
 import { type UploadServerDeps, createUploadServer } from "./uploads/upload-server";
@@ -38,6 +39,8 @@ export interface AppDeps {
   hub: EventHub;
   /** Queues of the media jobs, for « Relancer » and the progress of running jobs. */
   mediaJobs: MediaJobs;
+  /** Signed URLs of the media files, read by the browser straight from S3. */
+  mediaUrls: MediaUrlSigner;
   /** Heartbeat of the event streams (tests shorten it). */
   eventsHeartbeatMs?: number;
 }
@@ -54,6 +57,7 @@ export function createApp({
   uploads,
   hub,
   mediaJobs,
+  mediaUrls,
   eventsHeartbeatMs,
   signInLimiter = new SlidingWindowLimiter({
     max: SIGN_IN_MAX_ATTEMPTS,
@@ -126,7 +130,7 @@ export function createApp({
 
   app.get("/me", (c) => c.json({ user: c.var.user } satisfies MeResponse));
   app.route("/folders", folderRoutes);
-  app.route("/folders", mediaRoutes);
+  app.route("/folders", mediaRoutes({ urls: mediaUrls }));
   app.route(UPLOADS_PATH, uploadRoutes(createUploadServer({ db, ...uploads })));
   app.route("/media", processingRoutes({ hub, jobs: mediaJobs }));
   app.route(

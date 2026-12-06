@@ -165,7 +165,7 @@ test("drops files anywhere on the folder, with a veil naming it", async ({ page,
   test.skip(isMobile, "Dropping files from a computer is a desktop gesture");
   const api = await mockApi(page, { signedIn: true });
   await page.goto(`/f/${tree.kyoto.id}`);
-  await expect(mediaGrid(page, "Kyoto").getByRole("listitem")).toHaveCount(60);
+  await expect(mediaGrid(page, "Kyoto").getByRole("listitem").first()).toBeVisible();
 
   const data = await page.evaluateHandle(() => {
     const transfer = new DataTransfer();
@@ -187,16 +187,6 @@ test("drops files anywhere on the folder, with a veil naming it", async ({ page,
   // The new media comes first (newest), and the count follows.
   await expect(mediaGrid(page, "Kyoto").getByRole("listitem").first()).toContainText("Fushimi.jpg");
   await expect(page.getByRole("main").getByText("87 éléments")).toBeVisible();
-});
-
-test("lists a folder's media page by page", async ({ page }) => {
-  await mockApi(page, { signedIn: true });
-  await page.goto(`/f/${tree.kyoto.id}`);
-  const grid = mediaGrid(page, "Kyoto");
-  await expect(grid.getByRole("listitem")).toHaveCount(60);
-  await page.getByRole("button", { name: "Afficher plus" }).click();
-  await expect(grid.getByRole("listitem")).toHaveCount(86);
-  await expect(page.getByRole("button", { name: "Afficher plus" })).toBeHidden();
 });
 
 /** A folder card of the grid on screen, by its name. */

@@ -1,5 +1,5 @@
 import { mediaStatuses, mediaTypes, uploadStatuses, variantKinds } from "@prism/shared";
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
@@ -151,6 +151,11 @@ export const media = pgTable(
       .references(() => folders.id, { onDelete: "cascade" }),
     type: mediaType("type").notNull(),
     filename: text("filename").notNull(),
+    // Sort key of the name (US-16): lower case, no accents, digit runs padded
+    // so that « IMG_2 » comes before « IMG_10 ». Function from migration 0008.
+    nameKey: text("name_key")
+      .notNull()
+      .generatedAlwaysAs((): SQL => sql`media_name_key(${media.filename})`),
     sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
     mime: text("mime").notNull(),
     // Key of the original in the originals bucket, `{ownerId}/{mediaId}/{name}`:
@@ -174,6 +179,8 @@ export const media = pgTable(
   (t) => [
     // Grid of a folder, newest first, cursor on (taken_at, id).
     index("media_folder_id_taken_at_idx").on(t.folderId, t.takenAt, t.id),
+    // Grid of a folder sorted by name, cursor on (name_key, id).
+    index("media_folder_id_name_key_idx").on(t.folderId, t.nameKey, t.id),
     index("media_owner_id_idx").on(t.ownerId),
     // « Traitements » panel (US-15): the few media not ready yet, per owner.
     index("media_owner_id_unfinished_idx")

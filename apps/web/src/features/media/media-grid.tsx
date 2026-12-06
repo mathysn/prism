@@ -1,214 +1,280 @@
-import type { Media, MediaStatus } from "@prism/shared";
+import type { Media, MediaSort } from "@prism/shared";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { decode, isBlurhashValid } from "blurhash";
-import { CircleAlert, Film, Image, RefreshCw } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { type Range, defaultRangeExtractor, useWindowVirtualizer } from "@tanstack/react-virtual";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ErrorState } from "../../components/states/error-state";
-import { Button } from "../../components/ui/button";
-import { Skeleton } from "../../components/ui/skeleton";
-import { cn } from "../../lib/cn";
-import { useRetryMedia } from "../processing/processing-api";
-import { useMediaProgress } from "../processing/progress-store";
-import { formatPercent } from "../uploads/upload-format";
-import { folderMediaQueryOptions } from "./media-api";
+import { nextGridIndex } from "../folders/grid-navigation";
+import { gridLayout } from "./grid-layout";
+import { THUMB_URLS_FRESH_MS, folderMediaQueryOptions } from "./media-api";
+import { MediaTile } from "./media-tile";
 
-const gridClass =
-  "grid grid-cols-3 gap-1 sm:grid-cols-4 md:grid-cols-5 md:gap-1.5 lg:grid-cols-6 xl:grid-cols-8";
+/** Rows drawn above and below the screen, so a fast scroll does not show gaps. */
+const OVERSCAN_ROWS = 4;
+/** The next page is asked for when the screen gets this many rows from the last loaded one. */
+const PREFETCH_ROWS = 6;
 
-const badgeBase =
-  "inline-flex max-w-full items-center gap-1.5 rounded-xs px-[7px] py-1 text-[11px] leading-none font-semibold whitespace-nowrap";
-
-type PendingStatus = Exclude<MediaStatus, "ready">;
-
-/** Verre Badge of each processing status: always a word, never the color alone. */
-const statusBadges: Record<PendingStatus, { label: string; className: string }> = {
-  pending: {
-    label: "En attente",
-    className: "bg-warning-soft text-warning shadow-[inset_0_0_0_1px_var(--warning-line)]",
-  },
-  processing: {
-    label: "Traitement",
-    className: "bg-accent-soft text-accent-text shadow-[inset_0_0_0_1px_var(--accent-line)]",
-  },
-  error: {
-    label: "Échec",
-    className: "bg-danger-soft text-danger shadow-[inset_0_0_0_1px_var(--danger-line)]",
-  },
-};
-
-function StatusBadge({ media, status }: { media: Media; status: PendingStatus }) {
-  const progress = useMediaProgress(media.id);
-  const { label, className } = statusBadges[status];
-  return (
-    <span className={cn(badgeBase, className)} data-testid="media-status">
-      {status === "processing" ? (
-        <span
-          aria-hidden="true"
-          className="size-2.5 flex-none animate-spin rounded-full border-2 border-current border-r-transparent"
-        />
-      ) : status === "error" ? (
-        <CircleAlert aria-hidden="true" className="size-3 flex-none" />
-      ) : (
-        <span aria-hidden="true" className="size-1.5 flex-none rounded-full bg-current" />
-      )}
-      {label}
-      {status === "processing" && progress ? (
-        <span className="font-mono tabular-nums">{formatPercent(progress.percent / 100)}</span>
-      ) : null}
-    </span>
-  );
+/** Distance from the top of the document, ignoring transforms (the page's entrance). */
+function documentTop(element: HTMLElement): number {
+  let top = 0;
+  for (
+    let node: HTMLElement | null = element;
+    node;
+    node = node.offsetParent as HTMLElement | null
+  ) {
+    top += node.offsetTop;
+  }
+  return top;
 }
 
-/** The blurhash of a ready media, drawn small and stretched (until thumbnails, US-16). */
-function BlurhashFill({ hash, className }: { hash: string; className?: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    const context = canvas?.getContext("2d");
-    if (!canvas || !context || !isBlurhashValid(hash).result) return;
-    const pixels = decode(hash, BLURHASH_SIZE, BLURHASH_SIZE);
-    const image = context.createImageData(BLURHASH_SIZE, BLURHASH_SIZE);
-    image.data.set(pixels);
-    context.putImageData(image, 0, 0);
-  }, [hash]);
-  return (
-    <canvas
-      ref={ref}
-      aria-hidden="true"
-      width={BLURHASH_SIZE}
-      height={BLURHASH_SIZE}
-      className={cn("absolute inset-0 size-full", className)}
-    />
-  );
-}
-
-const BLURHASH_SIZE = 32;
-
-/** Retry button of a failed tile. */
-function RetryButton({ media }: { media: Media }) {
-  const retry = useRetryMedia();
-  return (
-    <Button
-      size="sm"
-      className="h-7 px-2 text-[11.5px]"
-      loading={retry.isPending}
-      aria-label={`Relancer ${media.filename}`}
-      onClick={() => {
-        retry.mutate({
-          id: media.id,
-          folderId: media.folderId,
-          error: media.error,
-          filename: media.filename,
-        });
-      }}
-    >
-      <RefreshCw aria-hidden="true" className="size-3" />
-      Relancer
-    </Button>
-  );
+/** Width and position in the page of the grid, followed as the window and the page change. */
+function useGridBox() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ width: 0, top: 0 });
+  const update = useCallback(() => {
+    const element = ref.current;
+    if (!element) return;
+    const next = { width: element.clientWidth, top: documentTop(element) };
+    setBox((previous) =>
+      previous.width === next.width && previous.top === next.top ? previous : next,
+    );
+  }, []);
+  useLayoutEffect(() => {
+    update();
+    const element = ref.current;
+    if (!element) return;
+    // The grid's width, and what is above it (sub-folders loading, breadcrumb).
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    const main = element.closest("main");
+    if (main) observer.observe(main);
+    return () => {
+      observer.disconnect();
+    };
+  }, [update]);
+  return { ref, ...box };
 }
 
 /**
- * Verre MediaTile until the thumbnails (US-16). Not ready: tinted square,
- * photo or video icon, file name and a status badge updated live (US-15),
- * with the progress of a running job and « Relancer » after a failure.
- * Ready: the media's blurhash, revealed in a fade.
+ * Keyboard focus in a virtualized grid: one tile in the tab order (the last
+ * one focused), arrow keys, Home / End and Page Up / Down move it, scrolling
+ * the grid as needed. The tile with the focus stays drawn when it leaves the
+ * screen, so the focus is never lost to a scroll.
  */
-function MediaTile({ media }: { media: Media }) {
-  const Icon = media.type === "video" ? Film : Image;
-  const { status } = media;
-  return (
-    <li
-      data-status={status}
-      title={status === "error" ? (media.error ?? undefined) : undefined}
-      className="relative isolate aspect-square overflow-hidden rounded-lg bg-tint-2"
-    >
-      {status === "ready" ? (
-        <div className="absolute inset-0 animate-[fade-in_300ms_var(--ease-verre)]">
-          {media.blurhash ? <BlurhashFill key={media.blurhash} hash={media.blurhash} /> : null}
-          <span className="absolute inset-x-0 bottom-0 flex items-center gap-1 bg-linear-to-t from-glass-dark to-transparent px-2 pt-5 pb-1.5 text-[11px] leading-[14px] font-medium text-on-glass-dark">
-            <Icon aria-hidden="true" className="size-3 flex-none" />
-            <span className="truncate">{media.filename}</span>
-          </span>
-          <span className="sr-only">Prêt</span>
-        </div>
-      ) : (
-        <div className="flex size-full flex-col items-center justify-center gap-1.5 p-2 text-center">
-          {status === "error" ? null : (
-            <Icon aria-hidden="true" className="size-6 flex-none text-muted" />
-          )}
-          <span className="line-clamp-2 max-w-full text-[11.5px] leading-[14px] font-medium break-all">
-            {media.filename}
-          </span>
-          <StatusBadge media={media} status={status} />
-          {status === "error" ? (
-            <>
-              <span className="sr-only">{media.error}</span>
-              <RetryButton media={media} />
-            </>
-          ) : null}
-        </div>
-      )}
-    </li>
+function useVirtualFocus({
+  count,
+  columns,
+  pageRows,
+  scrollToRow,
+}: {
+  count: number;
+  columns: number;
+  pageRows: number;
+  scrollToRow: (row: number) => void;
+}) {
+  const [active, setActive] = useState(0);
+  const current = Math.min(active, Math.max(count - 1, 0));
+  const focusNext = useRef<number | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Once the tile asked for is drawn, it takes the focus.
+  useEffect(() => {
+    const index = focusNext.current;
+    if (index === null) return;
+    const tile = listRef.current?.querySelector<HTMLElement>(
+      `[data-index="${index}"] [data-grid-item]`,
+    );
+    if (!tile) return;
+    focusNext.current = null;
+    tile.focus({ preventScroll: true });
+  });
+
+  const onKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLElement>) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || count === 0) return;
+      const pageStep = columns * Math.max(1, pageRows - 1);
+      const next =
+        event.key === "PageDown"
+          ? Math.min(current + pageStep, count - 1)
+          : event.key === "PageUp"
+            ? Math.max(current - pageStep, 0)
+            : nextGridIndex(event.key, current, count, columns);
+      if (next === null) return;
+      event.preventDefault();
+      if (next === current) return;
+      setActive(next);
+      focusNext.current = next;
+      scrollToRow(Math.floor(next / columns));
+    },
+    [columns, count, current, pageRows, scrollToRow],
   );
+
+  const onFocusIndex = useCallback((index: number) => {
+    setActive(index);
+  }, []);
+
+  return { listRef, current, onKeyDown, onFocusIndex };
 }
 
 /**
- * The folder's media, newest first, with their status, kept live by the
- * server events (US-15). A plain grid with a
- * "Afficher plus" button until the virtualized grid of thumbnails (US-16).
+ * The folder's media in the order chosen, in a virtualized grid (TanStack
+ * Virtual, the page scrolls): only the rows near the screen are drawn, 3 to 8
+ * columns depending on the width. The grid takes the height of every media
+ * of the folder at once; the pages load as the screen gets near them, the
+ * tiles not loaded yet showing as placeholders. Statuses stay live (US-15).
  */
 export function MediaGrid({
   folderId,
+  sort,
   count,
   label,
 }: {
   folderId: string;
-  /** Number of media announced by the folder, for the placeholders. */
+  sort: MediaSort;
+  /** Number of media announced by the folder: the grid's height before they load. */
   count: number;
   label: string;
 }) {
-  const query = useInfiniteQuery(folderMediaQueryOptions(folderId));
+  const query = useInfiniteQuery(folderMediaQueryOptions(folderId, sort));
+  const { data, hasNextPage, isFetchingNextPage, fetchNextPage, refetch, isFetching } = query;
+  const items = useMemo<Media[]>(() => data?.pages.flatMap((page) => page.items) ?? [], [data]);
+  const loaded = items.length;
+  const more = query.isPending || hasNextPage;
+  const total = more ? Math.max(loaded, count) : loaded;
 
-  if (query.isPending) {
-    return (
-      <ul aria-label={label} aria-busy="true" className={gridClass}>
-        {Array.from({ length: Math.min(Math.max(count, 1), 16) }, (_, i) => (
-          <li key={i}>
-            <Skeleton className="aspect-square rounded-lg" />
-          </li>
-        ))}
-      </ul>
-    );
-  }
-  if (query.isError) {
+  const box = useGridBox();
+  const layout = gridLayout(box.width);
+  const { columns, gap, tile } = layout;
+  const rows = Math.ceil(total / columns);
+  const pageRows = Math.max(1, Math.floor(window.innerHeight / layout.rowHeight));
+
+  const activeRow = useRef(0);
+  const virtualizer = useWindowVirtualizer({
+    count: rows,
+    estimateSize: () => tile,
+    gap,
+    overscan: OVERSCAN_ROWS,
+    scrollMargin: box.top,
+    // Rows follow the scroll in React's own rhythm, not in a sync render per scroll event.
+    useFlushSync: false,
+    // The row of the focused tile stays drawn, wherever the page is scrolled.
+    rangeExtractor: useCallback((range: Range) => {
+      const indexes = defaultRangeExtractor(range);
+      const row = activeRow.current;
+      if (row < range.count && !indexes.includes(row)) {
+        indexes.push(row);
+        indexes.sort((a, b) => a - b);
+      }
+      return indexes;
+    }, []),
+  });
+
+  // A new width changes the size of every row.
+  useLayoutEffect(() => {
+    virtualizer.measure();
+  }, [virtualizer, tile, gap, columns]);
+
+  const scrollToRow = useCallback(
+    (row: number) => {
+      virtualizer.scrollToIndex(row, { align: "auto" });
+    },
+    [virtualizer],
+  );
+  const focus = useVirtualFocus({ count: loaded, columns, pageRows, scrollToRow });
+  activeRow.current = Math.floor(focus.current / columns);
+
+  const virtualRows = virtualizer.getVirtualItems();
+  const lastRow = virtualRows.at(-1)?.index ?? 0;
+
+  // Near the end of what is loaded: the next page.
+  useEffect(() => {
+    if (!hasNextPage || isFetchingNextPage) return;
+    if ((lastRow + 1 + PREFETCH_ROWS) * columns >= loaded) void fetchNextPage();
+  }, [columns, fetchNextPage, hasNextPage, isFetchingNextPage, lastRow, loaded]);
+
+  // A thumbnail that does not load from a page fetched a while ago: its signed
+  // URL expired, reload the pages (all of them, from the first).
+  const oldestPage = data ? Math.min(...data.pages.map((page) => page.fetchedAt)) : Date.now();
+  // A burst of failing tiles reloads once: no new reload while one runs.
+  const onThumbError = useCallback(() => {
+    if (isFetching || Date.now() - oldestPage <= THUMB_URLS_FRESH_MS) return;
+    void refetch({ cancelRefetch: false });
+  }, [oldestPage, isFetching, refetch]);
+
+  if (query.isError && data === undefined) {
     return (
       <ErrorState
         title="Impossible d'afficher les photos"
         error={query.error}
         retrying={query.isRefetching}
-        onRetry={() => void query.refetch()}
+        onRetry={() => void refetch()}
       />
     );
   }
 
-  const items = query.data.pages.flatMap((page) => page.items);
   return (
-    <div className="flex flex-col items-center gap-4">
-      <ul aria-label={label} className={cn(gridClass, "w-full")}>
-        {items.map((media) => (
-          <MediaTile key={media.id} media={media} />
-        ))}
-      </ul>
-      {query.hasNextPage ? (
-        <Button
-          loading={query.isFetchingNextPage}
-          loadingLabel="Chargement…"
-          onClick={() => void query.fetchNextPage()}
-        >
-          Afficher plus
-        </Button>
-      ) : null}
+    <div ref={box.ref} className="w-full">
+      <div
+        ref={focus.listRef}
+        role="list"
+        aria-label={label}
+        aria-busy={query.isPending || isFetchingNextPage}
+        onKeyDown={focus.onKeyDown}
+        className="relative w-full"
+        style={{ height: box.width > 0 ? virtualizer.getTotalSize() : undefined }}
+      >
+        {box.width > 0
+          ? virtualRows.map((row) => {
+              const first = row.index * columns;
+              const last = Math.min(first + columns, total);
+              return (
+                <div
+                  key={row.key}
+                  role="none"
+                  // Its size is known: what happens in a row stays in it (layout, paint).
+                  className="absolute inset-x-0 top-0 grid [contain:strict]"
+                  style={{
+                    height: tile,
+                    gap,
+                    gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
+                    transform: `translateY(${row.start - virtualizer.options.scrollMargin}px)`,
+                  }}
+                >
+                  {Array.from({ length: last - first }, (_, offset) => {
+                    const index = first + offset;
+                    const media = items[index];
+                    return media ? (
+                      <MediaTile
+                        key={media.id}
+                        media={media}
+                        index={index}
+                        setSize={total}
+                        tabIndex={index === focus.current ? 0 : -1}
+                        onFocusIndex={focus.onFocusIndex}
+                        onThumbError={onThumbError}
+                      />
+                    ) : (
+                      // Not loaded yet: a still placeholder, cheaper than a shimmer by the hundred.
+                      <div
+                        key={`placeholder-${index}`}
+                        aria-hidden="true"
+                        data-placeholder=""
+                        className="rounded-lg bg-tint-1 max-sm:rounded-md"
+                      />
+                    );
+                  })}
+                </div>
+              );
+            })
+          : null}
+      </div>
     </div>
   );
 }

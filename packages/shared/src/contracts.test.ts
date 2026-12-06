@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import { serverEventSchema } from "./events";
-import { mediaDetailSchema, mediaSchema } from "./media";
+import { folderMediaQuerySchema, mediaDetailSchema, mediaSchema } from "./media";
 import {
   cursorPageSchema,
   cursorQuerySchema,
@@ -25,6 +25,7 @@ const media = {
   durationS: null,
   takenAt: at,
   blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+  thumbUrl: "http://localhost:9000/derived/x/thumb?X-Amz-Signature=abc",
   status: "ready",
   error: null,
   createdAt: at,
@@ -41,6 +42,20 @@ describe("mediaSchema", () => {
 
   it("rejects a date without timezone", () => {
     expect(mediaSchema.safeParse({ ...media, takenAt: "2026-07-14 18:32" }).success).toBe(false);
+  });
+});
+
+describe("folderMediaQuerySchema", () => {
+  it("sorts by date by default", () => {
+    expect(folderMediaQuerySchema.parse({})).toEqual({ sort: "date", limit: PAGE_SIZE_DEFAULT });
+  });
+
+  it("accepts the name order and rejects any other", () => {
+    expect(folderMediaQuerySchema.parse({ sort: "name", limit: "120" })).toMatchObject({
+      sort: "name",
+      limit: 120,
+    });
+    expect(folderMediaQuerySchema.safeParse({ sort: "size" }).success).toBe(false);
   });
 });
 

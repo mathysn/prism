@@ -20,6 +20,11 @@ export function folderCrumbs(breadcrumb: readonly BreadcrumbItem[]): Crumb[] {
 
 const numberFormat = new Intl.NumberFormat("fr-FR");
 
+/** A count as the page writes it: « 10 000 ». */
+export function formatCount(count: number): string {
+  return numberFormat.format(count);
+}
+
 function plural(count: number, one: string, many: string): string {
   return `${numberFormat.format(count)} ${count > 1 ? many : one}`;
 }

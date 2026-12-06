@@ -1,6 +1,6 @@
 import { type FolderDetail, type FolderSummary, ROOT_FOLDER_ALIAS } from "@prism/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FolderPlus, FolderX } from "lucide-react";
+import { CalendarDays, ArrowDownAZ, FolderPlus, FolderX } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { EmptyState } from "../../components/states/empty-state";
@@ -11,7 +11,9 @@ import { Kbd } from "../../components/ui/kbd";
 import { ApiRequestError } from "../../lib/api-client";
 import { useHotkey } from "../../lib/use-hotkey";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/use-media-query";
+import { SegmentedControl } from "../../components/ui/segmented-control";
 import { MediaGrid } from "../media/media-grid";
+import { useMediaSort } from "../media/media-sort";
 import { useUpload, useUploadTarget } from "../uploads/upload-context";
 import { usePageMeta } from "../../shell/page-meta";
 import { TopBarActions } from "../../shell/top-bar-slot";
@@ -20,7 +22,13 @@ import { folderKeys, folderQueryOptions } from "./folder-api";
 import { FolderActionsSheet } from "./folder-actions-sheet";
 import { findFolderCard } from "./folder-card";
 import { FolderEmptyState } from "./folder-empty-state";
-import { ROOT_LABEL, contentsLabel, folderPageMeta, provisionalPageMeta } from "./folder-format";
+import {
+  ROOT_LABEL,
+  contentsLabel,
+  formatCount,
+  folderPageMeta,
+  provisionalPageMeta,
+} from "./folder-format";
 import { FolderGrid } from "./folder-grid";
 import { NewFolderDialog } from "./new-folder-dialog";
 import { useRenameFolder } from "./rename-folder";
@@ -36,6 +44,11 @@ const NEW_FOLDER_KEY = "n";
 
 const sectionLabel =
   "flex items-baseline justify-between gap-3 text-[11px] leading-[14px] font-semibold tracking-[.08em] text-muted uppercase";
+
+const SORT_OPTIONS = [
+  { value: "date", label: "Date", icon: CalendarDays },
+  { value: "name", label: "Nom", icon: ArrowDownAZ },
+] as const;
 
 function SectionTitle({ id, label, count }: { id: string; label: string; count: string }) {
   return (
@@ -123,6 +136,17 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
   };
   useHotkey(NEW_FOLDER_KEY, openNewFolder);
   const rename = useRenameDialog(detail);
+  const [sort, setSort] = useMediaSort(folder.id);
+  const hasMedia = folder.mediaCount > 0;
+  const sortControl = (className: string) => (
+    <SegmentedControl
+      label="Trier les photos et vidéos"
+      value={sort}
+      onValueChange={setSort}
+      options={SORT_OPTIONS}
+      className={className}
+    />
+  );
   // Importer, the drop zone and the mobile sheet send files to this folder.
   useUploadTarget({ id: folder.id, name: title });
   const upload = useUpload();
@@ -143,11 +167,14 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
             {contentsLabel(folder)}
           </p>
         </div>
-        <Button onClick={openNewFolder} aria-keyshortcuts="N" className="flex-none max-md:hidden">
-          <FolderPlus aria-hidden="true" className="size-4" />
-          Nouveau dossier
-          <Kbd>N</Kbd>
-        </Button>
+        <div className="flex flex-none items-center gap-2.5 max-md:hidden">
+          {hasMedia ? sortControl("") : null}
+          <Button onClick={openNewFolder} aria-keyshortcuts="N">
+            <FolderPlus aria-hidden="true" className="size-4" />
+            Nouveau dossier
+            <Kbd>N</Kbd>
+          </Button>
+        </div>
       </div>
 
       <TopBarActions>
@@ -175,7 +202,7 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
 
       {children.length > 0 ? (
         <section aria-labelledby={foldersId} className="flex flex-col gap-2.5 md:gap-3">
-          <SectionTitle id={foldersId} label="Dossiers" count={String(children.length)} />
+          <SectionTitle id={foldersId} label="Dossiers" count={formatCount(children.length)} />
           <FolderGrid
             folders={children}
             label={`Sous-dossiers de ${title}`}
@@ -184,11 +211,22 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
         </section>
       ) : null}
 
-      {folder.mediaCount > 0 ? (
+      {hasMedia ? (
         <section aria-labelledby={mediaId} className="flex flex-col gap-2.5 md:gap-3">
-          <SectionTitle id={mediaId} label="Photos et vidéos" count={String(folder.mediaCount)} />
+          <div className="flex items-center gap-3 [&>h2]:flex-1">
+            <SectionTitle
+              id={mediaId}
+              label="Photos et vidéos"
+              count={formatCount(folder.mediaCount)}
+            />
+            {/* Mobile: the order sits by the section, the page has no header row. */}
+            {sortControl("md:hidden")}
+          </div>
           <MediaGrid
+            // A new order starts a new grid: at the top, focus on its first tile.
+            key={sort}
             folderId={folder.id}
+            sort={sort}
             count={folder.mediaCount}
             label={`Photos et vidéos de ${title}`}
           />

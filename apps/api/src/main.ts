@@ -8,6 +8,7 @@ import { type ApiEnv, loadApiEnv } from "./env";
 import { EventHub } from "./events/event-hub";
 import { createMediaEventRelay } from "./events/media-event-relay";
 import { startQueueEvents } from "./events/queue-events";
+import { createS3MediaUrlSigner } from "./media/media-urls";
 import { createMediaQueue } from "./uploads/media-queue";
 import { purgeUploadSessions } from "./uploads/purge-upload-sessions";
 import { createS3UploadStore } from "./uploads/s3-upload-store";
@@ -38,6 +39,7 @@ const app = createApp({
   uploads: { datastore, enqueueMediaJob: mediaQueue.enqueue },
   hub,
   mediaJobs: mediaQueue,
+  mediaUrls: createS3MediaUrlSigner(env),
 });
 const queueEvents = startQueueEvents(env.REDIS_URL, createMediaEventRelay({ db, hub }));
 const uploadCleanup = startUploadCleanup(env.REDIS_URL, () =>

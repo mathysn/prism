@@ -57,6 +57,20 @@
       "when": 1796491509762,
       "tag": "0007_processing_panel",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796594979702,
+      "tag": "0008_media_name_key_function",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796594989098,
+      "tag": "0009_media_name_sort",
+      "breakpoints": true
     }
   ]
 }

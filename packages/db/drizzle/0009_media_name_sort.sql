@@ -1,0 +1,2 @@
+ALTER TABLE "media" ADD COLUMN "name_key" text GENERATED ALWAYS AS (media_name_key("media"."filename")) STORED NOT NULL;--> statement-breakpoint
+CREATE INDEX "media_folder_id_name_key_idx" ON "media" USING btree ("folder_id","name_key","id");

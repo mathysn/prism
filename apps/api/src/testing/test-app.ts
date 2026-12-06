@@ -14,10 +14,21 @@ import { createApp } from "../app";
 import { createAuth } from "../auth/auth";
 import { type CreateUserInput, createUserAccount } from "../auth/create-user";
 import { EventHub } from "../events/event-hub";
+import { createS3MediaUrlSigner } from "../media/media-urls";
 
 export const TEST_ORIGIN = "http://localhost:5173";
 /** Lets a test pick the client IP; the real app reads the socket or the proxy header. */
 export const TEST_IP_HEADER = "x-test-ip";
+/** S3 settings of the signed URLs in tests: signing needs no server. */
+export const TEST_S3_ENV = {
+  S3_ENDPOINT: "http://minio:9000",
+  S3_PUBLIC_ENDPOINT: "http://s3.localhost:9000",
+  S3_REGION: "us-east-1",
+  S3_ACCESS_KEY_ID: "test-key",
+  S3_SECRET_ACCESS_KEY: "test-secret",
+  S3_FORCE_PATH_STYLE: true,
+  S3_BUCKET_DERIVED: "derived",
+};
 export const TEST_PASSWORD = "correct horse battery";
 
 /**
@@ -62,6 +73,7 @@ export async function createTestApp() {
           ),
         ),
     },
+    mediaUrls: createS3MediaUrlSigner(TEST_S3_ENV),
     eventsHeartbeatMs: 50,
   });
 
