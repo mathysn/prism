@@ -21,6 +21,7 @@ import { eventRoutes } from "./events/event-routes";
 import { folderRoutes } from "./folders/folder-routes";
 import { ApiError } from "./http/api-error";
 import type { AppEnv } from "./http/app-env";
+import { mediaDetailRoutes } from "./media/media-detail-routes";
 import { mediaRoutes } from "./media/media-routes";
 import type { MediaUrlSigner } from "./media/media-urls";
 import { processingRoutes } from "./media/processing-routes";
@@ -133,6 +134,8 @@ export function createApp({
   app.route("/folders", mediaRoutes({ urls: mediaUrls }));
   app.route(UPLOADS_PATH, uploadRoutes(createUploadServer({ db, ...uploads })));
   app.route("/media", processingRoutes({ hub, jobs: mediaJobs }));
+  // After `/media/processing`: `/:id` would take it.
+  app.route("/media", mediaDetailRoutes({ urls: mediaUrls }));
   app.route(
     EVENTS_PATH,
     eventRoutes({

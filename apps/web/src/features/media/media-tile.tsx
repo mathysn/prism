@@ -9,6 +9,7 @@ import { useMediaProgress } from "../processing/progress-store";
 import { formatPercent } from "../uploads/upload-format";
 import { BlurhashFill } from "./blurhash-fill";
 import { formatDuration, spokenDuration } from "./media-format";
+import type { ViewerLocationState } from "../viewer/viewer-paths";
 
 const badgeBase =
   "inline-flex max-w-full items-center gap-1.5 rounded-xs px-[7px] py-1 text-[11px] leading-none font-semibold whitespace-nowrap";
@@ -103,6 +104,9 @@ function RetryButton({ media }: { media: Media }) {
   );
 }
 
+/** Opened from the grid: closing the viewer goes back in the history. */
+const viewerState: ViewerLocationState = { fromGrid: true };
+
 /** Thumbnails already shown once: scrolled back into view, they appear at once. */
 const shownThumbs = new Set<string>();
 
@@ -177,6 +181,8 @@ function tileLabel(media: Media): string {
 
 export interface MediaTileProps {
   media: Media;
+  /** Address of the media in the viewer. */
+  href: string;
   /** Position in the folder (0-based), and the folder's number of media. */
   index: number;
   setSize: number;
@@ -188,8 +194,8 @@ export interface MediaTileProps {
 }
 
 /**
- * Verre MediaTile: a square link that opens the media (the viewer reads
- * `?media=`, US-17). Its thumbnail fades in over the blurhash; a video shows
+ * Verre MediaTile: a square link that opens the media in the viewer
+ * (US-17), which grows out of it. Its thumbnail fades in over the blurhash; a video shows
  * its duration. Until processed: tinted square, photo or video icon, file
  * name and a status badge kept live (US-15), with the progress of a running
  * job and « Relancer » after a failure; over a thumbnail already made (a
@@ -197,6 +203,7 @@ export interface MediaTileProps {
  */
 export const MediaTile = memo(function MediaTile({
   media,
+  href,
   index,
   setSize,
   tabIndex,
@@ -218,6 +225,7 @@ export const MediaTile = memo(function MediaTile({
       aria-posinset={index + 1}
       aria-setsize={setSize}
       data-index={index}
+      data-media-id={media.id}
       data-status={status}
       title={status === "error" ? (media.error ?? undefined) : undefined}
       className="group relative isolate"
@@ -278,7 +286,8 @@ export const MediaTile = memo(function MediaTile({
         )}
       </div>
       <Link
-        to={{ search: `?media=${media.id}` }}
+        to={href}
+        state={viewerState}
         data-grid-item=""
         tabIndex={tabIndex}
         draggable={false}

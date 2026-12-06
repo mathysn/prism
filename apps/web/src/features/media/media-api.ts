@@ -1,11 +1,13 @@
 import {
+  type MediaDetail,
   type MediaPage,
   type MediaSort,
   SIGNED_URL_TTL_S,
   SIGNED_URL_WINDOW_S,
+  mediaDetailSchema,
   mediaPageSchema,
 } from "@prism/shared";
-import { infiniteQueryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { apiFetch } from "../../lib/api-client";
 
 /**
@@ -45,5 +47,32 @@ export function folderMediaQueryOptions(folderId: string, sort: MediaSort) {
       return { ...page, fetchedAt: Date.now() };
     },
     getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
+/**
+ * Query keys of the viewer's media: `["media-detail", id, sort]` (the
+ * neighbors depend on the order). `media(id)` matches every order.
+ */
+export const mediaDetailKeys = {
+  all: ["media-detail"] as const,
+  media: (id: string) => ["media-detail", id] as const,
+  detail: (id: string, sort: MediaSort) => ["media-detail", id, sort] as const,
+};
+
+/**
+ * A media for the viewer (GET /media/:id): its pictures by signed URL and its
+ * neighbors in the grid's order. Fresh as long as its URLs are.
+ */
+export function mediaDetailQueryOptions(id: string, sort: MediaSort) {
+  return queryOptions({
+    queryKey: mediaDetailKeys.detail(id, sort),
+    queryFn: ({ signal }): Promise<MediaDetail> =>
+      apiFetch(`/media/${encodeURIComponent(id)}?sort=${sort}`, {
+        schema: mediaDetailSchema,
+        signal,
+      }),
+    staleTime: THUMB_URLS_FRESH_MS,
+    gcTime: THUMB_URLS_FRESH_MS,
   });
 }

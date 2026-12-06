@@ -1,7 +1,8 @@
 import { type FolderDetail, type FolderSummary, ROOT_FOLDER_ALIAS } from "@prism/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, ArrowDownAZ, FolderPlus, FolderX } from "lucide-react";
-import { useId, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import { Suspense, lazy, useEffect, useId, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router";
 import { EmptyState } from "../../components/states/empty-state";
 import { LoadingState } from "../../components/states/loading-state";
@@ -12,7 +13,7 @@ import { ApiRequestError } from "../../lib/api-client";
 import { useHotkey } from "../../lib/use-hotkey";
 import { DESKTOP_QUERY, useMediaQuery } from "../../lib/use-media-query";
 import { SegmentedControl } from "../../components/ui/segmented-control";
-import { MediaGrid } from "../media/media-grid";
+import { MediaGrid, type MediaGridHandle } from "../media/media-grid";
 import { useMediaSort } from "../media/media-sort";
 import { useUpload, useUploadTarget } from "../uploads/upload-context";
 import { usePageMeta } from "../../shell/page-meta";
@@ -38,6 +39,10 @@ import {
   renameTargetOfChild,
   renameTargetOfPage,
 } from "./rename-folder-dialog";
+
+/** The viewer (US-17), loaded apart from the first page: asked for once a folder shows media. */
+const loadViewer = () => import("../viewer/media-viewer");
+const MediaViewer = lazy(() => loadViewer().then((module) => ({ default: module.MediaViewer })));
 
 /** Shortcut of Nouveau dossier (maquette Main: `N`). */
 const NEW_FOLDER_KEY = "n";
@@ -122,7 +127,16 @@ function useRenameDialog(detail: FolderDetail) {
  * status (thumbnails in US-16). It is the target of imports while on screen.
  * `queryId` is the key of this detail in the cache (`root` or the id).
  */
-function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string }) {
+function FolderView({
+  detail,
+  queryId,
+  viewing,
+}: {
+  detail: FolderDetail;
+  queryId: string;
+  /** The media open in the viewer (`/f/:folderId/m/:mediaId`). */
+  viewing: string | undefined;
+}) {
   const { folder, children } = detail;
   const isRoot = folder.parentId === null;
   const title = isRoot ? ROOT_LABEL : folder.name;
@@ -137,6 +151,11 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
   useHotkey(NEW_FOLDER_KEY, openNewFolder);
   const rename = useRenameDialog(detail);
   const [sort, setSort] = useMediaSort(folder.id);
+  const gridRef = useRef<MediaGridHandle>(null);
+  const hasMediaToOpen = folder.mediaCount > 0;
+  useEffect(() => {
+    if (hasMediaToOpen) void loadViewer();
+  }, [hasMediaToOpen]);
   const hasMedia = folder.mediaCount > 0;
   const sortControl = (className: string) => (
     <SegmentedControl
@@ -225,13 +244,22 @@ function FolderView({ detail, queryId }: { detail: FolderDetail; queryId: string
           <MediaGrid
             // A new order starts a new grid: at the top, focus on its first tile.
             key={sort}
-            folderId={folder.id}
+            folder={folder}
             sort={sort}
             count={folder.mediaCount}
             label={`Photos et vidéos de ${title}`}
+            handleRef={gridRef}
           />
         </section>
       ) : null}
+
+      <AnimatePresence>
+        {viewing ? (
+          <Suspense key="viewer" fallback={null}>
+            <MediaViewer folder={folder} mediaId={viewing} sort={sort} gridRef={gridRef} />
+          </Suspense>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -263,9 +291,10 @@ function isNotFound(error: unknown): boolean {
 /**
  * A folder page: `/` is the root, `/f/:folderId` any other folder, so the
  * address can be shared, reloaded and walked with the browser's history.
+ * `/f/:folderId/m/:mediaId` opens a media of it in the viewer, over the page.
  */
 export function FolderPage() {
-  const { folderId } = useParams();
+  const { folderId, mediaId } = useParams();
   const id = folderId ?? ROOT_FOLDER_ALIAS;
   const query = useQuery(folderQueryOptions(id));
   const queryClient = useQueryClient();
@@ -293,8 +322,8 @@ export function FolderPage() {
             ),
   );
 
-  // The root has one address: /f/<rootId> and /f/root lead to /.
-  if (folderId !== undefined && detail?.folder.parentId === null) {
+  // The root has one address: /f/<rootId> and /f/root lead to / (its media keep theirs).
+  if (folderId !== undefined && detail?.folder.parentId === null && mediaId === undefined) {
     return <Navigate to="/" replace />;
   }
   if (notFound) return <FolderNotFound />;
@@ -305,7 +334,7 @@ export function FolderPage() {
       loading={<LoadingState label="Chargement du dossier" />}
       errorTitle="Impossible de charger ce dossier"
     >
-      {(data) => <FolderView detail={data} queryId={id} />}
+      {(data) => <FolderView detail={data} queryId={id} viewing={mediaId} />}
     </QueryView>
   );
 }

@@ -126,10 +126,11 @@ test("moves through the grid with the arrow keys and opens a media with Enter", 
   await expect(page.locator('[data-index="0"] a')).toBeFocused();
   await expect(page.locator('[data-index="0"] a')).toBeInViewport();
 
-  // Enter opens the media (the viewer reads ?media=, US-17).
+  // Enter opens the media in the viewer (US-17).
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(`/f/${tree.kyoto.id}?media=${demoMediaId(tree.kyoto.id, 1)}`);
+  await expect(page).toHaveURL(`/f/${tree.kyoto.id}/m/${demoMediaId(tree.kyoto.id, 1)}`);
+  await expect(page.getByRole("dialog", { name: "IMG_0002.jpg" })).toBeVisible();
 });
 
 test("reloads the grid when thumbnail URLs have expired", async ({ page }) => {

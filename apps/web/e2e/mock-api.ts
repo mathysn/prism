@@ -126,6 +126,8 @@ export interface MockApiOptions {
    * Playwright's routing: for the performance measure.
    */
   thumbsOrigin?: string;
+  /** The previews of the viewer wait for `releasePreviews()` (to see the thumbnail first). */
+  holdPreviews?: boolean;
 }
 
 /** A tus upload received by the mock: its metadata and where it stands. */
@@ -175,8 +177,9 @@ function mockMedia(
     filename,
     sizeBytes: size,
     mime: video ? "video/quicktime" : "image/jpeg",
-    width: null,
-    height: null,
+    // Demo media are processed: landscape photos, Full HD videos.
+    width: ready ? (video ? 1920 : 4032) : null,
+    height: ready ? (video ? 1080 : 3024) : null,
     durationS: video && ready ? 42 + (index % 300) : null,
     takenAt: at,
     blurhash: ready ? READY_BLURHASH : null,
@@ -228,7 +231,37 @@ export type MockServerEvent =
 
 /** Signed URL of a media's thumbnail in the mocked S3 (its color varies with the id). */
 function thumbUrlOf(id: string): string {
-  return `${thumbsOrigin ?? MOCK_S3}/derived/${id}/thumb?X-Amz-Expires=900`;
+  return derivedUrlOf(id, "thumb");
+}
+
+/** Signed URL of a derivative in the mocked S3. */
+function derivedUrlOf(id: string, kind: string): string {
+  return `${thumbsOrigin ?? MOCK_S3}/derived/${id}/${kind}?X-Amz-Expires=900`;
+}
+
+/** The pictures `GET /media/:id` gives a ready media, with their size. */
+function pictureVariants(item: ReturnType<typeof mockMedia>) {
+  if (item.status !== "ready") return [];
+  const landscape = (long: number, kind: string, mime: string) => {
+    const ratio = (item.height ?? 3) / (item.width ?? 4);
+    return {
+      kind,
+      url: derivedUrlOf(item.id, kind),
+      mime,
+      width: long,
+      height: Math.round(long * ratio),
+      sizeBytes: 100_000,
+    };
+  };
+  return [
+    landscape(533, "thumb", "image/webp"),
+    ...(item.type === "video"
+      ? [landscape(2048, "poster", "image/webp")]
+      : [
+          landscape(2048, "preview_avif", "image/avif"),
+          landscape(2048, "preview_webp", "image/webp"),
+        ]),
+  ];
 }
 
 /** Blurhash of the media the mock marks ready. */
@@ -400,6 +433,12 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
         : []),
     ].map(withStatus);
   };
+
+  /** A folder's media in the grid's order. */
+  const orderedMedia = (folderId: string, sort: string) =>
+    sort === "name"
+      ? folderMedia(folderId).sort((a, b) => byName.compare(a.filename, b.filename))
+      : folderMedia(folderId);
 
   await page.addInitScript(installFakeEventSource);
 
@@ -609,9 +648,16 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   // Thumbnails of the mocked S3: a PNG whose color follows the media's id.
   const thumbRequests: string[] = [];
   let thumbsExpired = false;
-  await page.route(`${MOCK_S3}/**`, (route) => {
+  let releasePreviewsHeld: () => void = () => undefined;
+  let previewsHeld = options.holdPreviews
+    ? new Promise<void>((resolve) => {
+        releasePreviewsHeld = resolve;
+      })
+    : Promise.resolve();
+  await page.route(`${MOCK_S3}/**`, async (route) => {
     const url = new URL(route.request().url());
     thumbRequests.push(url.pathname);
+    if (/\/(preview_avif|preview_webp|poster)$/.test(url.pathname)) await previewsHeld;
     if (thumbsExpired) {
       return route.fulfill({ status: 403, contentType: "application/xml", body: "<Error/>" });
     }
@@ -640,10 +686,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
       });
     }
     const sort = url.searchParams.get("sort") ?? "date";
-    const all =
-      sort === "name"
-        ? folderMedia(id).sort((a, b) => byName.compare(a.filename, b.filename))
-        : folderMedia(id);
+    const all = orderedMedia(id, sort);
     const limit = Number(url.searchParams.get("limit") ?? "60");
     // The cursor holds its order, as the API's does: a cursor of the other order is refused.
     const [cursorSort, offset = "0"] = (url.searchParams.get("cursor") ?? `${sort}:0`).split(":");
@@ -774,6 +817,44 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     });
   });
 
+  // A media for the viewer: its pictures and its neighbors in the grid's order (4 on each side).
+  const detailRequests: { id: string; sort: string }[] = [];
+  await page.route(/\/api\/media\/[0-9a-f-]{36}(\?.*)?$/, (route) => {
+    const url = new URL(route.request().url());
+    const id = url.pathname.split("/").at(-1) ?? "";
+    const sort = url.searchParams.get("sort") ?? "date";
+    detailRequests.push({ id, sort });
+    const folderId = [
+      ...folderKeys.map((key) => tree[key].id),
+      ...created.map((folder) => folder.id),
+    ].find((candidate) => folderMedia(candidate).some((item) => item.id === id));
+    const list = folderId ? orderedMedia(folderId, sort) : [];
+    const index = list.findIndex((item) => item.id === id);
+    const item = list[index];
+    if (!item) {
+      return route.fulfill({
+        status: 404,
+        json: { error: "not_found", message: "Ce média est introuvable." },
+      });
+    }
+    return route.fulfill({
+      json: {
+        ...item,
+        exif: null,
+        lat: null,
+        lng: null,
+        variants: pictureVariants(item),
+        siblings: {
+          sort,
+          index,
+          total: list.length,
+          previous: list.slice(Math.max(0, index - 4), index).reverse(),
+          next: list.slice(index + 1, index + 5),
+        },
+      },
+    });
+  });
+
   await page.route(/\/api\/media\/[^/]+\/retry$/, (route) => {
     const id = new URL(route.request().url()).pathname.split("/").at(-2) ?? "";
     const item = [...folderKeys.map((key) => tree[key].id), ...created.map((folder) => folder.id)]
@@ -806,8 +887,15 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     requestCounts: () => ({ ...requestCounts }),
     /** Query strings of the GET /folders/:id/media received, in order. */
     mediaQueries: () => mediaQueries,
-    /** Paths of the thumbnails the page loaded from the mocked S3. */
+    /** Paths of the files (thumbnails, previews) the page loaded from the mocked S3. */
     thumbRequests: () => thumbRequests,
+    /** GET /media/:id received so far. */
+    detailRequests: () => detailRequests,
+    /** Lets the held previews load (with `holdPreviews`). */
+    releasePreviews: () => {
+      releasePreviewsHeld();
+      previewsHeld = Promise.resolve();
+    },
     /** The mocked S3 answers 403 to every thumbnail, as for expired signed URLs. */
     setThumbsExpired: (expired: boolean) => {
       thumbsExpired = expired;

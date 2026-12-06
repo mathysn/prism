@@ -1,7 +1,7 @@
 import type { Media, MediaPage } from "@prism/shared";
 import { type InfiniteData, QueryClient } from "@tanstack/react-query";
 import { type MockInstance, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mediaKeys } from "../media/media-api";
+import { mediaDetailKeys, mediaKeys } from "../media/media-api";
 import { REFRESH_DELAY_MS, applyServerEvent, createRefreshScheduler } from "./apply-server-event";
 import { processingKeys } from "./processing-api";
 import { progressStore } from "./progress-store";
@@ -163,6 +163,18 @@ describe("applyServerEvent", () => {
     progressStore.set(a, { percent: 10, current: null, playable: false });
     refresh.all();
     expect(progressStore.get(a)).toBeUndefined();
-    expect(invalidated()).toEqual([mediaKeys.all, processingKeys.summary]);
+    expect(invalidated()).toEqual([mediaKeys.all, mediaDetailKeys.all, processingKeys.summary]);
+  });
+
+  it("reloads the media open in the viewer when its status changes", () => {
+    queryClient.setQueryData(mediaDetailKeys.detail(b, "date"), { ...media(b, "processing") });
+    applyServerEvent(queryClient, refresh, {
+      type: "media.status",
+      mediaId: b,
+      folderId,
+      status: "ready",
+      error: null,
+    });
+    expect(invalidated()).toEqual([mediaDetailKeys.media(b)]);
   });
 });

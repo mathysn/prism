@@ -1,6 +1,6 @@
-import { type Db, type Media, media, mediaVariants } from "@prism/db";
+import { type Db, type Media, type MediaVariant, media, mediaVariants } from "@prism/db";
 import { type MediaSort, type MediaType, type Media as MediaDto, idSchema } from "@prism/shared";
-import { and, asc, desc, eq, gt, like, lt, or } from "drizzle-orm";
+import { type SQL, and, asc, count, desc, eq, gt, like, lt, or } from "drizzle-orm";
 import { z } from "zod";
 import { availableFilename, splitExtension } from "../uploads/available-filename";
 import { isUniqueViolation } from "./pg-errors";
@@ -111,6 +111,47 @@ export interface GridMedia {
 }
 
 /**
+ * Media after `at` in the grid's order (newest first, or by name), or before
+ * it with `side: "before"`.
+ */
+function sideOf(at: MediaCursor, side: "after" | "before") {
+  if (at.sort === "date") {
+    // Newest first: after = older.
+    const beyond = side === "after" ? lt : gt;
+    return or(
+      beyond(media.takenAt, at.takenAt),
+      and(eq(media.takenAt, at.takenAt), beyond(media.id, at.id)),
+    );
+  }
+  const beyond = side === "after" ? gt : lt;
+  return or(
+    beyond(media.nameKey, at.nameKey),
+    and(eq(media.nameKey, at.nameKey), beyond(media.id, at.id)),
+  );
+}
+
+/** The grid's order, or its reverse (walking back from a media). */
+function orderOf(sort: MediaSort, reverse = false) {
+  // By date the newest come first; by name, A to Z.
+  const direction = (sort === "name") !== reverse ? asc : desc;
+  return sort === "date"
+    ? [direction(media.takenAt), direction(media.id)]
+    : [direction(media.nameKey), direction(media.id)];
+}
+
+/** A folder's media with their thumbnail key, owner checked again in the query. */
+function selectGridMedia(db: Db, where: SQL | undefined) {
+  return db
+    .select({ media, thumbKey: mediaVariants.s3Key })
+    .from(media)
+    .leftJoin(
+      mediaVariants,
+      and(eq(mediaVariants.mediaId, media.id), eq(mediaVariants.kind, "thumb")),
+    )
+    .where(where);
+}
+
+/**
  * One page of a folder's media, in the order asked: newest first or by name.
  * The caller has checked that the folder is the owner's; `ownerId` stays in
  * the query all the same.
@@ -126,31 +167,15 @@ export async function listFolderMedia(
   },
 ): Promise<{ items: GridMedia[]; next: MediaCursor | null }> {
   const { ownerId, folderId, sort, after, limit } = input;
-  const position =
-    after?.sort === "date"
-      ? or(
-          lt(media.takenAt, after.takenAt),
-          and(eq(media.takenAt, after.takenAt), lt(media.id, after.id)),
-        )
-      : after?.sort === "name"
-        ? or(
-            gt(media.nameKey, after.nameKey),
-            and(eq(media.nameKey, after.nameKey), gt(media.id, after.id)),
-          )
-        : undefined;
-  const rows = await db
-    .select({ media, thumbKey: mediaVariants.s3Key })
-    .from(media)
-    .leftJoin(
-      mediaVariants,
-      and(eq(mediaVariants.mediaId, media.id), eq(mediaVariants.kind, "thumb")),
-    )
-    .where(and(eq(media.ownerId, ownerId), eq(media.folderId, folderId), position))
-    .orderBy(
-      ...(sort === "date"
-        ? [desc(media.takenAt), desc(media.id)]
-        : [asc(media.nameKey), asc(media.id)]),
-    )
+  const rows = await selectGridMedia(
+    db,
+    and(
+      eq(media.ownerId, ownerId),
+      eq(media.folderId, folderId),
+      after ? sideOf(after, "after") : undefined,
+    ),
+  )
+    .orderBy(...orderOf(sort))
     .limit(limit + 1);
   const items = rows.slice(0, limit);
   const last = items.at(-1);
@@ -158,6 +183,47 @@ export async function listFolderMedia(
     items,
     next: rows.length > limit && last ? cursorOf(last.media, sort) : null,
   };
+}
+
+/** A media's place in its folder's grid: see `mediaSiblingsSchema`. */
+export interface MediaPlace {
+  index: number;
+  total: number;
+  previous: GridMedia[];
+  next: GridMedia[];
+}
+
+/**
+ * Where `row` sits in its folder's grid in the order `sort`: how many media
+ * come before it, how many the folder has, and its nearest `limit`
+ * neighbors on each side (nearest first). Each query walks the grid's index.
+ */
+export async function mediaPlace(
+  db: Db,
+  input: { row: Media; sort: MediaSort; limit: number },
+): Promise<MediaPlace> {
+  const { row, sort, limit } = input;
+  const at = cursorOf(row, sort);
+  const inFolder = and(eq(media.ownerId, row.ownerId), eq(media.folderId, row.folderId));
+  const [previous, next, [before], [all]] = await Promise.all([
+    selectGridMedia(db, and(inFolder, sideOf(at, "before")))
+      .orderBy(...orderOf(sort, true))
+      .limit(limit),
+    selectGridMedia(db, and(inFolder, sideOf(at, "after")))
+      .orderBy(...orderOf(sort))
+      .limit(limit),
+    db
+      .select({ value: count() })
+      .from(media)
+      .where(and(inFolder, sideOf(at, "before"))),
+    db.select({ value: count() }).from(media).where(inFolder),
+  ]);
+  return { index: before?.value ?? 0, total: all?.value ?? 1, previous, next };
+}
+
+/** The derivatives of a media (the caller checked it is the user's). */
+export function listMediaVariants(db: Db, mediaId: string): Promise<MediaVariant[]> {
+  return db.select().from(mediaVariants).where(eq(mediaVariants.mediaId, mediaId));
 }
 
 /** A media row as the API shows it. */
