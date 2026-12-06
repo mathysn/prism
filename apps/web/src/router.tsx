@@ -24,6 +24,8 @@ export const routes: RouteObject[] = [
             children: [
               { index: true, element: <FolderPage /> },
               { path: "f/:folderId", element: <FolderPage /> },
+              // The same page, with a media open over it (US-17): the grid stays as it was.
+              { path: "f/:folderId/m/:mediaId", element: <FolderPage /> },
               { path: "*", element: <NotFoundPage /> },
             ],
           },

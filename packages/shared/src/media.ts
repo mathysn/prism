@@ -119,11 +119,49 @@ export const mediaVariantSchema = z.object({
 });
 export type MediaVariant = z.infer<typeof mediaVariantSchema>;
 
-/** Response of `GET /media/:id`: the media, its EXIF, location and variants. */
+/**
+ * Variants `GET /media/:id` signs: the pictures. The HLS playlists are left
+ * to the video player (US-19), which needs them rewritten with signed URLs.
+ */
+export const imageVariantKinds = [
+  "thumb",
+  "preview_avif",
+  "preview_webp",
+  "poster",
+] as const satisfies readonly VariantKind[];
+
+/** Media on each side of the one asked, in `GET /media/:id` (the viewer's film strip). */
+export const MEDIA_SIBLINGS = 4;
+
+/** Query string of `GET /media/:id`: the order of the grid it is opened from. */
+export const mediaDetailQuerySchema = z.object({
+  sort: mediaSortSchema.default(DEFAULT_MEDIA_SORT),
+});
+export type MediaDetailQuery = z.infer<typeof mediaDetailQuerySchema>;
+
+/**
+ * Where a media sits in its folder's grid, in the order asked: its position
+ * (0-based) among the folder's `total` media, and up to `MEDIA_SIBLINGS`
+ * media before and after it, the nearest first in both lists.
+ */
+export const mediaSiblingsSchema = z.object({
+  sort: mediaSortSchema,
+  index: z.number().int().nonnegative(),
+  total: z.number().int().positive(),
+  previous: z.array(mediaSchema).max(MEDIA_SIBLINGS),
+  next: z.array(mediaSchema).max(MEDIA_SIBLINGS),
+});
+export type MediaSiblings = z.infer<typeof mediaSiblingsSchema>;
+
+/**
+ * Response of `GET /media/:id?sort=`: the media, its EXIF, location, its
+ * picture variants with signed URLs, and its neighbors in the grid.
+ */
 export const mediaDetailSchema = mediaSchema.extend({
   exif: z.record(z.string(), z.unknown()).nullable(),
   lat: z.number().min(-90).max(90).nullable(),
   lng: z.number().min(-180).max(180).nullable(),
   variants: z.array(mediaVariantSchema),
+  siblings: mediaSiblingsSchema,
 });
 export type MediaDetail = z.infer<typeof mediaDetailSchema>;

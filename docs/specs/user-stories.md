@@ -31,7 +31,7 @@ Source : [Spécifications (Claude Doc)](https://claude.ai/artifact/Ncf2bodPg83wf
 | US-14 | Traiter les vidéos | V1 | F6, F7 | US-13 | Fait |
 | US-15 | Suivre les traitements en direct | V1 | F7 | US-13 | Fait |
 | US-16 | Parcourir la grille de miniatures | V1 | F4 | US-13 | Fait |
-| US-17 | Visionneuse plein écran | V1 | F5 | US-16 | À faire |
+| US-17 | Visionneuse plein écran | V1 | F5 | US-16 | Fait |
 | US-18 | Zoom, infos et téléchargement | V1 | F5 | US-17 | À faire |
 | US-19 | Lire une vidéo en choisissant la qualité | V1 | F6 | US-14, US-17 | À faire |
 | US-20 | Déployer sur le PC perso | V1 | Socle | US-19 | À faire |
@@ -419,15 +419,26 @@ Notes de réalisation :
 - Pas fait ici : couvertures des cartes de dossier (miniature d'un média du dossier, à prévoir avec la visionneuse ou une petite US), sélection (US-21), visionneuse (US-17).
 
 ### US-17 — Visionneuse plein écran
-- **Statut** : À faire · **Réf.** : F5 · **Dépend de** : US-16
+- **Statut** : Fait · **Réf.** : F5 · **Dépend de** : US-16
 
 **En tant que** propriétaire, **je veux** ouvrir un média en plein écran et passer au suivant **afin de** regarder mes photos confortablement.
 
 Critères d'acceptation :
-- [ ] Ouverture animée depuis la vignette (transition partagée Motion), fermeture par Échap, bouton ou swipe vers le bas.
-- [ ] Précédent / suivant par flèches clavier, boutons et swipe horizontal ; ordre identique à la grille.
-- [ ] Aperçu AVIF/WebP chargé avec la miniature en attendant ; préchargement des médias voisins (±2).
-- [ ] L'URL reflète le média ouvert (`/f/:folderId/m/:mediaId`), partageable et compatible avec le bouton retour.
+- [x] Ouverture animée depuis la vignette (transition partagée Motion), fermeture par Échap, bouton ou swipe vers le bas.
+- [x] Précédent / suivant par flèches clavier, boutons et swipe horizontal ; ordre identique à la grille.
+- [x] Aperçu AVIF/WebP chargé avec la miniature en attendant ; préchargement des médias voisins (±2).
+- [x] L'URL reflète le média ouvert (`/f/:folderId/m/:mediaId`), partageable et compatible avec le bouton retour.
+
+Notes de réalisation :
+- API : `GET /media/:id?sort=date|name` renvoie le média, son EXIF et sa position, ses images en URL signées (`thumb`, `preview_avif`, `preview_webp`, `poster` ; les playlists HLS sont pour US-19) et `siblings` : rang dans le dossier, total, et 4 médias de chaque côté (les plus proches d'abord), avec les mêmes conditions que le curseur de la grille, donc le même ordre, égalités comprises. 404 pour un média d'un autre compte, 400 pour un tri inconnu.
+- Adresse : `/f/:folderId/m/:mediaId`, la racine en `/f/root/m/:id`. La visionneuse s'ouvre par-dessus la page du dossier, qui reste montée : la grille garde son défilement. Ouverte depuis la grille, elle ajoute une entrée d'historique, et passer d'un média à l'autre la remplace : Retour ferme, Suivant rouvre le dernier média vu. Ouverte par un lien, la fermer mène au dossier.
+- Transition partagée : faite avec `animate()` de Motion en FLIP (déplacement, échelle et `clip-path` aux coins de la tuile, du carré recadré à la photo entière), pas avec `layoutId`, qui aurait mis un nœud de projection Motion sur chaque tuile de la grille virtualisée. À la fermeture, la grille défile jusqu'au média affiché, l'image rentre dans sa tuile et le focus y revient. Sans tuile à l'écran, la visionneuse apparaît et disparaît en fondu. Avec `prefers-reduced-motion`, rien ne grandit ni ne glisse.
+- Navigation : les médias précédent et suivant sont posés à un écran de distance, prêts pour le swipe. Flèches du clavier (chaque appui compte, même pendant un glissement), boutons sur tablette et desktop, pellicule sur desktop (4 médias de chaque côté). Swipe horizontal au-delà d'un cinquième de la largeur ou d'un geste vif, swipe vers le bas au-delà d'un sixième de la hauteur pour fermer, au doigt comme à la souris. Au premier et au dernier média, l'image résiste.
+- Chargement : blurhash et miniature (déjà en cache depuis la grille) à la taille de la photo, puis l'aperçu en fondu de 150 ms, en AVIF si le navigateur le lit (testé une fois), sinon en WebP. Les détails et aperçus des deux médias de chaque côté sont chargés d'avance. Un média qui change de statut pendant qu'il est ouvert est rechargé (SSE).
+- Barre en verre sombre : Fermer, nom du fichier, « 5 / 86 · 2 décembre 2026 ». La barre, les flèches et la pellicule s'effacent après 2 s sans mouvement (pas pendant un survol ou un focus) ; un tap les fait revenir sur mobile.
+- Vidéo : poster et pastille « Vidéo · durée », la lecture arrive avec US-19. Un média pas encore traité affiche son nom et son statut ; un média introuvable, un message et « Retour au dossier ».
+- La visionneuse est chargée à part (13,5 Ko gzip), dès qu'un dossier a des médias. Le bundle initial dépasse déjà le budget de 250 Ko gzip (296,6 Ko avant cette story, 299,5 Ko après) : dette à traiter dans une story à part.
+- Pas fait ici : les actions de la barre de la maquette (Télécharger, Infos et zoom en US-18, Partager en US-25, Corbeille en US-23 ; Favori n'est pas dans la spec), les points de position de la maquette mobile (la position est dans la barre).
 
 ### US-18 — Zoom, infos et téléchargement
 - **Statut** : À faire · **Réf.** : F5 · **Dépend de** : US-17

@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
 import { serverEventSchema } from "./events";
-import { folderMediaQuerySchema, mediaDetailSchema, mediaSchema } from "./media";
+import {
+  folderMediaQuerySchema,
+  mediaDetailQuerySchema,
+  mediaDetailSchema,
+  mediaSchema,
+} from "./media";
 import {
   cursorPageSchema,
   cursorQuerySchema,
@@ -76,14 +81,28 @@ describe("mediaDetailSchema", () => {
           sizeBytes: 18_200,
         },
       ],
+      siblings: { sort: "date", index: 3, total: 12, previous: [], next: [media] },
     };
     expect(mediaDetailSchema.parse(detail)).toEqual(detail);
   });
 
   it("rejects an out of range latitude", () => {
     expect(
-      mediaDetailSchema.safeParse({ ...media, exif: null, lat: 91, lng: 0, variants: [] }).success,
+      mediaDetailSchema.safeParse({
+        ...media,
+        exif: null,
+        lat: 91,
+        lng: 0,
+        variants: [],
+        siblings: { sort: "date", index: 0, total: 1, previous: [], next: [] },
+      }).success,
     ).toBe(false);
+  });
+
+  it("takes the order of the grid, by date unless told otherwise", () => {
+    expect(mediaDetailQuerySchema.parse({})).toEqual({ sort: "date" });
+    expect(mediaDetailQuerySchema.parse({ sort: "name" })).toEqual({ sort: "name" });
+    expect(mediaDetailQuerySchema.safeParse({ sort: "size" }).success).toBe(false);
   });
 });
 

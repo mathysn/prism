@@ -148,6 +148,11 @@ Grille de miniatures (US-16) :
 - Web (`features/media/`) : `MediaGrid` (`useWindowVirtualizer` par rangées, hauteur du dossier entier, page suivante à 6 rangées de la fin, `useVirtualFocus` pour le clavier), `MediaTile` (lien `?media=<id>` pour la visionneuse US-17, `Picture` blurhash puis miniature en fondu), `gridLayout(width)`, `formatDuration`. Requêtes `mediaKeys.grid(folderId, sort)` (`mediaKeys.folder(id)` couvre les deux ordres), pages `GridPage` avec `fetchedAt` (URL expirées → rechargement). Tri par dossier : `useMediaSort` (`localStorage` `prism.media.sort`). `components/ui/segmented-control.tsx` (Radix RadioGroup).
 - E2E : `mockApi({ mediaCounts: { japon: 2000 } })`, miniatures PNG du faux S3 (`MOCK_S3`, `thumbRequests()`, `setThumbsExpired`), `mediaQueries()`. Mesure de fluidité à la demande : `PRISM_PERF=1 pnpm exec playwright test grid-performance --project=desktop` sur `vite build` + `vite preview`.
 
+Visionneuse (US-17) :
+- API : `GET /media/:id?sort=` (`src/media/media-detail-routes.ts`) → `mediaDetailSchema` : images signées (`imageVariantKinds`, sans HLS) et `siblings` (rang, total, `MEDIA_SIBLINGS` = 4 voisins de chaque côté, les plus proches d'abord). `mediaPlace` et `listMediaVariants` dans `src/db/media.ts`, ordre partagé avec la grille (`sideOf`, `orderOf`).
+- Web (`features/viewer/`) : route `f/:folderId/m/:mediaId` = même `FolderPage` (la racine en `/f/root/m/:id`, `mediaUrl`), la coquille garde la page grâce à `pageKeyOf`. `MediaViewer` (Radix Dialog, chargé à la demande) : `placeOf` (place du média lue dans le dernier détail chargé), piste précédent / courant / suivant (`ViewerSlot`), FLIP Motion depuis la tuile (`flipFrom`, `fitBox`), swipe (`swipe.ts`), préchargement ±2 (`preloadImage`, `previewOf`, `supportsAvif`), pellicule `ViewerStrip`. La grille expose `MediaGridHandle` (`reveal`, `focus`) pour la fermeture ; les tuiles portent `data-media-id` et l'état d'historique `fromGrid`. Requêtes `mediaDetailKeys` (`media-api.ts`).
+- E2E : `mockApi` sert `GET /media/:id` (`detailRequests()`), `holdPreviews` + `releasePreviews()` ; les médias de démo ont une taille (4032 × 3024, vidéos 1920 × 1080).
+
 ## Git
 
 - Une branche par story : `us/NN-slug`. Commits en Conventional Commits : `feat(us-NN): …`.

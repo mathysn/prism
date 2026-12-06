@@ -1,6 +1,6 @@
 import type { ServerEvent } from "@prism/shared";
 import type { QueryClient } from "@tanstack/react-query";
-import { mediaKeys } from "../media/media-api";
+import { mediaDetailKeys, mediaKeys } from "../media/media-api";
 import { mediaStatusOf, processingKeys, setMediaStatus } from "./processing-api";
 import { progressStore } from "./progress-store";
 
@@ -47,6 +47,7 @@ export function createRefreshScheduler(
     all: () => {
       progressStore.clear();
       void queryClient.invalidateQueries({ queryKey: mediaKeys.all });
+      void queryClient.invalidateQueries({ queryKey: mediaDetailKeys.all });
       void queryClient.invalidateQueries({ queryKey: processingKeys.summary });
     },
     cancel: () => {
@@ -81,5 +82,10 @@ export function applyServerEvent(
   if (event.status !== "processing") progressStore.delete(mediaId);
   const found = setMediaStatus(queryClient, event);
   if (!found || event.status === "ready") refresh.folder(folderId);
+  // Open in the viewer: its pictures may have just been made.
+  const viewed = mediaDetailKeys.media(mediaId);
+  if (queryClient.getQueriesData({ queryKey: viewed }).length > 0) {
+    void queryClient.invalidateQueries({ queryKey: viewed });
+  }
   refresh.summary();
 }

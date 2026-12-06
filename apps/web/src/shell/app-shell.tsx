@@ -5,6 +5,7 @@ import { FileDropZone } from "../features/uploads/file-drop-zone";
 import { ImportSheet, UploadPill } from "../features/uploads/import-sheet";
 import { UploadProvider } from "../features/uploads/upload-context";
 import { UploadPanel } from "../features/uploads/upload-panel";
+import { pageKeyOf } from "../features/viewer/viewer-paths";
 import { useUploadRefresh } from "../features/uploads/use-upload-refresh";
 import { Breadcrumb } from "./breadcrumb";
 import { PageMetaProvider, useCurrentPageMeta } from "./page-meta";
@@ -55,7 +56,8 @@ function ShellLayout() {
           className="flex flex-1 flex-col px-4 pt-4 pb-[calc(84px+env(safe-area-inset-bottom,0px))] outline-none md:px-6 md:pt-6 md:pb-7 lg:px-7"
         >
           <motion.div
-            key={location.pathname}
+            // A media opened over a folder keeps its page (and its scroll).
+            key={pageKeyOf(location.pathname)}
             className="flex flex-1 flex-col"
             initial={reduceMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}

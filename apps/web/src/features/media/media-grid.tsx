@@ -3,8 +3,10 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { type Range, defaultRangeExtractor, useWindowVirtualizer } from "@tanstack/react-virtual";
 import {
   type KeyboardEvent,
+  type Ref,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -15,6 +17,7 @@ import { nextGridIndex } from "../folders/grid-navigation";
 import { gridLayout } from "./grid-layout";
 import { THUMB_URLS_FRESH_MS, folderMediaQueryOptions } from "./media-api";
 import { MediaTile } from "./media-tile";
+import { type ViewerFolder, mediaUrl } from "../viewer/viewer-paths";
 
 /** Rows drawn above and below the screen, so a fast scroll does not show gaps. */
 const OVERSCAN_ROWS = 4;
@@ -120,7 +123,41 @@ function useVirtualFocus({
     setActive(index);
   }, []);
 
-  return { listRef, current, onKeyDown, onFocusIndex };
+  /** Gives the focus to a tile (the viewer closing on it), now or once drawn. */
+  const focusIndex = useCallback((index: number) => {
+    setActive(index);
+    const tile = listRef.current?.querySelector<HTMLElement>(
+      `[data-index="${index}"] [data-grid-item]`,
+    );
+    if (tile) tile.focus({ preventScroll: true });
+    else focusNext.current = index;
+  }, []);
+
+  return { listRef, current, onKeyDown, onFocusIndex, focusIndex, setActive };
+}
+
+/** What the viewer asks of the grid it opened from. */
+export interface MediaGridHandle {
+  /**
+   * Makes the tile at `index` the grid's tab stop, scrolls it into view if
+   * it is not, and gives its element once drawn (null if not loaded yet).
+   */
+  reveal: (index: number) => Promise<HTMLElement | null>;
+  /** Focuses the tile at `index`. */
+  focus: (index: number) => void;
+}
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      resolve();
+    });
+  });
+}
+
+function isOnScreen(element: Element): boolean {
+  const box = element.getBoundingClientRect();
+  return box.top >= 0 && box.bottom <= window.innerHeight;
 }
 
 /**
@@ -131,17 +168,20 @@ function useVirtualFocus({
  * tiles not loaded yet showing as placeholders. Statuses stay live (US-15).
  */
 export function MediaGrid({
-  folderId,
+  folder,
   sort,
   count,
   label,
+  handleRef,
 }: {
-  folderId: string;
+  folder: ViewerFolder;
   sort: MediaSort;
   /** Number of media announced by the folder: the grid's height before they load. */
   count: number;
   label: string;
+  handleRef?: Ref<MediaGridHandle>;
 }) {
+  const folderId = folder.id;
   const query = useInfiniteQuery(folderMediaQueryOptions(folderId, sort));
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, refetch, isFetching } = query;
   const items = useMemo<Media[]>(() => data?.pages.flatMap((page) => page.items) ?? [], [data]);
@@ -189,6 +229,28 @@ export function MediaGrid({
   );
   const focus = useVirtualFocus({ count: loaded, columns, pageRows, scrollToRow });
   activeRow.current = Math.floor(focus.current / columns);
+
+  const { listRef, focusIndex, setActive } = focus;
+  useImperativeHandle(
+    handleRef,
+    () => ({
+      reveal: async (index) => {
+        const row = Math.floor(index / columns);
+        activeRow.current = row;
+        setActive(index);
+        const tileAt = () => listRef.current?.querySelector<HTMLElement>(`[data-index="${index}"]`);
+        const drawn = tileAt();
+        if (drawn && isOnScreen(drawn)) return drawn;
+        virtualizer.scrollToIndex(row, { align: "center" });
+        // The scroll, then the rows it brings in.
+        await nextFrame();
+        await nextFrame();
+        return tileAt() ?? null;
+      },
+      focus: focusIndex,
+    }),
+    [columns, focusIndex, listRef, setActive, virtualizer],
+  );
 
   const virtualRows = virtualizer.getVirtualItems();
   const lastRow = virtualRows.at(-1)?.index ?? 0;
@@ -254,6 +316,7 @@ export function MediaGrid({
                       <MediaTile
                         key={media.id}
                         media={media}
+                        href={mediaUrl(folder, media.id)}
                         index={index}
                         setSize={total}
                         tabIndex={index === focus.current ? 0 : -1}
