@@ -37,6 +37,13 @@ export const apiEnvSchema = z
     ...redisEnvSchema.shape,
     ...s3EnvSchema.shape,
     ...authEnvSchema.shape,
+    /**
+     * Address the browser reaches S3 at, for the signed URLs of the media
+     * files (the signature covers the host). Unset: S3_ENDPOINT.
+     */
+    S3_PUBLIC_ENDPOINT: z
+      .url({ protocol: /^https?$/, error: "must be an http(s):// URL" })
+      .optional(),
     API_PORT: portSchema.default(3000),
   })
   .refine((env) => env.NODE_ENV !== "production" || env.BETTER_AUTH_SECRET !== DEV_AUTH_SECRET, {

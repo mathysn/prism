@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "catalog:",
+    "@aws-sdk/s3-request-presigner": "catalog:",
     "@hono/node-server": "^2.1.11",
     "@prism/db": "workspace:*",
     "@prism/shared": "workspace:*",

@@ -68,7 +68,7 @@ test("updates the tiles live: waiting, running with its progress, ready in a fad
   });
   await expect(tile(page, "IMG_0001.jpg")).toContainText("Traitement42 %");
 
-  // It is ready: the tile reveals its blurhash, without a reload of the page.
+  // It is ready: the tile reveals its blurhash, then its thumbnail, without a reload of the page.
   api.setMediaStatus(first, "ready");
   await emitServerEvent(page, {
     type: "media.status",
@@ -78,9 +78,9 @@ test("updates the tiles live: waiting, running with its progress, ready in a fad
     error: null,
   });
   await expect(tile(page, "IMG_0001.jpg")).toHaveAttribute("data-status", "ready");
-  await expect(tile(page, "IMG_0001.jpg").locator("canvas")).toBeVisible();
+  await expect(tile(page, "IMG_0001.jpg").locator("img")).toHaveCSS("opacity", "1");
   await expect(tile(page, "IMG_0001.jpg")).not.toContainText("Traitement");
-  // The grid is reloaded once for the blurhash, not the page.
+  // The grid is reloaded once for the blurhash and the thumbnail, not the page.
   await expect.poll(() => api.requestCounts().media).toBe(requestsBefore + 1);
 
   // The second one fails: Échec, its reason and « Relancer » on the tile.

@@ -23,6 +23,7 @@ function media(id: string, status: Media["status"]): Media {
     durationS: null,
     takenAt: at,
     blurhash: null,
+    thumbUrl: null,
     status,
     error: null,
     createdAt: at,
@@ -36,20 +37,23 @@ let queryClient: QueryClient;
 let refresh: ReturnType<typeof createRefreshScheduler>;
 let invalidate: MockInstance<QueryClient["invalidateQueries"]>;
 
-function pages(): InfiniteData<MediaPage, string | null> | undefined {
-  return queryClient.getQueryData(mediaKeys.folder(folderId));
+function pages(sort: "date" | "name" = "date"): InfiniteData<MediaPage, string | null> | undefined {
+  return queryClient.getQueryData(mediaKeys.grid(folderId, sort));
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
   queryClient = new QueryClient();
-  queryClient.setQueryData<InfiniteData<MediaPage, string | null>>(mediaKeys.folder(folderId), {
-    pages: [
-      { items: [media(a, "pending")], nextCursor: "next" },
-      { items: [media(b, "processing")], nextCursor: null },
-    ],
-    pageParams: [null, "next"],
-  });
+  queryClient.setQueryData<InfiniteData<MediaPage, string | null>>(
+    mediaKeys.grid(folderId, "date"),
+    {
+      pages: [
+        { items: [media(a, "pending")], nextCursor: "next" },
+        { items: [media(b, "processing")], nextCursor: null },
+      ],
+      pageParams: [null, "next"],
+    },
+  );
   refresh = createRefreshScheduler(queryClient);
   invalidate = vi.spyOn(queryClient, "invalidateQueries");
   progressStore.clear();
@@ -80,6 +84,25 @@ describe("applyServerEvent", () => {
     expect(invalidated()).toEqual([]);
     vi.advanceTimersByTime(REFRESH_DELAY_MS);
     expect(invalidated()).toEqual([processingKeys.summary]);
+  });
+
+  it("sets the status in the grid of every order loaded", () => {
+    queryClient.setQueryData<InfiniteData<MediaPage, string | null>>(
+      mediaKeys.grid(folderId, "name"),
+      {
+        pages: [{ items: [media(b, "processing"), media(a, "pending")], nextCursor: null }],
+        pageParams: [null],
+      },
+    );
+    applyServerEvent(queryClient, refresh, {
+      type: "media.status",
+      mediaId: a,
+      folderId,
+      status: "processing",
+      error: null,
+    });
+    expect(pages()?.pages[0]?.items[0]?.status).toBe("processing");
+    expect(pages("name")?.pages[0]?.items[1]?.status).toBe("processing");
   });
 
   it("reloads the grid of a media that became ready, once for a burst", () => {

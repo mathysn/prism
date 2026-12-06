@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cursorPageSchema } from "./pagination";
+import { cursorPageSchema, cursorQuerySchema } from "./pagination";
 import { idSchema, timestampSchema } from "./primitives";
 
 /**
@@ -61,6 +61,11 @@ export const mediaSchema = z.object({
   durationS: z.number().nonnegative().nullable(),
   takenAt: timestampSchema,
   blurhash: z.string().nullable(),
+  /**
+   * Signed URL of the thumbnail (WebP, 400 px on the short side), valid for
+   * at least 10 minutes; null until the worker made it.
+   */
+  thumbUrl: z.url().nullable(),
   status: mediaStatusSchema,
   /** Message shown in the UI when `status` is `error`. */
   error: z.string().nullable(),
@@ -68,9 +73,37 @@ export const mediaSchema = z.object({
 });
 export type Media = z.infer<typeof mediaSchema>;
 
-/** Response of `GET /folders/:id/media`: the newest first (`takenAt`, then id). */
+/**
+ * Order of a folder's grid: `date`, the newest first (`takenAt`, then id), or
+ * `name`, A to Z in natural order (« IMG_2 » before « IMG_10 », case and
+ * accents ignored).
+ */
+export const mediaSorts = ["date", "name"] as const;
+export const mediaSortSchema = z.enum(mediaSorts);
+export type MediaSort = z.infer<typeof mediaSortSchema>;
+export const DEFAULT_MEDIA_SORT: MediaSort = "date";
+
+/**
+ * Query string of `GET /folders/:id/media` (`?sort=&cursor=&limit=`). A
+ * cursor only continues the order it was given for.
+ */
+export const folderMediaQuerySchema = cursorQuerySchema.extend({
+  sort: mediaSortSchema.default(DEFAULT_MEDIA_SORT),
+});
+export type FolderMediaQuery = z.infer<typeof folderMediaQuerySchema>;
+
+/** Response of `GET /folders/:id/media`, in the order asked. */
 export const mediaPageSchema = cursorPageSchema(mediaSchema);
 export type MediaPage = z.infer<typeof mediaPageSchema>;
+
+/**
+ * Lifetime of the signed URLs of the media files. The API signs them for a
+ * time window of `SIGNED_URL_WINDOW_S`, so that the same file keeps the same
+ * URL (and the browser's cache) for that long: a URL handed out is valid for
+ * between 10 and 15 minutes.
+ */
+export const SIGNED_URL_TTL_S = 15 * 60;
+export const SIGNED_URL_WINDOW_S = 5 * 60;
 
 /**
  * A derivative of a media, served by a short-lived signed URL.

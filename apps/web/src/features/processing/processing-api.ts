@@ -54,11 +54,14 @@ export function setMediaStatus(
   },
 ): boolean {
   let found = false;
-  queryClient.setQueryData<MediaPages>(mediaKeys.folder(folderId), (data) => {
+  // The folder's grid in every order loaded (by date, by name).
+  queryClient.setQueriesData<MediaPages>({ queryKey: mediaKeys.folder(folderId) }, (data) => {
     if (!data) return data;
+    let inThisOrder = false as boolean;
     const pages = data.pages.map((page) => {
       if (!page.items.some((item) => item.id === mediaId)) return page;
       found = true;
+      inThisOrder = true;
       return {
         ...page,
         items: page.items.map((item): Media =>
@@ -66,7 +69,7 @@ export function setMediaStatus(
         ),
       };
     });
-    return found ? { ...data, pages } : data;
+    return inThisOrder ? { ...data, pages } : data;
   });
   return found;
 }
@@ -77,10 +80,13 @@ export function mediaStatusOf(
   folderId: string,
   mediaId: string,
 ): MediaStatus | undefined {
-  const data = queryClient.getQueryData<MediaPages>(mediaKeys.folder(folderId));
-  for (const page of data?.pages ?? []) {
-    const item = page.items.find((candidate) => candidate.id === mediaId);
-    if (item) return item.status;
+  for (const [, data] of queryClient.getQueriesData<MediaPages>({
+    queryKey: mediaKeys.folder(folderId),
+  })) {
+    for (const page of data?.pages ?? []) {
+      const item = page.items.find((candidate) => candidate.id === mediaId);
+      if (item) return item.status;
+    }
   }
   return undefined;
 }

@@ -1,3 +1,4 @@
+import { crc32, deflateSync } from "node:zlib";
 import type { Page } from "@playwright/test";
 
 export const user = { id: "u1", name: "Mathys Nourry", email: "mathys@exemple.fr" };
@@ -40,6 +41,40 @@ type FolderKey = keyof typeof tree;
 const folderKeys = Object.keys(tree) as FolderKey[];
 const at = "2026-12-02T10:00:00.000Z";
 
+/** Media counts set by `mockApi({ mediaCounts })` for the test running now. */
+let mediaCountOverrides: Partial<Record<FolderKey, number>> = {};
+let thumbsOrigin: string | undefined;
+
+function mediaCountOf(key: FolderKey): number {
+  return mediaCountOverrides[key] ?? tree[key].media;
+}
+
+/** Address of the mocked S3: thumbnails are served by a route of the page. */
+export const MOCK_S3 = "http://localhost:5173/mock-s3";
+
+/** A plain 8 × 8 PNG of one color (the thumbnails of the mocked S3). */
+function pngOf(red: number, green: number, blue: number): Buffer {
+  const chunk = (type: string, data: Buffer) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(8, 0);
+  header.writeUInt32BE(8, 4);
+  header.set([8, 2, 0, 0, 0], 8);
+  const row = Buffer.from([0, ...Array.from({ length: 8 }, () => [red, green, blue]).flat()]);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", deflateSync(Buffer.concat(Array.from({ length: 8 }, () => row)))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
 function summary(key: FolderKey) {
   const node = tree[key];
   return {
@@ -49,7 +84,7 @@ function summary(key: FolderKey) {
     createdAt: at,
     updatedAt: at,
     childCount: folderKeys.filter((other) => tree[other].parent === key).length,
-    mediaCount: node.media,
+    mediaCount: mediaCountOf(key),
   };
 }
 
@@ -84,6 +119,13 @@ export interface MockApiOptions {
    * arrived (the server keeps that half), until `setCutUploads(false)`.
    */
   cutUploads?: boolean;
+  /** Media of folders of the tree, instead of their demo count (a grid of 10 000). */
+  mediaCounts?: Partial<Record<FolderKey, number>>;
+  /**
+   * Origin of a real HTTP server for the thumbnails (one URL per media), not
+   * Playwright's routing: for the performance measure.
+   */
+  thumbsOrigin?: string;
 }
 
 /** A tus upload received by the mock: its metadata and where it stands. */
@@ -125,8 +167,9 @@ function mockMedia(
   ready = false,
 ) {
   const video = /\.(mov|mp4|mkv)$/i.test(filename);
+  const id = mediaId(folderId, index);
   return {
-    id: mediaId(folderId, index),
+    id,
     folderId,
     type: video ? "video" : "photo",
     filename,
@@ -134,9 +177,10 @@ function mockMedia(
     mime: video ? "video/quicktime" : "image/jpeg",
     width: null,
     height: null,
-    durationS: null,
+    durationS: video && ready ? 42 + (index % 300) : null,
     takenAt: at,
     blurhash: ready ? READY_BLURHASH : null,
+    thumbUrl: ready ? thumbUrlOf(id) : null,
     status: (ready ? "ready" : "pending") as MockMediaStatus,
     error: null as string | null,
     createdAt: at,
@@ -181,6 +225,11 @@ export type MockServerEvent =
       current: string | null;
       playable: boolean;
     };
+
+/** Signed URL of a media's thumbnail in the mocked S3 (its color varies with the id). */
+function thumbUrlOf(id: string): string {
+  return `${thumbsOrigin ?? MOCK_S3}/derived/${id}/thumb?X-Amz-Expires=900`;
+}
 
 /** Blurhash of the media the mock marks ready. */
 const READY_BLURHASH = "LEHV6nWB2yk8pyo0adR*.7kCMdnj";
@@ -288,6 +337,8 @@ export async function cutServerEvents(page: Page) {
 /** Mocked API: one account, the remaining-attempts header, and the session. */
 export async function mockApi(page: Page, options: MockApiOptions = {}) {
   let signedIn = options.signedIn ?? false;
+  mediaCountOverrides = options.mediaCounts ?? {};
+  thumbsOrigin = options.thumbsOrigin;
   let remaining = 5;
   let apiDown = options.apiDown ?? false;
   /** Folders created through POST /folders, and names another device took meanwhile. */
@@ -314,11 +365,19 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
   const statuses = new Map<string, { status: MockMediaStatus; error: string | null }>();
   const retried: string[] = [];
   const requestCounts = { media: 0, processing: 0 };
+  /** Query strings of GET /folders/:id/media, in order. */
+  const mediaQueries: Record<string, string>[] = [];
   /** A media with the status the test gave it. */
   const withStatus = (item: ReturnType<typeof mockMedia>) => {
     const state = statuses.get(item.id);
     if (!state) return item;
-    return { ...item, ...state, blurhash: state.status === "ready" ? READY_BLURHASH : null };
+    const ready = state.status === "ready";
+    return {
+      ...item,
+      ...state,
+      blurhash: ready ? READY_BLURHASH : null,
+      thumbUrl: ready ? thumbUrlOf(item.id) : null,
+    };
   };
   /** Every media of a folder of the tree, uploaded ones first. */
   const folderMedia = (id: string) => {
@@ -326,11 +385,14 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     return [
       ...uploadedMedia.filter((item) => item.folderId === id).reverse(),
       ...(key
-        ? Array.from({ length: tree[key].media }, (_, i) =>
+        ? Array.from({ length: mediaCountOf(key) }, (_, i) =>
             mockMedia(
               id,
               500_000 + i,
-              `IMG_${String(i + 1).padStart(4, "0")}.jpg`,
+              // Every 12th, from the 6th, is a video: it sorts last by name.
+              i % 12 === 5
+                ? `VID_${String(i + 1).padStart(4, "0")}.mp4`
+                : `IMG_${String(i + 1).padStart(4, "0")}.jpg`,
               2_400_000,
               true,
             ),
@@ -544,10 +606,28 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     return route.fulfill({ status: 201, json: folder });
   });
 
+  // Thumbnails of the mocked S3: a PNG whose color follows the media's id.
+  const thumbRequests: string[] = [];
+  let thumbsExpired = false;
+  await page.route(`${MOCK_S3}/**`, (route) => {
+    const url = new URL(route.request().url());
+    thumbRequests.push(url.pathname);
+    if (thumbsExpired) {
+      return route.fulfill({ status: 403, contentType: "application/xml", body: "<Error/>" });
+    }
+    const seed = crc32(url.pathname);
+    return route.fulfill({
+      contentType: "image/png",
+      headers: { "Cache-Control": "private, max-age=600" },
+      body: pngOf(seed & 0xff, (seed >> 8) & 0xff, (seed >> 16) & 0xff),
+    });
+  });
+
   // A folder's media: those uploaded in the test (newest first), then the demo ones.
   await page.route(/\/api\/folders\/[^/]+\/media(\?.*)?$/, (route) => {
     requestCounts.media += 1;
     const url = new URL(route.request().url());
+    mediaQueries.push(Object.fromEntries(url.searchParams));
     const id = url.pathname.split("/").at(-2) ?? "";
     const key = folderKeys.find((other) => tree[other].id === id);
     if (!key && created.some((folder) => folder.id === id)) {
@@ -559,10 +639,23 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
         json: { error: "not_found", message: "Ce dossier est introuvable." },
       });
     }
-    const all = folderMedia(id);
-    const start = Number(url.searchParams.get("cursor") ?? "0");
-    const items = all.slice(start, start + 60);
-    const next = start + 60 < all.length ? String(start + 60) : null;
+    const sort = url.searchParams.get("sort") ?? "date";
+    const all =
+      sort === "name"
+        ? folderMedia(id).sort((a, b) => byName.compare(a.filename, b.filename))
+        : folderMedia(id);
+    const limit = Number(url.searchParams.get("limit") ?? "60");
+    // The cursor holds its order, as the API's does: a cursor of the other order is refused.
+    const [cursorSort, offset = "0"] = (url.searchParams.get("cursor") ?? `${sort}:0`).split(":");
+    if (cursorSort !== sort) {
+      return route.fulfill({
+        status: 400,
+        json: { error: "bad_request", message: "La requête est invalide." },
+      });
+    }
+    const start = Number(offset);
+    const items = all.slice(start, start + limit);
+    const next = start + limit < all.length ? `${sort}:${start + limit}` : null;
     return route.fulfill({ json: { items, nextCursor: next } });
   });
 
@@ -711,6 +804,14 @@ export async function mockApi(page: Page, options: MockApiOptions = {}) {
     retried: () => retried,
     /** GET /folders/:id/media and GET /media/processing received so far. */
     requestCounts: () => ({ ...requestCounts }),
+    /** Query strings of the GET /folders/:id/media received, in order. */
+    mediaQueries: () => mediaQueries,
+    /** Paths of the thumbnails the page loaded from the mocked S3. */
+    thumbRequests: () => thumbRequests,
+    /** The mocked S3 answers 403 to every thumbnail, as for expired signed URLs. */
+    setThumbsExpired: (expired: boolean) => {
+      thumbsExpired = expired;
+    },
     setApiDown: (down: boolean) => {
       apiDown = down;
     },
